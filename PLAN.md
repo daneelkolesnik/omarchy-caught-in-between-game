@@ -34,6 +34,9 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 2g: bigger map and camera** (not playtested yet)
   - [x] Castles out of reach of every tower
   - [x] Zoom and move around the map
+- [x] **Step 2h: waiting inside the barracks** (not playtested yet)
+  - [x] Soldiers gather inside, then leave together; no second flag
+  - [x] Passing columns no longer get stuck on waiting armies or drag them away
 - [ ] **Step 3: colours** (strong house colours, a ring under each stack)
 - [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
@@ -42,6 +45,8 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 ## Optional, for review at the end
 
 - [ ] A more dangerous late war, so a defence that never changes starts to break
+- [ ] Rich houses: some castles have unlimited gold, set by the lore
+- [ ] A house falls when it runs out of gold and people (needs a new bar for people)
 - [ ] First blood: should fighting a neutral house's soldiers turn it hostile at once? (on hold, not built)
 
 ## Later

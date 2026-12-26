@@ -24,6 +24,7 @@ The question every change should serve: **when the news turns a house against yo
 - Barracks train soldiers without end, up to the food limit. Food is a limit on army size, not a cost. A death frees its food.
 - One flag per barracks. On your own road: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
 - Soldiers already sent out cannot be recalled.
+- Gathering happens inside the barracks: new soldiers wait there until the chosen number is reached, then march to the flag together. No second flag.
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
 - One soldier stands for 1,000 troops.
 - A stack's size is its life, not its strength: only the front 4k fight at once (`RULES.front`).
@@ -182,8 +183,8 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 
 ### Step 2f: gathering and flags (built, waiting for Daniel to play it)
 
-- Daniel's idea: gathering is the player's choice, per barracks. V cycles `RULES.gather` (off, 4k to 24k), B picks the place on the road. Off by default. See `muster()`.
-- Only the selected barracks shows its flag. A second, accent coloured flag marks its gathering place.
+- Daniel's idea: gathering is the player's choice, per barracks. V cycles `RULES.gather`. Off by default. The gathering place on the road was replaced by Step 2h.
+- Only the selected barracks shows its flag.
 - `SAVE_VERSION` is 6.
 
 ### Step 2g: bigger map and camera (built, waiting for Daniel to play it)
@@ -192,6 +193,13 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Wheel or + and - zoom, 0 shows the whole map, right or middle drag moves around. A right click without moving still cancels. The view follows the keyboard cursor.
 - Raids sent just after a column has passed still get through (59 of 60 tries), 16k sent at random late got through 2 in 10.
 - Simple bots won 86 of 124 wars.
+
+### Step 2h: waiting inside the barracks (built, waiting for Daniel to play it)
+
+- Daniel's idea, after waiting armies on the narrow road got stuck or were dragged off by passing columns. `held` counts the soldiers inside, `release()` sends them out as one stack, to guard or to raid. They eat like all others, and get out if the barracks is sold or destroyed. The barracks shows "5 / 8k" above it.
+- Soldiers already outside follow a moved flag at once.
+- The cause, also fixed for guards on the road: stacks of similar size pushed each other along the road. Now stacks that are not fighting only step to the side (`sidestep()`). In 8 test wars, 49 columns got stuck before and none after. Small waiting stacks hide the bug, so test with 12k and more.
+- `SAVE_VERSION` is 7.
 
 ### Step 3: colours
 
@@ -221,6 +229,10 @@ A way to repair relations, or gamble with them. The texts are examples, not fina
 ## Optional, for the end of the plan
 
 A more dangerous late war: stronger late armies, until a defence that never changes starts to break. Test it against a build like Daniel's in playtest 5 (13 archers, 3 ballistas, 2 mangonels, 2 tar pits, 2 beacons), not only the simple bots. Start with `column` and `siege`.
+
+Rich houses (Daniel's idea): the lore gives some castles unlimited gold, which draws the player towards attacking them.
+
+A house falls when it runs dry (Daniel's idea): tie a castle's fall to running out of both gold and people, instead of only to the script. People would be a new bar per house, next to the relation, and fits the "more bars per house" idea below. To settle first: how this works with the news, which decides falls today, and with the rule that castles cannot be captured.
 
 ## For review at the end of the plan: first blood
 
