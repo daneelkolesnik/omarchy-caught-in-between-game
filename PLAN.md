@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Steps 2e, 2f and 2g are built, waiting for Daniel to play them. Next: Step 3, colours**
+**Now: Steps 2e to 3 are built, waiting for Daniel to play them. Next: Step 4, news you cannot miss**
 
 ## Round 1
 
@@ -40,7 +40,7 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 2i: levels that say what they do** (not playtested yet)
   - [x] Barracks: a soldier limit and faster training per level
   - [x] Every panel shows what the next level changes
-- [ ] **Step 3: colours** (strong house colours, a ring under each stack)
+- [x] **Step 3: colours** (Thornspire is greyish black, so the bottom castles no longer look alike)
 - [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
 - [ ] **Ravens** (after Step 4, details to settle first)

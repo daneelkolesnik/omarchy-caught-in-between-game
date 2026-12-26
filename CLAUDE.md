@@ -211,10 +211,10 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Buildings gain strength as before. How fast they die is a separate question that Daniel wants to leave for now.
 - Bots that build and upgrade won 38 of 80 wars (47 of 80 before), those that also raid 62 of 80 (56 before). Their peak army fell from about 52k to 32k.
 
-### Step 3: colours
+### Step 3: colours (done as far as Daniel wants for now)
 
-- Strong, saturated house colours, still derived from `PALETTE`.
-- A ring under each stack: orange for hostile to me, none for neutral, green for mine or friendly.
+- After a few rounds the only real mix-up was the bottom two castles, both rose. Thornspire, bottom right, is now greyish black (`SOOT`, from the theme's background or foreground).
+- Dropped for now: stronger colours for every house, and a ring under each stack (orange hostile, none neutral, green mine or friendly). Bring them back only if Daniel asks.
 
 ### Step 4: news you cannot miss
 
