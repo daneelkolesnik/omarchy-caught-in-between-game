@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Step 5 is built, waiting for Daniel to play it. Next: to choose, a more dangerous late war (suggested by Claude after playtest 7) or ravens**
+**Now: Step 6, first blood, is built and waiting for Daniel to play it. Next: ravens, being brainstormed**
 
 ## Round 1
 
@@ -58,14 +58,15 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 5: HUD** (not playtested yet)
   - [x] N shows or hides all barracks flags, with matching numbers
   - [x] One button for each waiting size, instead of stepping through with V
-- [ ] **Ravens** (after Step 4, details to settle first)
+- [x] **Step 6: first blood** (a neutral house turns hostile when your raiders fight its soldiers; not playtested yet)
+- [ ] **Ravens** (being brainstormed)
+- [ ] Then decide on the next big addition: kinds of troops, or commanding armies directly
 
 ## Optional, for review at the end
 
 - [ ] A more dangerous late war, so a defence that never changes starts to break
 - [ ] Rich houses: some castles have unlimited gold, set by the lore
 - [ ] A house falls when it runs out of gold and people (needs a new bar for people)
-- [ ] First blood: should fighting a neutral house's soldiers turn it hostile at once? (on hold, not built)
 
 ## Later
 

@@ -27,6 +27,7 @@ The question every change should serve: **when the news turns a house against yo
 - Soldiers already sent out cannot be recalled.
 - Gathering happens inside the barracks: new soldiers wait there until the chosen number is reached, then march to the flag together. No second flag.
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
+- First blood: when raiders fight soldiers of a neutral house, it turns hostile at once. That anger fades like other raid anger.
 - One soldier stands for 1,000 troops.
 - A stack's size is its life, not its strength: only the front 4k fight at once (`RULES.front`).
 - 1k is worth 1k on every side, all war long. The war gets harder through bigger armies. Only barracks upgrades make soldiers better.
@@ -35,6 +36,7 @@ The question every change should serve: **when the news turns a house against yo
 
 - Gates the player opens and closes. It turned the game into a doorman simulator.
 - Tribute menus and approval popups.
+- A second wave close behind the first, to make the late war harder (proposed after playtest 8). Daniel finds it boring. Late danger should come from variety, such as new kinds of troops.
 
 ## Filled in by Claude, open to change
 
@@ -214,7 +216,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 
 - Every soldier has the same health and damage at all times. Columns grow instead (`column`), and `siege` makes soldiers hit buildings harder as the war goes on, since a bigger stack does not.
 - `clash()`: equal numbers meet, at most `front` a side, and both sides pay. 12k against 12k costs both about 11k to 12k, early or late. 4k against 12k costs both about 4k.
-- `isThreat()`: towers and guards also fight a house that is not hostile while it is fighting your raiders. The relation does not change.
+- Towers and guards also fought a house that was not hostile while it fought your raiders, without changing the relation. Replaced by first blood (Step 6).
 - Houses send a column every 26 to 30 game seconds instead of 9 to 12, so there are gaps. A raid sent just after a column has passed got through 29 of 30 times late in the war, one sent at random about 4 in 10.
 - `muster()`: under a raiding flag, soldiers gather to 8k, then march together. If the food limit is reached first, they leave after `musterWait`.
 - Towers deal less per shot, because soldiers no longer gain health. The ballista size bonus is gone.
@@ -297,7 +299,15 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Flags at the same spot step aside so all can be seen (`placeFlag()`). Only the picture moves: soldiers still go to the spot itself.
 - The panel has a button for each waiting size the level can keep. V still cycles. 0 sends out everyone inside at once and keeps sending. The war report keeps only the last of several choices in a row.
 
-## Proposed: ravens (Daniel's idea, suggested for after Step 4, details not settled)
+### Step 6: first blood (built, waiting for Daniel to play it)
+
+- Daniel had put this on hold and asked for it after playtest 8, where raiders killed 53k of a neutral house for free.
+- `drawBlood()`, called from `clash()`: a neutral house drops to `RULES.firstBlood` (-40). The drop goes into `grudge`, so it is forgiven like raid anger: about 70 game seconds after the last fight it is neutral again. Fighting raiders, not only their arrival, now restarts that wait.
+- Only the house being raided cares. Its columns still pass guards and towers in peace, and raiders who arrive without a fight cost `raidAnger` as before.
+- The player sees a banner, a line in the news log and one in the war report. While aiming a flag at a neutral castle, the hint warns about it.
+- Bots, 24 wars each: building only, exactly as before. Raiding the most hostile house, 14 won (8 before). Raiding the most neutral house, 1 won (3 before) and they fell earlier. Too few wars for exact rates.
+
+## Next: ravens (Daniel's idea, being brainstormed, do not build yet)
 
 A way to repair relations, or gamble with them. The texts are examples, not final.
 
@@ -315,9 +325,10 @@ Rich houses (Daniel's idea): the lore gives some castles unlimited gold, which d
 
 A house falls when it runs dry (Daniel's idea): tie a castle's fall to running out of both gold and people, instead of only to the script. People would be a new bar per house, next to the relation, and fits the "more bars per house" idea below. To settle first: how this works with the news, which decides falls today, and with the rule that castles cannot be captured.
 
-## For review at the end of the plan: first blood
+## To think about after ravens (Daniel's ideas, nothing decided)
 
-Proposed by Claude, put on hold by Daniel. Do not build it before he decides. When raiders clash with a neutral house's soldiers, that house would turn hostile at once, and the anger would fade like other raid anger. Today only raiders who arrive anger it, so killing a neutral house's soldiers costs nothing.
+- Different kinds of troops, for the player and the houses.
+- Commanding armies directly: select one or several and send them where you want. This would replace a "send everyone" key, so do not build one. It also touches the rules "one flag per barracks" and "soldiers sent out cannot be recalled", which Daniel would have to settle first.
 
 ## Later
 

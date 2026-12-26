@@ -14,7 +14,8 @@ const RULES = {
   swornFloor: 40,            // the house you swore to never drops below this
   raidGold: 7, store: 140, refill: 0.6,   // gold one thousand raiders can carry off, what a castle holds, and what it regains a second
   raidAnger: 1.5, raidCheer: 0.4,   // per thousand that reaches a castle
-  forgetAfter: 20, forget: 0.2,   // this long after the last raid, a house forgives that much raid anger a second
+  firstBlood: -40,           // where a neutral house lands once your raiders fight its soldiers
+  forgetAfter: 20, forget: 0.2,   // this long after the last raid or fight with raiders, a house forgives that much raid anger a second
   bounty: 2, killCheer: 0.2, // per thousand hostile troops you kill on your land
   cheerLimit: 50,            // thanks for your deeds stop here, so the news still matters
   front: 4,                  // thousands that fight at once on each side; the rest wait behind and step forward

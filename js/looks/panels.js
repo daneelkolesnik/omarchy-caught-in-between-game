@@ -84,6 +84,12 @@ function drawLog() {
   el.innerHTML = (rumour ? `<div class="soon"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p><ul>${newsLines(rumour.lines)}</ul></div>` : '') + chronicle.map(n => `<div><b>${n.head}</b> <span class="dim">${clockText(n.t)}</span><ul>${newsLines(n.lines)}</ul></div>`).join('') || '<p>No news yet.</p>';
 }
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
+function flagHint() {
+  const h = flagSpot()?.house;
+  if (h !== undefined && friendly(h)) return `${HOUSES[h].name} is a friend. You cannot raid it`;
+  if (h !== undefined && anger(h) === 0) return `${HOUSES[h].name} is neutral. It turns hostile as soon as your raiders fight its soldiers`;
+  return 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back';
+}
 function drawInterface() {
   drawCard();
   if (state === 'title') return;
@@ -105,7 +111,7 @@ function drawInterface() {
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
   [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); el.classList.toggle('poor', gold < BUILDINGS[i].cost); });
-  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back' : speed === 0 ? 'Time is held. You can still build' : '';
+  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? flagHint() : speed === 0 ? 'Time is held. You can still build' : '';
   const panel = $('sel'), b = selected; panel.hidden = !b;
   if (!b) { panel.dataset.key = ''; return; }
   const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind, showFlags && allBarracks().indexOf(b)].join();

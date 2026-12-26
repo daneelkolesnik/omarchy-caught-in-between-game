@@ -12,13 +12,26 @@ function addUnit(house, x, z, power = 1, troops = 1) {
 // about 3k: a bigger stack outlasts a smaller one, it does not wipe it out for free.
 function clash(u, foe) {
   const n = Math.min(u.troops, foe.troops, RULES.front), answered = foe.foe === u;
-  if (u.house === YOU && u.raid === foe.house) foe.brawl = time + 1;
-  if (foe.house === YOU && foe.raid === u.house) u.brawl = time + 1;
+  if (u.house === YOU && u.raid === foe.house) drawBlood(foe);
+  if (foe.house === YOU && foe.raid === u.house) drawBlood(u);
   hurtUnit(foe, u.dmg * n, u.house);
   if (!answered) hurtUnit(u, foe.dmg * n, foe.house);       // it is busy with someone else, but nobody strikes for free
 }
-// Whom your towers and guards fight: hostile houses, and anyone in a fight with your raiders right now.
-const isThreat = u => u.house !== YOU && !u.dead && (anger(u.house) > 0 || u.brawl > time);
+// Your raiders fight a soldier of the house they march on. A neutral house takes that as war at once. The anger fades
+// like that of any raid, but not while the fighting goes on.
+function drawBlood({ house, x, z }) {
+  houses[house].quiet = 0;
+  if (anger(house) > 0) return;
+  const { name } = HOUSES[house], before = relation[house], mood = moodOf(house);
+  shift(house, RULES.firstBlood - before);
+  houses[house].grudge = (houses[house].grudge ?? 0) + before - relation[house];
+  popAt(x, 2.2, z, 'First blood', PALETTE.orange); sound(196, 0.35, 'sawtooth', 110, 0.1);
+  note(`first blood with ${name} (${Math.round(before)} to ${Math.round(relation[house])})`);
+  chronicle.unshift({ t: time, head: 'First blood', lines: [['bad', `${name}: ${mood} → ${moodOf(house)}. It ${DEEDS[anger(house)]}`]] });
+  announce('news', 'First blood', `Your raiders attacked soldiers of ${name}, so it is hostile now. It calms down once you leave it in peace.`, 7);
+}
+// Whom your towers and guards fight.
+const isThreat = u => u.house !== YOU && !u.dead && anger(u.house) > 0;
 const patience = u => RULES.siegeSeconds + RULES.siegeMore * u.troops;
 const sizeOf = u => u.troops > 10 ? 2 : u.troops >= 5 ? 1 : 0;      // one soldier, a squad, an army
 const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
