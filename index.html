@@ -70,6 +70,8 @@
   #sel { position: absolute; left: 14px; bottom: 14px; width: 262px; padding: 12px 14px; }
   #sel h3 { margin: 0; font: 600 18px/1.2 var(--serif); }
   #sel p { margin: 4px 0 9px; font-size: 13px; }
+  #sel table { width: 100%; margin: 0 0 9px; border-collapse: collapse; font-size: 13px; }
+  #sel td { padding: 1px 0; } #sel td + td { text-align: right; white-space: nowrap; padding-left: 8px; } #sel .next { color: var(--green); font-weight: 600; }
   #sel div { display: flex; flex-direction: column; gap: 5px; }
   #sel button { text-align: left; display: flex; justify-content: space-between; }
   #sel button[disabled] { opacity: .45; cursor: default; }
@@ -97,12 +99,13 @@
   #sides button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   #title .foot { margin: 14px 0 0; font-size: 14px; }
   #help table { margin: 12px auto; border-spacing: 18px 5px; font-size: 15px; text-align: left; }
+  @media (max-height: 800px), (max-width: 1000px) { #sel table { margin-bottom: 6px; } #sel td { padding: 0; } #sel div { display: grid; grid-template-columns: 1fr 1fr; } #sel button { padding: 5px 7px; font-size: 12px; } }
   @media (max-height: 560px), (max-width: 1000px) {
     #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px 1fr; gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
     #top { top: 6px; gap: 12px; padding: 4px 10px; font-size: 13px; } #top b { font-size: 15px; } #story { width: 80px; } #right { top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }
     #news { top: 44px; padding: 7px 12px; } #news h2 { font-size: 16px; } #news p { font-size: 13px; line-height: 1.3; }
     #build { bottom: 6px; padding: 3px; gap: 2px; } #build button { width: 58px; padding: 4px 1px; font-size: 11px; } #build button svg { width: 18px; height: 18px; } #build .k { display: none; }
-    #sel { left: 6px; bottom: 6px; width: 176px; padding: 8px 10px; } #hint { bottom: 76px; font-size: 12px; }
+    #sel { left: 6px; bottom: 6px; width: 200px; padding: 8px 10px; } #sel p, #sel table { font-size: 12px; } #hint { bottom: 76px; font-size: 12px; }
     #title > div { padding: 14px 18px; } .lore { grid-template-columns: 1fr; margin: 6px 0 10px; } .lore p { font-size: 14px; } .lore p + p { font-size: 12px; } #sides { grid-template-columns: repeat(2, 1fr); }
   }
 </style>
@@ -126,7 +129,7 @@
   <div id="news" class="panel" role="status"><h2></h2><p></p></div>
   <div id="hint" class="panel"></div>
   <div id="build" class="panel"></div>
-  <div id="sel" class="panel" hidden><h3></h3><p></p><div></div></div>
+  <div id="sel" class="panel" hidden><h3></h3><p></p><table></table><div></div></div>
   <div id="pops"></div>
 </div>
 
@@ -409,22 +412,25 @@ const RULES = {
   soldierHp: 12, soldierDmg: 2.2,   // one thousand, whoever they serve: 1k is worth 1k all war long
   // The other houses' columns on day one, and how much is added by the last day. The war grows by numbers alone.
   column: [8, 24], every: [30, -4],
-  gather: [0, 4, 8, 12, 16, 24],   // how many thousand a barracks can wait for before it opens its doors; 0 sends everyone out at once
+  gather: [0, 4, 8, 12, 18, 24],   // how many thousand a barracks can wait for, up to what it keeps, before it opens its doors; 0 sends everyone out at once
 };
 
-// hits: thousands of a stack one shot lands on
+// Three values in a list are levels I, II and III; see stat(). Every upgrade also adds reach and strength.
+// hits: thousands of a stack one shot lands on · boost, heal: a beacon's help · keeps: thousands of its soldiers alive
+// at once · trains: seconds for one thousand · skill: how tough they are
 const BUILDINGS = [
-  { id: 'archer',   name: 'Archers',  cost: 50,  hp: 70,  range: 4.7, dmg: 2.5, every: 0.55, hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
-  { id: 'ballista', name: 'Ballista', cost: 90,  hp: 65,  range: 7.6, dmg: 6.5, every: 1.9,  hits: 3, tower: true, about: 'Long reach, pierces up to 3k of every army in line' },
-  { id: 'mangonel', name: 'Mangonel', cost: 110, hp: 65,  range: 6.2, dmg: 3.5, every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
-  { id: 'tar',      name: 'Tar pit',  cost: 70,  hp: 80,  range: 3.5, dmg: 0.25, every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
-  { id: 'beacon',   name: 'Beacon',   cost: 80,  hp: 60,  range: 4.6, dmg: 0,  every: 1,    tower: true, about: 'Towers near it shoot 35% faster, everyone heals' },
-  { id: 'farm',     name: 'Farm',     cost: 60,  hp: 60,  about: 'Feeds 4k more soldiers' },
-  { id: 'mine',     name: 'Mine',     cost: 85,  hp: 70,  about: 'Steady gold, only on ore' },
-  { id: 'barracks', name: 'Barracks', cost: 120, hp: 130, about: 'Trains soldiers without end. Upgrades make them tougher' },
+  { id: 'archer',   name: 'Archers',  cost: 50,  hp: 70,  range: 4.7, dmg: 2.5, every: [0.55, 0.34, 0.23], hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
+  { id: 'ballista', name: 'Ballista', cost: 90,  hp: 65,  range: 7.6, dmg: 6.5, every: 1.9,  hits: [3, 5, 7], tower: true, about: 'Long reach, pierces every army in line' },
+  { id: 'mangonel', name: 'Mangonel', cost: 110, hp: 65,  range: 6.2, dmg: [3.5, 5.6, 8.4], every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
+  { id: 'tar',      name: 'Tar pit',  cost: 70,  hp: 80,  range: 3.5, dmg: [0.25, 0.4, 0.6], every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
+  { id: 'beacon',   name: 'Beacon',   cost: 80,  hp: 60,  range: 4.6, boost: [1.35, 1.5, 1.65], heal: [1, 1.6, 2.4], tower: true, about: 'Towers near it shoot faster, everyone heals' },
+  { id: 'farm',     name: 'Farm',     cost: 60,  hp: 60,  feeds: [4, 7, 10], about: 'Food for more soldiers' },
+  { id: 'mine',     name: 'Mine',     cost: 85,  hp: 70,  brings: [1.15, 1.84, 2.76], about: 'Steady gold, only on ore' },
+  { id: 'barracks', name: 'Barracks', cost: 120, hp: 130, keeps: [12, 18, 24], trains: [3.6, 2.4, 1.8], skill: [1, 1.45, 2], about: 'Trains soldiers and replaces the fallen' },
 ];
 const TYPE = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
-const POWER = [1, 1.6, 2.4], TRAINING = [1, 1.45, 2], UPGRADE = [0.8, 1.3];      // what each level is worth, for soldiers and for the rest
+const UPGRADE = [0.8, 1.3], STRENGTH = [1, 1.5, 2.1], REACH = [1, 1.08, 1.16];      // cost of the next level; strength and reach at each
+const stat = ({ type, level }, key) => key === 'hp' ? type.hp * STRENGTH[level] : key === 'range' ? type.range * REACH[level] : Array.isArray(type[key]) ? type[key][level] : type[key];
 
 const CROWN = 0, GREY = 1, THORN = 2, SALT = 3, YOU = -1;
 const HOUSES = [
@@ -515,8 +521,8 @@ const friendly = h => relation[h] >= RULES.friendlyAt;
 const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
 const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
 const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside eat too
-const armyLimit = () => Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? 4 * POWER[b.level] : 0), 0)) * blight);
-const income = () => RULES.hallIncome + buildings.reduce((n, b) => n + (b.type.id === 'mine' && b.ready <= 0 ? 1.15 * POWER[b.level] : 0), 0);
+const armyLimit = () => Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight);
+const income = () => RULES.hallIncome + buildings.reduce((n, b) => n + (b.type.id === 'mine' && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
 const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (type.id === 'mine') === oreCells.has(k); };
 
@@ -593,9 +599,10 @@ function setFlag(b, spot) {
   return true;
 }
 // New soldiers wait inside until `gather` thousand are there, then march to the flag as one stack.
+const soldiersOf = b => b.held + units.reduce((n, u) => n + (u.band === b.id && !u.dead ? u.troops : 0), 0);
 function release(b) {
   if (!b.held) return;
-  const u = addUnit(YOU, b.x, b.z + 0.9, TRAINING[b.level], b.held);
+  const u = addUnit(YOU, b.x, b.z + 0.9, stat(b, 'skill'), b.held);
   u.barracks = b; u.band = b.id; b.held = 0;
   if (b.target !== null) sendRaid(u, b.target);
 }
@@ -817,7 +824,6 @@ function removeBuilding(b) {
   }
 }
 
-const towerRange = b => b.type.range * (1 + 0.08 * b.level);
 const inReach = (b, u, range) => isThreat(u) && dist(b, u) <= range;
 
 function updateBuildings(dt) {
@@ -829,37 +835,37 @@ function updateBuildings(dt) {
     if (b.calm > 9 && b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * 0.012 * dt);
     if (b.type.id === 'barracks') {
       if (b.target !== null && friendly(b.target)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, 'Flag back home', PALETTE.green); }
-      if (army < limit && (b.train -= dt) <= 0) {
-        b.train = 3.6 / [1, 1.3, 1.6][b.level]; army++; b.held++;
+      if (army < limit && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
+        b.train = stat(b, 'trains'); army++; b.held++;
       }
       if (b.held >= b.gather) release(b);
     }
     if (!b.type.tower) continue;
-    const range = towerRange(b), power = POWER[b.level];
+    const range = stat(b, 'range');
     b.kick = Math.max(0, (b.kick ?? 0) - dt * 4);
     if (b.type.id === 'beacon') {
-      for (const o of buildings) if (dist(b, o) <= range) { o.lit = time + 0.3; if (o.hp < o.max) o.hp = Math.min(o.max, o.hp + 1.6 * power * dt); }
-      for (const u of units) if (u.house === YOU && !u.dead && dist(b, u) <= range) u.hp = Math.min(u.each * u.troops, u.hp + 1.2 * power * u.troops * dt);
+      for (const o of buildings) if (dist(b, o) <= range) { if (!(o.lit > time) || o.boost < stat(b, 'boost')) o.boost = stat(b, 'boost'); o.lit = time + 0.3; if (o.hp < o.max) o.hp = Math.min(o.max, o.hp + 1.6 * stat(b, 'heal') * dt); }
+      for (const u of units) if (u.house === YOU && !u.dead && dist(b, u) <= range) u.hp = Math.min(u.each * u.troops, u.hp + 1.2 * stat(b, 'heal') * u.troops * dt);
       continue;
     }
-    b.cool -= dt * (b.lit > time ? 1.35 : 1);
+    b.cool -= dt * (b.lit > time ? b.boost ?? 1.35 : 1);
     if (b.cool > 0) continue;
     if (b.type.id === 'tar') {
       let any = false;
-      for (const u of units) if (inReach(b, u, range)) { u.slow = 0.7; hitStack(u, b.type.dmg * power * b.type.every); any = true; }
+      for (const u of units) if (inReach(b, u, range)) { u.slow = 0.7; hitStack(u, stat(b, 'dmg') * b.type.every); any = true; }
       b.cool = b.type.every; b.busy = any;
       continue;
     }
     let target = null, most = -1;                     // whoever is furthest along the road, so nobody slips by
     for (const u of units) if (inReach(b, u, range)) { const w = (u.prey ? 100 : 0) + u.step - dist(b, u) * 0.1; if (w > most) { most = w; target = u; } }
     if (!target) { b.cool = 0.1; continue; }
-    b.cool = b.type.every; b.angle = Math.atan2(target.x - b.x, target.z - b.z); b.kick = 1;
+    b.cool = stat(b, 'every'); b.angle = Math.atan2(target.x - b.x, target.z - b.z); b.kick = 1;
     const d = dist(b, target), from = { x: b.x, y: 2.1 + b.level * 0.25, z: b.z };
-    if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: b.type.dmg * power, hits: b.type.hits }); noise(0.04, 0.05, 5200); }
-    if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: b.type.dmg * power, hits: b.type.hits }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
+    if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: stat(b, 'dmg'), hits: stat(b, 'hits') }); noise(0.04, 0.05, 5200); }
+    if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: stat(b, 'dmg'), hits: stat(b, 'hits') }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
     if (b.type.id === 'mangonel') {
       const ahead = target.foe || target.prey || !target.route ? target : target.route[Math.min(target.route.length - 1, target.step + 3)];
-      shots.push({ kind: 2, from, x: ahead.x, z: ahead.z, t: 0, life: 0.55 + d / 14, dmg: b.type.dmg * power, hits: b.type.hits }); noise(0.12, 0.09, 400);
+      shots.push({ kind: 2, from, x: ahead.x, z: ahead.z, t: 0, life: 0.55 + d / 14, dmg: stat(b, 'dmg'), hits: stat(b, 'hits') }); noise(0.12, 0.09, 400);
     }
   }
 }
@@ -1065,7 +1071,7 @@ function modernize(data) {
   }
   if (data.v === 6) {          // soldiers used to wait on the road, now they wait inside
     for (const b of data.buildings) if (b.type === 'barracks') {
-      delete b.gathered; b.held = 0;
+      delete b.gathered; b.held = 0; b.gather = Math.min(b.gather === 16 ? 18 : b.gather, TYPE.barracks.keeps[b.level]);
       if (b.gather && b.target !== null) for (const u of data.units) if (u.barracks === b.id && u.band === b.id && u.raid === null) { b.held += u.troops; u.inside = true; }
     }
     data = { ...data, v: 7, units: data.units.filter(u => !u.inside) };
@@ -1206,7 +1212,8 @@ function command(what) {
   if (!b || b === hall) return;
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'gather' && b.type.id === 'barracks') {
-    b.gather = RULES.gather[(RULES.gather.indexOf(b.gather) + 1) % RULES.gather.length];
+    const choices = RULES.gather.filter(n => n <= stat(b, 'keeps'));
+    b.gather = choices[(choices.indexOf(b.gather) + 1) % choices.length];
     note(`${label(b)} ${b.gather ? `waits for ${b.gather}k` : 'sends everyone at once'}`); sound(620, 0.04, 'triangle', 700, 0.06);
   }
   if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
@@ -1216,7 +1223,7 @@ function command(what) {
     if (cost === null || b.ready > 0) return;
     if (gold < cost) return refuse(b, 'Not enough gold');
     gold -= cost; b.spent += cost; b.level++; note(`upgraded ${label(b)} to ${['I', 'II', 'III'][b.level]}`);
-    const max = b.type.hp * [1, 1.5, 2.1][b.level]; b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = 1.2;
+    const max = stat(b, 'hp'); b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = 1.2;
     sound(440, 0.15, 'triangle', 880, 0.12);
   }
 }
@@ -1690,7 +1697,7 @@ function drawPointer() {
     const at = cellPos(cell.c, cell.r), ok = canBuild(type, cell.c, cell.r);
     cellMark.visible = true; cellMark.position.set(at.x, 0.07, at.z); cellMark.material.color.set(ok ? PALETTE.accent : PALETTE.red);
     ghost[type.id].visible = ok; ghost[type.id].position.set(at.x, 0, at.z);
-    if (type.range && ok) ring(at.x, at.z, mode.b ? towerRange(mode.b) : type.range);
+    if (type.range && ok) ring(at.x, at.z, mode.b ? stat(mode.b, 'range') : type.range);
   } else if (flagging) {
     const spot = flagSpot();
     if (spot) { cellMark.visible = true; cellMark.position.set(spot.x, 0.07, spot.z); cellMark.material.color.set(spot.house !== undefined ? PALETTE.orange : COLORS.you); }
@@ -1698,7 +1705,7 @@ function drawPointer() {
     const at = cellPos(cursor.c, cursor.r);
     cellMark.visible = true; cellMark.position.set(at.x, 0.07, at.z); cellMark.material.color.set(PALETTE.foreground);
   }
-  if (!type && selected && selected.type.range) ring(selected.x, selected.z, towerRange(selected));
+  if (!type && selected && selected.type.range) ring(selected.x, selected.z, stat(selected, 'range'));
 }
 
 // ---- Numbers that float up ---------------------------------------------------------------
@@ -1767,9 +1774,29 @@ function buildInterface() {
 }
 
 function barracksFacts(b, full) {
-  const goal = b.target === null ? 'guard your road' : `raid ${HOUSES[b.target].name}`;
-  if (!b.gather) return `Every new soldier leaves at once to ${goal}.`;
-  return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}.` + (full && b.held < b.gather ? ' Food limit reached: build farms or wait for fewer.' : '');
+  const out = soldiersOf(b) - b.held, goal = b.target === null ? 'guard your road' : `raid ${HOUSES[b.target].name}`;
+  if (!b.gather) return `Every new soldier leaves at once to ${goal}. ${out}k out now.`;
+  return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}. ${out}k out now.` + (b.held >= b.gather ? '' : full ? ' Food limit reached: build farms or wait for fewer.' : soldiersOf(b) >= stat(b, 'keeps') ? ' It keeps no more soldiers until some outside fall or arrive.' : '');
+}
+// What a building does now and what the next level changes, as [name, value at that level].
+const percent = n => Math.round(n * 100) + '%';
+const FACTS = {
+  archer: b => [['Arrows a second', (1 / stat(b, 'every')).toFixed(1)]],
+  ballista: b => [['Pierces, per army', stat(b, 'hits') + 'k']],
+  mangonel: b => [['Damage to each 1k', stat(b, 'dmg').toFixed(1)]],
+  tar: b => [['Burns, a second', stat(b, 'dmg').toFixed(2)]],
+  beacon: b => [['Towers shoot faster', '+' + percent(stat(b, 'boost') - 1)], ['Healing', percent(stat(b, 'heal'))]],
+  farm: b => [['Feeds', stat(b, 'feeds') + 'k']],
+  mine: b => [['Gold a second', stat(b, 'brings').toFixed(1)]],
+  barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', stat(b, 'trains') + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
+};
+const factsAt = (b, level) => {
+  const at = { type: b.type, level };
+  return [...FACTS[b.type.id](at), ...(b.type.range ? [['Reach', stat(at, 'range').toFixed(1)]] : []), ['Strength', Math.round(stat(at, 'hp'))]];
+};
+function factsTable(b) {
+  const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
+  return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
 }
 const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
@@ -1794,14 +1821,15 @@ function drawInterface() {
   $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back' : speed === 0 ? 'Time is held. You can still build' : '';
   const panel = $('sel'), b = selected; panel.hidden = !b;
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind].join();
+  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && soldiersOf(b), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
   panel.children[0].textContent = b.type.name + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`);
-  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'farm' ? `Feeds ${Math.floor(4 * POWER[b.level])}k soldiers.` : b.type.id === 'mine' ? `Brings ${(1.15 * POWER[b.level]).toFixed(1)} gold a second.` : b.type.id === 'barracks' ? barracksFacts(b, full) : b.type.about + '.';
-  panel.children[1].textContent = `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.`;
+  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.type.about + '.';
+  panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
+  panel.children[2].innerHTML = b === hall ? '' : factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
-  panel.children[2].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + button('gather', 'V', 'Wait inside for', b.gather ? b.gather + 'k' : 'nobody') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
+  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + button('gather', 'V', 'Wait inside for', b.gather ? b.gather + 'k' : 'nobody') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
 }
 
 // =============================================================================

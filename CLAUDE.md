@@ -21,7 +21,8 @@ The question every change should serve: **when the news turns a house against yo
   - more hostile: also attack towers on their way
   - most hostile: leave the road and attack anything, including farms, barracks and the hall
 - Camps are castles with a gate. They have no health, no towers and cannot be captured, because that would break the story.
-- Barracks train soldiers without end, up to the food limit. Food is a limit on army size, not a cost. A death frees its food.
+- Barracks replace the fallen without end, up to their own limit and the food limit. Food is a limit on army size, not a cost. A death frees its food.
+- A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
 - One flag per barracks. On your own road: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
 - Soldiers already sent out cannot be recalled.
 - Gathering happens inside the barracks: new soldiers wait there until the chosen number is reached, then march to the flag together. No second flag.
@@ -50,7 +51,7 @@ Everything is original: Halvern, Greymarch, Thornspire, Saltreach, the Crossing.
 
 The file follows the omarchy-make-game template. Leave the two parts marked THE FRAME alone, apart from what the skill allows. One frame edit is deliberate: Esc first drops what you hold (`cancelMode()`), then pauses.
 
-- `RULES`, `BUILDINGS`: all tuning numbers. `[from, more]` pairs grow over the war through `byDay()`.
+- `RULES`, `BUILDINGS`: all tuning numbers. In `BUILDINGS`, a list of three is levels I, II and III, read through `stat()`. `FACTS` turns them into the panel's rows. `[from, more]` pairs grow over the war through `byDay()`.
 - `HOUSES`, `STORY`: houses and news beats. Each beat has one or more `ways`; a round picks one. `outcome()` turns a beat into relation changes for the side the player took, and the rumour preview uses the same numbers.
 - `ARMS`, `CASTLES`, `ORE`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
@@ -200,6 +201,15 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Soldiers already outside follow a moved flag at once.
 - The cause, also fixed for guards on the road: stacks of similar size pushed each other along the road. Now stacks that are not fighting only step to the side (`sidestep()`). In 8 test wars, 49 columns got stuck before and none after. Small waiting stacks hide the bug, so test with 12k and more.
 - `SAVE_VERSION` is 7.
+
+### Step 2i: levels that say what they do (built, waiting for Daniel to play it)
+
+- The panel lists what a building does now and what the next level changes.
+- Barracks keep 12k, 18k, 24k alive, counting guards, raiders and those inside, and train 1k in 3.6, 2.4, 1.8 s (was 3.6, 2.8, 2.25). Soldiers get tougher as before. V only offers what the level can keep.
+- Archers shoot faster, ballistas pierce 3k, 5k, 7k, mangonel stones and tar hurt more, a beacon speeds towers up by 35%, 50%, 65% (was always 35%). Farms feed 4k, 7k, 10k. All towers also gain reach.
+- Tower damage per level is as before, except Ballista III: part of its bolt was wasted, since a hit cannot take more than one soldier's health. It now kills 19k of a 24k column in one pass, was 15k.
+- Buildings gain strength as before. How fast they die is a separate question that Daniel wants to leave for now.
+- Bots that build and upgrade won 38 of 80 wars (47 of 80 before), those that also raid 62 of 80 (56 before). Their peak army fell from about 52k to 32k.
 
 ### Step 3: colours
 

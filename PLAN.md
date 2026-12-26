@@ -37,6 +37,9 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 2h: waiting inside the barracks** (not playtested yet)
   - [x] Soldiers gather inside, then leave together; no second flag
   - [x] Passing columns no longer get stuck on waiting armies or drag them away
+- [x] **Step 2i: levels that say what they do** (not playtested yet)
+  - [x] Barracks: a soldier limit and faster training per level
+  - [x] Every panel shows what the next level changes
 - [ ] **Step 3: colours** (strong house colours, a ring under each stack)
 - [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
