@@ -52,8 +52,8 @@ The file follows the omarchy-make-game template. Leave the two parts marked THE 
 - `ARMS`, `CASTLES`, `ORE`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
-- `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape (Step 2 will). `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
-- `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es. `drawInterface()` updates the panels.
+- `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
+- `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es, several figures to a stack. `drawInterface()` updates the panels.
 
 Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. Balance was checked by running simple bots through full wars: ones that build but never adapt won about two in three, one that does nothing usually lost. Repeat that after changing combat numbers.
 
@@ -95,21 +95,18 @@ One commit per step, all on branch `round-1`, until Daniel says to push, switch 
 - Anger from the news never fades.
 - Bots that raid in bursts won 11 of 30 wars, against 8 of 32 before. Too few wars to call the win rate settled.
 
-### Step 2: troops merge into stacks
+### Step 2: troops merge into stacks (built, waiting for Daniel to play it)
 
 Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet become one model worth 2k.
 
-- A unit gets `troops`, in thousands. Units merge when they touch, belong to the same house, share a destination and are not fighting. Guards and raiders never merge with each other.
-- Health and damage add up. As a stack loses health it loses troops, and its model shrinks with it.
-- Models: under 5k one soldier, 5k to 10k a small squad, above 10k an army.
-- Every stack shows its number above it, such as "7k", readable at normal zoom on any theme.
-- A house's column leaves the gate as one stack.
-
-Proposed by Claude so the balance survives, not yet confirmed by Daniel:
-
-- Everything that counted one soldier now counts each thousand: food, raid gold, anger, bounty, renown.
-- Splash must still reward grouping: a mangonel stone hits up to 6k in a stack, a ballista bolt up to 3k, tar hits all of it. Arrows hit 1k at a time.
-- Run the bots again afterwards.
+- A unit is a stack: `troops` thousands sharing one pool of `hp`. `each` and `dmg` are per thousand. `merge()` adds two stacks up, `hurtUnit()` turns lost health into lost troops.
+- `canMerge()`: they touch, same house, same destination, nobody fighting. Guards and raiders never merge. Guards of two barracks stay apart, so each flag moves its own.
+- A house's column leaves the gate as one stack. New soldiers sent straight to a raid still walk as single 1k stacks.
+- Food, raid gold, anger, thanks, bounty and renown count each thousand.
+- `hits` in `BUILDINGS`: an arrow hits 1k, a ballista bolt 3k of each stack in line, a mangonel stone 6k of each stack it lands on. Tar hits everything.
+- Models: under 5k one soldier, 5k to 10k a squad of 5, above 10k an army of 12 (`FORMATIONS`). `drawTags()` puts the number above each stack.
+- `SAVE_VERSION` is 2. `modernize()` converts version 1 saves.
+- Bots: with `soldierHp` growth cut from 46 to 40, they won 49 of 157 wars, against 22 of 67 before stacks. Bots that only build do worse than before (about 1 in 5, was 18 of 41), bots that also raid do better (about 2 in 5, was 4 of 26). At most about 12 stacks are on the map at once, where there were 100 soldiers.
 
 ### Step 3: colours
 

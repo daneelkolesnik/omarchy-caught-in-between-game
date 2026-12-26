@@ -71,6 +71,9 @@
   #sel div { display: flex; flex-direction: column; gap: 5px; }
   #sel button { text-align: left; display: flex; justify-content: space-between; }
   #sel button[disabled] { opacity: .45; cursor: default; }
+  #tags span { position: absolute; left: 0; top: 0; padding: 0 5px; border: 1.5px solid; border-radius: 7px; background: var(--background); color: var(--foreground); font-weight: 700; font-size: 12px; line-height: 16px; will-change: transform; }
+  #tags span[hidden] { display: none; }
+  #tags .size1 { font-size: 13px; } #tags .size2 { font-size: 15px; line-height: 19px; }
   .pop { position: absolute; left: 0; top: 0; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px var(--background), 0 0 2px var(--background); will-change: transform, opacity; }
 
   .screen { position: fixed; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--background) 52%, transparent); overflow: auto; }
@@ -106,6 +109,7 @@
 </head>
 <body>
 <div id="hud">
+  <div id="tags"></div>
   <div id="houses" class="panel"></div>
   <div id="top" class="panel">
     <span>Gold <b id="gold" style="color:var(--yellow)">0</b> <span class="dim" id="rate"></span></span>
@@ -385,21 +389,21 @@ const RULES = {
   rumourLead: 18,            // seconds a rumour runs ahead of its news
   friendlyAt: 30, hostileAt: -30, towersAt: -55, everythingAt: -80,   // where a relation changes behaviour
   swornFloor: 40,            // the house you swore to never drops below this
-  raidGold: 7, raidAnger: 1.5, raidCheer: 0.4,   // per soldier that reaches a castle
+  raidGold: 7, raidAnger: 1.5, raidCheer: 0.4,   // per thousand that reaches a castle
   forgetAfter: 20, forget: 0.2,   // this long after the last raid, a house forgives that much raid anger a second
-  bounty: 2, killCheer: 0.2, // per hostile soldier you kill on your land
+  bounty: 2, killCheer: 0.2, // per thousand hostile troops you kill on your land
   cheerLimit: 50,            // thanks for your deeds stop here, so the news still matters
   soldierSpeed: 2.1, siegeSeconds: 15,
   moveCost: 0.2, sellBack: 0.6,
   // The other houses' armies on day one, and how much is added by the last day.
-  column: [4, 8], every: [12.5, -4], soldierHp: [10, 46], soldierDmg: [2, 6],
+  column: [4, 8], every: [12.5, -4], soldierHp: [10, 40], soldierDmg: [2, 6],
 };
 
 const BUILDINGS = [
-  { id: 'archer',   name: 'Archers',  cost: 50,  hp: 70,  range: 4.7, dmg: 3,  every: 0.55, tower: true, about: 'Quick arrows, one target' },
-  { id: 'ballista', name: 'Ballista', cost: 90,  hp: 65,  range: 7.6, dmg: 13, every: 1.9,  tower: true, about: 'Long reach, pierces a column' },
-  { id: 'mangonel', name: 'Mangonel', cost: 110, hp: 65,  range: 6.2, dmg: 7,  every: 2.6,  tower: true, about: 'Stones that hit a whole group' },
-  { id: 'tar',      name: 'Tar pit',  cost: 70,  hp: 80,  range: 3.5, dmg: 1.2, every: 0.5, tower: true, about: 'Slows and burns all enemies near it' },
+  { id: 'archer',   name: 'Archers',  cost: 50,  hp: 70,  range: 4.7, dmg: 3,  every: 0.55, hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
+  { id: 'ballista', name: 'Ballista', cost: 90,  hp: 65,  range: 7.6, dmg: 13, every: 1.9,  hits: 3, tower: true, about: 'Long reach, pierces up to 3k of every army in line' },
+  { id: 'mangonel', name: 'Mangonel', cost: 110, hp: 65,  range: 6.2, dmg: 7,  every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
+  { id: 'tar',      name: 'Tar pit',  cost: 70,  hp: 80,  range: 3.5, dmg: 1.2, every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
   { id: 'beacon',   name: 'Beacon',   cost: 80,  hp: 60,  range: 4.6, dmg: 0,  every: 1,    tower: true, about: 'Towers near it shoot 35% faster, everyone heals' },
   { id: 'farm',     name: 'Farm',     cost: 60,  hp: 60,  about: 'Feeds 4k more soldiers' },
   { id: 'mine',     name: 'Mine',     cost: 85,  hp: 70,  about: 'Steady gold, only on ore' },
@@ -494,13 +498,14 @@ const foes = (a, b) => a !== b && (houses[a].marches === b || houses[b].marches 
 const byDay = ([from, more]) => from + more * Math.min(1, time / RULES.storyLength);
 const friendly = h => relation[h] >= RULES.friendlyAt;
 const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
-const armySize = () => units.reduce((n, u) => n + (u.house === YOU ? 1 : 0), 0);
+const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
+const armySize = () => troopsOf(YOU);
 const armyLimit = () => Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? 4 * POWER[b.level] : 0), 0)) * blight);
 const income = () => RULES.hallIncome + buildings.reduce((n, b) => n + (b.type.id === 'mine' && b.ready <= 0 ? 1.15 * POWER[b.level] : 0), 0);
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
 const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (type.id === 'mine') === oreCells.has(k); };
 
-const cheer = (house, amount) => { if (relation[house] < RULES.cheerLimit) shift(house, amount); };
+const cheer = (house, amount) => { if (relation[house] < RULES.cheerLimit) shift(house, Math.min(amount, RULES.cheerLimit - relation[house])); };
 function shift(house, amount) {
   relation[house] = THREE.MathUtils.clamp(relation[house] + amount, house === side ? RULES.swornFloor : -100, 100);
 }
@@ -524,7 +529,7 @@ function reset() {
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; gold = RULES.startGold; blight = 1; units = []; buildings = []; shots = []; score = 0;
   mode = null; selected = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null;
-  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 2 + i * 2.5, queue: 0 }));
+  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 2 + i * 2.5 }));
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (houses[h].marches === side) relation[h] = -36;
   relation[houses[side].marches] = -42;
@@ -573,12 +578,33 @@ function setFlag(b, spot) {
 function sendRaid(u, house) { u.raid = house; u.route = routeTo(u, house); u.step = 0; }
 
 // ---- Soldiers -----------------------------------------------------------------------
-function addUnit(house, x, z, power = 1) {
-  const hp = (house === YOU ? 12 : byDay(RULES.soldierHp)) * power;
-  const u = { house, x, z, hp, max: hp, dmg: (house === YOU ? 2.2 : byDay(RULES.soldierDmg)) * (house === YOU ? Math.sqrt(power) : 1), lane: 0.12 + random() * 0.5, cool: random() * 0.6, think: random() * 0.25, foe: null, prey: null, siege: 0, step: 0, route: null, raid: null, turn: 0, pace: random() * 6, slow: 0, hit: 0, lead: false, slot: _nextId++ };
+// A unit is a stack: `troops` thousands who share one pool of health. `each` and `dmg` are per thousand.
+function addUnit(house, x, z, power = 1, troops = 1) {
+  const each = (house === YOU ? 12 : byDay(RULES.soldierHp)) * power;
+  const u = { house, x, z, troops, each, hp: each * troops, dmg: (house === YOU ? 2.2 : byDay(RULES.soldierDmg)) * (house === YOU ? Math.sqrt(power) : 1), lane: 0.12 + random() * 0.5, cool: random() * 0.6, think: random() * 0.25, foe: null, prey: null, siege: 0, step: 0, route: null, raid: null, turn: 0, pace: random() * 6, slow: 0, hit: 0, lead: false, slot: _nextId++ };
   units.push(u);
   return u;
 }
+const sizeOf = u => u.troops > 10 ? 2 : u.troops >= 5 ? 1 : 0;      // one soldier, a squad, an army
+const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
+
+// Two stacks that touch become one if they are the same people going to the same place and nobody is fighting.
+// Guards belong to their barracks' flag, so stacks of two barracks stay apart and can be moved apart.
+function samePlace(a, b) {
+  if (a.house !== YOU) return a.aim === b.aim;
+  if (a.raid !== null || b.raid !== null) return a.raid === b.raid;
+  const p = a.barracks, q = b.barracks;
+  return p === q || (p.id === undefined && q.id === undefined && p.home.x === q.home.x && p.home.z === q.home.z);
+}
+const canMerge = (a, b) => a.house === b.house && !a.foe && !b.foe && !a.prey && !b.prey && samePlace(a, b);
+function merge(a, b) {
+  const [big, small] = b.troops > a.troops ? [b, a] : [a, b], all = big.troops + small.troops;
+  const blend = key => (big[key] * big.troops + small[key] * small.troops) / all;
+  big.each = blend('each'); big.dmg = blend('dmg'); big.siege = blend('siege');
+  big.hp += small.hp; big.troops = all; big.lead ||= small.lead; big.joined = 0.3;
+  small.dead = true; small.into = big;                // arrows in the air follow it into the new stack
+}
+const living = u => { while (u?.into) u = u.into; return u && !u.dead ? u : null; };
 
 function areEnemies(a, b) {
   if (a.house === b.house) return false;
@@ -626,31 +652,35 @@ function updateUnits(dt) {
     if (u.dead) continue;
     u.moving = false; u.cool -= dt; u.slow -= dt; u.hit -= dt;
     if ((u.think -= dt) <= 0) { u.think = 0.22; think(u); }
-    if (u.foe?.dead) u.foe = null;
+    if (u.foe?.dead) u.foe = living(u.foe);
     if (u.foe) {
-      if (walk(u, u.foe.x, u.foe.z, dt, 0.7) && u.cool <= 0) {
+      if (walk(u, u.foe.x, u.foe.z, dt, 0.26 + girth(u) + girth(u.foe)) && u.cool <= 0) {
         u.cool = 0.7; u.turn = Math.atan2(u.foe.x - u.x, u.foe.z - u.z); u.lunge = 0.18;
         if (random() < 0.3) noise(0.05, 0.035, 3800);
-        hurtUnit(u.foe, u.dmg, u.house);
+        hurtUnit(u.foe, u.dmg * u.troops, u.house);
       }
     } else if (u.prey && u.prey.hp > 0) {
       u.siege += dt;
       if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
-        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg);
+        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * u.troops);
         burst(u.prey.x + (random() - 0.5), 0.8, u.prey.z + (random() - 0.5), COLORS.stoneHex, 2, 1.6);
       }
       if (u.siege > RULES.siegeSeconds) u.prey = null;
     } else if (u.route) followRoute(u, dt);
     else if (u.barracks) {
-      const ring = u.slot % 12, far = 0.45 + (u.slot % 3) * 0.42, h = u.barracks.home;
-      walk(u, h.x + Math.cos(ring * 0.5236) * far, h.z + Math.sin(ring * 0.5236) * far, dt, 0.12);
+      walk(u, u.barracks.home.x, u.barracks.home.z, dt, 0.2);
     }
   }
-  for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {      // elbow room
-    const a = units[i], b = units[j], dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
-    if (d2 > 0.2 || d2 < 1e-6) continue;
-    const d = Math.sqrt(d2), push = (0.447 - d) * 0.5 * Math.min(1, dt * 10);
-    a.x -= dx / d * push; a.z -= dz / d * push; b.x += dx / d * push; b.z += dz / d * push;
+  for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+    const a = units[i], b = units[j];
+    if (a.dead) break;
+    if (b.dead) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, room = girth(a) + girth(b);
+    if (d2 > (room + 0.15) ** 2) continue;
+    if (canMerge(a, b)) { merge(a, b); continue; }
+    if (d2 > room * room || d2 < 1e-6) continue;                                             // elbow room
+    const d = Math.sqrt(d2), push = (room - d) * 0.5 * Math.min(1, dt * 10), heavy = b.troops / (a.troops + b.troops) * 2;
+    a.x -= dx / d * push * heavy; a.z -= dz / d * push * heavy; b.x += dx / d * push * (2 - heavy); b.z += dz / d * push * (2 - heavy);
   }
   units = units.filter(u => !u.dead);
 }
@@ -671,26 +701,31 @@ function arrive(u) {
   u.dead = true;
   burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 5, 2);
   if (u.house !== YOU || friendly(u.raid)) return;
-  gold += RULES.raidGold; score += 15;
-  popAt(u.x, 2.2, u.z, '+' + RULES.raidGold, PALETTE.yellow);
+  gold += RULES.raidGold * u.troops; score += 15 * u.troops;
+  popAt(u.x, 2.2, u.z, '+' + RULES.raidGold * u.troops, PALETTE.yellow);
   sound(880, 0.07, 'triangle', 1250, 0.05);
   const before = relation[u.raid], raided = houses[u.raid];
-  shift(u.raid, -RULES.raidAnger);
+  shift(u.raid, -RULES.raidAnger * u.troops);
   raided.grudge = (raided.grudge ?? 0) + before - relation[u.raid]; raided.quiet = 0;
-  for (let h = 0; h < 4; h++) if (h !== u.raid && foes(h, u.raid)) cheer(h, RULES.raidCheer);
+  for (let h = 0; h < 4; h++) if (h !== u.raid && foes(h, u.raid)) cheer(h, RULES.raidCheer * u.troops);
 }
 
 function hurtUnit(u, amount, by) {
   if (u.dead) return;
+  const before = u.troops;
   u.hp -= amount; u.hit = 0.12;
-  if (u.hp > 0) return;
-  u.dead = true;
-  burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 7, 2.6);
+  u.troops = Math.min(before, Math.max(0, Math.ceil(u.hp / u.each - 1e-9)));
+  const lost = before - u.troops;
+  if (!lost) return;
+  if (!u.troops) u.dead = true;
+  burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, Math.min(24, 4 + 3 * lost), 2.6);
   if (by !== YOU || u.house === YOU) return;
-  score += 10;
-  if (inLand(u.x, u.z)) { gold += RULES.bounty; popAt(u.x, 1.4, u.z, '+' + RULES.bounty, PALETTE.yellow); }
-  for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer);
+  score += 10 * lost;
+  if (inLand(u.x, u.z)) { gold += RULES.bounty * lost; popAt(u.x, 1.4, u.z, '+' + RULES.bounty * lost, PALETTE.yellow); }
+  for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
 }
+// A tower's hit lands on up to `most` thousands of a stack, and nobody can be killed twice.
+const hitStack = (u, dmg, most = Infinity) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most, u.troops), YOU);
 
 // ---- Buildings ------------------------------------------------------------------------
 function hurtBuilding(b, amount) {
@@ -716,8 +751,8 @@ function removeBuilding(b) {
   if (b.flag) scene.remove(b.flag);
   if (selected === b) { selected = null; if (mode && mode.kind !== 'build') mode = null; }
   if (b.type.id === 'barracks') {              // its soldiers find another flag, or hold where they stand
-    const next = buildings.find(o => o.type.id === 'barracks');
-    for (const u of units) if (u.barracks === b) u.barracks = next ?? { home: { ...b.home } };
+    const next = buildings.find(o => o.type.id === 'barracks') ?? { home: { ...b.home } };
+    for (const u of units) if (u.barracks === b) u.barracks = next;
   }
 }
 
@@ -745,14 +780,14 @@ function updateBuildings(dt) {
     b.kick = Math.max(0, (b.kick ?? 0) - dt * 4);
     if (b.type.id === 'beacon') {
       for (const o of buildings) if (dist(b, o) <= range) { o.lit = time + 0.3; if (o.hp < o.max) o.hp = Math.min(o.max, o.hp + 1.6 * power * dt); }
-      for (const u of units) if (u.house === YOU && u.hp < u.max && dist(b, u) <= range) u.hp = Math.min(u.max, u.hp + 1.2 * power * dt);
+      for (const u of units) if (u.house === YOU && !u.dead && dist(b, u) <= range) u.hp = Math.min(u.each * u.troops, u.hp + 1.2 * power * u.troops * dt);
       continue;
     }
     b.cool -= dt * (b.lit > time ? 1.35 : 1);
     if (b.cool > 0) continue;
     if (b.type.id === 'tar') {
       let any = false;
-      for (const u of units) if (inReach(b, u, range)) { u.slow = 0.7; hurtUnit(u, b.type.dmg * power * b.type.every, YOU); any = true; }
+      for (const u of units) if (inReach(b, u, range)) { u.slow = 0.7; hitStack(u, b.type.dmg * power * b.type.every); any = true; }
       b.cool = b.type.every; b.busy = any;
       continue;
     }
@@ -761,11 +796,11 @@ function updateBuildings(dt) {
     if (!target) { b.cool = 0.1; continue; }
     b.cool = b.type.every; b.angle = Math.atan2(target.x - b.x, target.z - b.z); b.kick = 1;
     const d = dist(b, target), from = { x: b.x, y: 2.1 + b.level * 0.25, z: b.z };
-    if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: b.type.dmg * power }); noise(0.04, 0.05, 5200); }
-    if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: b.type.dmg * power }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
+    if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: b.type.dmg * power, hits: b.type.hits }); noise(0.04, 0.05, 5200); }
+    if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: b.type.dmg * power, hits: b.type.hits }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
     if (b.type.id === 'mangonel') {
       const ahead = target.foe || target.prey || !target.route ? target : target.route[Math.min(target.route.length - 1, target.step + 3)];
-      shots.push({ kind: 2, from, x: ahead.x, z: ahead.z, t: 0, life: 0.55 + d / 14, dmg: b.type.dmg * power }); noise(0.12, 0.09, 400);
+      shots.push({ kind: 2, from, x: ahead.x, z: ahead.z, t: 0, life: 0.55 + d / 14, dmg: b.type.dmg * power, hits: b.type.hits }); noise(0.12, 0.09, 400);
     }
   }
 }
@@ -773,19 +808,20 @@ function updateBuildings(dt) {
 function updateShots(dt) {
   for (const s of shots) {
     s.t += dt;
-    if (s.target && !s.target.dead) { s.x = s.target.x; s.z = s.target.z; }
+    if (s.target?.dead) s.target = living(s.target);
+    if (s.target) { s.x = s.target.x; s.z = s.target.z; }
     if (s.t < s.life) continue;
     s.done = true;
     if (s.kind === 2) {
       burst(s.x, 0.2, s.z, COLORS.stoneHex, 9, 3); noise(0.2, 0.12, 380);
-      for (const u of units) if (u.house !== YOU && anger(u.house) > 0 && dist(u, s) < 1.55) hurtUnit(u, s.dmg, YOU);
-    } else if (s.kind === 0) { if (s.target) hurtUnit(s.target, s.dmg, YOU); }
+      for (const u of units) if (u.house !== YOU && anger(u.house) > 0 && dist(u, s) < 1.33 + girth(u)) hitStack(u, s.dmg, s.hits);
+    } else if (s.kind === 0) { if (s.target) hitStack(s.target, s.dmg, s.hits); }
     else {
       const dx = s.x - s.from.x, dz = s.z - s.from.z, d = Math.hypot(dx, dz) || 1;     // through the line behind the target
       for (const u of units) {
         if (u.house === YOU || !(anger(u.house) > 0)) continue;
         const along = ((u.x - s.from.x) * dx + (u.z - s.from.z) * dz) / d, off = Math.abs((u.x - s.from.x) * dz - (u.z - s.from.z) * dx) / d;
-        if (along > d - 0.5 && along < d + 3 && off < 0.5) hurtUnit(u, s.dmg, YOU);
+        if (along > d - 0.5 && along < d + 3 && off < 0.28 + girth(u)) hitStack(u, s.dmg, s.hits);
       }
     }
   }
@@ -795,18 +831,15 @@ function updateShots(dt) {
 // ---- The other houses and the story --------------------------------------------------
 function updateHouses(dt) {
   houses.forEach((house, h) => {
-    if (house.might <= 0) { house.queue = 0; return; }
+    if (house.might <= 0) return;
     house.timer -= dt;
     if (house.timer <= 0) {
-      const alive = units.reduce((n, u) => n + (u.house === h ? 1 : 0), 0);
       house.timer = byDay(RULES.every) * (0.85 + random() * 0.3);
-      if (alive < 30) { house.queue = Math.round(byDay(RULES.column) * house.might); house.fresh = true; }
-    }
-    if (house.queue > 0 && (house.gap = (house.gap ?? 0) - dt) <= 0) {
-      house.gap = 0.3; house.queue--;
-      const gate = ARMS[h].at(-1), u = addUnit(h, gate.x + (random() - 0.5) * 0.4, gate.z + (random() - 0.5) * 0.4);
-      u.route = routeFrom(h, house.marches); u.aim = house.marches;
-      u.lead = house.fresh; house.fresh = false;
+      const troops = Math.round(byDay(RULES.column) * house.might);
+      if (troopsOf(h) < 30 && troops > 0) {                  // the whole column leaves the gate as one stack
+        const gate = ARMS[h].at(-1), u = addUnit(h, gate.x + (random() - 0.5) * 0.4, gate.z + (random() - 0.5) * 0.4, 1, troops);
+        u.route = routeFrom(h, house.marches); u.aim = house.marches; u.lead = true;
+      }
     }
   });
 }
@@ -884,14 +917,14 @@ function simulate(dt) {
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 1, SAVE_EVERY = 3;
+const SAVE_VERSION = 2, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
 const roadPoint = code => ARMS[Math.floor(code / 1000)][code % 1000];
 
 function packRound() {
-  const unitId = u => u && !u.dead ? u.slot : null, news = $('news');
+  const unitId = u => living(u)?.slot ?? null, news = $('news');
   return {
     v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, speed, lastSpeed, nextId: _nextId,
     news: { kind: news.classList.contains('rumour') ? 'rumour' : 'news', head: news.children[0].textContent, body: news.children[1].textContent, left: newsLeft },
@@ -902,6 +935,13 @@ function packRound() {
     })),
     shots: shots.map(s => ({ ...s, target: unitId(s.target) })),
   };
+}
+
+// Version 1 had one unit per soldier; as stacks of 1k they merge by themselves.
+function modernize(data) {
+  if (data.v !== 1) return data;
+  for (const u of data.units) { u.troops = 1; u.each = u.max; delete u.max; }
+  return { ...data, v: 2, shots: [] };
 }
 
 function unpackRound(data) {
@@ -929,9 +969,10 @@ function unpackRound(data) {
 function saveRound() { _saveIn = SAVE_EVERY; if (!FIXED_SEED) saved.set('state', packRound()); }
 function dropSave() { if (!FIXED_SEED) saved.remove('state'); }
 function restoreRound() {
-  const data = FIXED_SEED ? null : saved.get('state', null);
-  if (!data) return;
+  const stored = FIXED_SEED ? null : saved.get('state', null);
+  if (!stored) return;
   try {
+    const data = modernize(stored);
     if (data.v !== SAVE_VERSION) throw new Error('made by another version');
     unpackRound(data);
     show('paused');                    // never let the war run on while nobody is looking
@@ -1241,7 +1282,7 @@ function paintGround() {
 }
 
 let hallModel, soldiers, bars, darts, dust, ghost, rangeRing, cellMark, roadGlow, castleRings = [], composer, castles = [];
-const MAX_UNITS = 220, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
+const MAX_FIGURES = 900, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 let _dust = 0;
 function burst(x, y, z, color, n, power) {
   for (let i = 0; i < n; i++) { const p = particles[_dust = (_dust + 1) % MAX_DUST], a = Math.random() * 6.28, v = Math.random() * power; Object.assign(p, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random() * power, life: 0.5 + Math.random() * 0.4, color, size: 0.09 + Math.random() * 0.12 }); }
@@ -1299,9 +1340,9 @@ function build() {
 
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0 }), steel = mat(mix(PALETTE.foreground, dark ? '#ffffff' : PALETTE.background, 0.35)), skin = mat(COLORS.shade);
   soldiers = {
-    body: instanced(geo('Cylinder', 0.13, 0.22, 0.46, 6), cloth, MAX_UNITS), head: instanced(geo('Sphere', 0.13, 7, 5), steel, MAX_UNITS, false),
-    shield: instanced(geo('Box', 0.26, 0.32, 0.06), cloth, MAX_UNITS), spear: instanced(geo('Box', 0.035, 0.035, 0.95), steel, MAX_UNITS, false),
-    pole: instanced(geo('Box', 0.05, 1.6, 0.05), skin, MAX_UNITS, false), flag: instanced(geo('Box', 0.03, 0.42, 0.62), cloth, MAX_UNITS),
+    body: instanced(geo('Cylinder', 0.13, 0.22, 0.46, 6), cloth, MAX_FIGURES), head: instanced(geo('Sphere', 0.13, 7, 5), steel, MAX_FIGURES, false),
+    shield: instanced(geo('Box', 0.26, 0.32, 0.06), cloth, MAX_FIGURES), spear: instanced(geo('Box', 0.035, 0.035, 0.95), steel, MAX_FIGURES, false),
+    pole: instanced(geo('Box', 0.05, 1.6, 0.05), skin, MAX_FIGURES, false), flag: instanced(geo('Box', 0.03, 0.42, 0.62), cloth, MAX_FIGURES),
   };
   const flat = () => new THREE.MeshBasicMaterial({ depthTest: false, transparent: true });
   bars = { back: instanced(new THREE.PlaneGeometry(1, 0.14), flat(), 90), fill: instanced(new THREE.PlaneGeometry(1, 0.09), flat(), 90) };
@@ -1359,21 +1400,27 @@ function draw(dt) {
   document.body.classList.toggle('ingame', state !== 'title' && !(state === 'help' && _helpFrom === 'title'));
   if (moving) for (const cloth of flags) if (cloth.parent) { const p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 5 - _t * 6 + cloth.id) * 0.09 * (x + 0.6)); } p.needsUpdate = true; }
 
-  let lead = 0;
-  units.forEach((u, i) => {
-    if (i >= MAX_UNITS) return;
-    u.lunge = Math.max(0, (u.lunge ?? 0) - dt);
+  let lead = 0, shown = 0;
+  for (const u of units) {
+    const crowd = FORMATIONS[sizeOf(u)];
+    u.lunge = Math.max(0, (u.lunge ?? 0) - dt); u.joined = Math.max(0, (u.joined ?? 0) - dt);
     u.face = u.face === undefined ? u.turn : u.face + Math.atan2(Math.sin(u.turn - u.face), Math.cos(u.turn - u.face)) * Math.min(1, dt * 10);
-    const bob = u.moving ? Math.abs(Math.sin(u.pace)) * 0.09 : 0, fwd = u.lunge > 0 ? 0.18 : 0, sx = Math.sin(u.face), cz = Math.cos(u.face), k = 1.36;
-    const x = u.x + sx * fwd, z = u.z + cz * fwd;
+    const fwd = u.lunge > 0 ? 0.18 : 0, sx = Math.sin(u.face), cz = Math.cos(u.face);
+    // The model grows with its troops: a lone soldier most of all, a squad and an army a little.
+    const k = (sizeOf(u) === 0 ? 1.3 + 0.13 * (u.troops - 1) : sizeOf(u) === 1 ? 1.25 + 0.03 * (u.troops - 5) : 1.3 + 0.012 * Math.min(20, u.troops - 10)) * (1 + u.joined * 0.6);
     _e.set(fwd ? 0.25 : 0, u.face, 0, 'YXZ'); _q.setFromEuler(_e); _s.set(k, k, k);
-    const at = (mesh, ox, y, oz, n = i) => mesh.setMatrixAt(n, _m.compose(_p.set(x + (cz * ox + sx * oz) * k, (y + bob) * k, z + (-sx * ox + cz * oz) * k), _q, _s));
-    at(soldiers.body, 0, 0.3, 0); at(soldiers.head, 0, 0.62, 0); at(soldiers.shield, -0.17, 0.36, 0.1); at(soldiers.spear, 0.2, 0.46, 0.16);
     _c.set(u.house === YOU ? COLORS.you : HOUSES[u.house].color); if (u.hit > 0) _c.lerp(WHITE, 0.7);
-    soldiers.body.setColorAt(i, _c); soldiers.shield.setColorAt(i, _c);
-    if (u.lead) { at(soldiers.pole, 0.2, 0.85, -0.05, lead); at(soldiers.flag, 0.2, 1.42, -0.36, lead); soldiers.flag.setColorAt(lead, _c); lead++; }
-  });
-  const shown = Math.min(units.length, MAX_UNITS);
+    crowd.forEach(([side, back], n) => {
+      if (shown >= MAX_FIGURES) return;
+      const bob = u.moving ? Math.abs(Math.sin(u.pace + n * 1.3)) * 0.09 : 0;
+      const x = u.x + sx * (fwd - back) + cz * side, z = u.z + cz * (fwd - back) - sx * side;
+      const at = (mesh, ox, y, oz, i = shown) => mesh.setMatrixAt(i, _m.compose(_p.set(x + (cz * ox + sx * oz) * k, (y + bob) * k, z + (-sx * ox + cz * oz) * k), _q, _s));
+      at(soldiers.body, 0, 0.3, 0); at(soldiers.head, 0, 0.62, 0); at(soldiers.shield, -0.17, 0.36, 0.1); at(soldiers.spear, 0.2, 0.46, 0.16);
+      soldiers.body.setColorAt(shown, _c); soldiers.shield.setColorAt(shown, _c);
+      if (n === 0 && (u.lead || sizeOf(u) === 2)) { at(soldiers.pole, 0.2, 0.85, -0.05, lead); at(soldiers.flag, 0.2, 1.42, -0.36, lead); soldiers.flag.setColorAt(lead, _c); lead++; }
+      shown++;
+    });
+  }
   for (const [name, m] of Object.entries(soldiers)) { m.count = name === 'pole' || name === 'flag' ? lead : shown; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
   const counts = [0, 0, 0];
@@ -1416,10 +1463,17 @@ function draw(dt) {
   for (const m of Object.values(bars)) { m.count = bar; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 
   drawPointer();
+  drawTags();
   drawPops(dt);
   if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; _uiState = state; drawInterface(); }
 }
 const WHITE = new THREE.Color('#ffffff');
+// Where each figure of a stack stands: [to the side, behind the front].
+const FORMATIONS = [
+  [[0, 0]],
+  [[0, -0.3], [-0.36, 0], [0.36, 0], [-0.2, 0.36], [0.2, 0.36]],
+  [[0, -0.55], [-0.4, -0.35], [0.4, -0.35], [-0.62, 0.05], [-0.2, 0.02], [0.22, 0.02], [0.62, 0.05], [-0.42, 0.42], [0, 0.42], [0.42, 0.42], [-0.2, 0.8], [0.2, 0.8]],
+];
 let _uiState = '';
 
 function drawPointer() {
@@ -1462,6 +1516,24 @@ function drawPops(dt) {
     p.el.style.transform = `translate(${(_p.x + 1) / 2 * innerWidth}px, ${(1 - _p.y) / 2 * innerHeight}px) translate(-50%, -50%)`;
     p.el.style.opacity = Math.max(0, Math.min(1, p.life * 2));
   }
+}
+
+// ---- The number above every stack ----------------------------------------------------------
+const tags = [];
+function drawTags() {
+  units.forEach((u, i) => {
+    const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
+    const text = u.troops + 'k', color = u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
+    if (tag.text !== text) tag.el.textContent = tag.text = text;
+    if (tag.color !== color) tag.el.style.borderColor = tag.color = color;
+    if (tag.size !== sizeOf(u)) tag.el.className = 'size' + (tag.size = sizeOf(u));
+    if (tag.hidden !== false) tag.el.hidden = tag.hidden = false;
+    _p.set(u.x, u.lead || sizeOf(u) === 2 ? 2.55 : 1.35 + u.troops * 0.09, u.z).project(camera);
+    tag.x = (_p.x + 1) / 2 * innerWidth; tag.y = (1 - _p.y) / 2 * innerHeight;
+    for (let j = 0; j < i; j++) if (Math.abs(tags[j].x - tag.x) < 34 && Math.abs(tags[j].y - tag.y) < 19) { tag.y = tags[j].y - 20; j = -1; }     // stack up rather than cover
+    tag.el.style.transform = `translate(${tag.x}px, ${tag.y}px) translate(-50%, -50%)`;
+  });
+  for (let i = units.length; i < tags.length; i++) if (!tags[i].hidden) tags[i].el.hidden = tags[i].hidden = true;
 }
 
 // ---- Panels --------------------------------------------------------------------------------
@@ -1610,7 +1682,7 @@ reset();
 chooseSide(side);
 restoreRound();
 renderer.setAnimationLoop(frame);
-if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
+if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
 </script>
 </body>
 </html>

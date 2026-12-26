@@ -2,18 +2,18 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Step 2, stacks**
+**Now: Step 2 is built, waiting for Daniel to play it. Next: Step 3, colours**
 
 ## Round 1
 
 - [x] **Step 1: saves and pace**
 - [x] **Step 1b: gentler hostility** (not playtested yet)
-- [ ] **Step 2: troops merge into stacks** ← in progress
-  - [ ] Troops, merging and losses
-  - [ ] Splash rules per tower
-  - [ ] One soldier, squad and army models
-  - [ ] Number above every stack
-  - [ ] Bots and save checks
+- [x] **Step 2: troops merge into stacks** (not playtested yet)
+  - [x] Troops, merging and losses
+  - [x] Splash rules per tower
+  - [x] One soldier, squad and army models
+  - [x] Number above every stack
+  - [x] Bots and save checks
 - [ ] **Step 3: colours** (strong house colours, a ring under each stack)
 - [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
 - [ ] **Ravens** (after Step 4, details to settle first)
