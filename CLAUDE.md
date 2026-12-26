@@ -76,6 +76,13 @@ Daniel won, sworn to Greymarch. His notes:
 - No flaws seen in damage or resources.
 - Hostility grows too fast and nothing lowers it. Helping an ally by raiding is a one-way ticket to fighting three houses at once.
 
+## Playtest 3 (26 Dec 2026, after Step 2)
+
+Daniel lost at 11:05. His notes:
+
+- Stacks seemed to take less damage. He was right: see Step 2b.
+- Soldiers of different barracks should never stack together.
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
@@ -95,18 +102,26 @@ One commit per step, all on branch `round-1`, until Daniel says to push, switch 
 - Anger from the news never fades.
 - Bots that raid in bursts won 11 of 30 wars, against 8 of 32 before. Too few wars to call the win rate settled.
 
-### Step 2: troops merge into stacks (built, waiting for Daniel to play it)
+### Step 2: troops merge into stacks (done, fixed in Step 2b)
 
 Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet become one model worth 2k.
 
 - A unit is a stack: `troops` thousands sharing one pool of `hp`. `each` and `dmg` are per thousand. `merge()` adds two stacks up, `hurtUnit()` turns lost health into lost troops.
-- `canMerge()`: they touch, same house, same destination, nobody fighting. Guards and raiders never merge. Guards of two barracks stay apart, so each flag moves its own.
+- `canMerge()`: they touch, same house, same destination, nobody fighting. Guards and raiders never merge. Soldiers of different barracks never merge.
 - A house's column leaves the gate as one stack. New soldiers sent straight to a raid still walk as single 1k stacks.
 - Food, raid gold, anger, thanks, bounty and renown count each thousand.
 - `hits` in `BUILDINGS`: an arrow hits 1k, a ballista bolt 3k of each stack in line, a mangonel stone 6k of each stack it lands on. Tar hits everything.
 - Models: under 5k one soldier, 5k to 10k a squad of 5, above 10k an army of 12 (`FORMATIONS`). `drawTags()` puts the number above each stack.
-- `SAVE_VERSION` is 2. `modernize()` converts version 1 saves.
 - Bots: with `soldierHp` growth cut from 46 to 40, they won 49 of 157 wars, against 22 of 67 before stacks. Bots that only build do worse than before (about 1 in 5, was 18 of 41), bots that also raid do better (about 2 in 5, was 4 of 26). At most about 12 stacks are on the map at once, where there were 100 soldiers.
+
+### Step 2b: fair damage and barracks bands (built, waiting for Daniel to play it)
+
+- A stack walks past a tower as one point, where a line of soldiers spent much longer under fire. Archers did 24% less damage to an 8k column and 45% less to 19k, ballistas 36% less to 19k. `crowd` in `BUILDINGS` now adds to `hits` for each thousand in the stack, and archers and ballistas are back near the numbers from before stacks. Mangonels hit somewhat harder than before, tar the same.
+- Guards do somewhat worse than before against an even-sized column, because a stack strikes with all its troops at once. Not changed.
+- Late in the war a basic (level I) barracks' soldiers barely hurt a column. That was already so before stacks. Not changed.
+- Each soldier keeps the id of the barracks that trained it (`band`), as guard and as raider, even after that barracks is gone. Bands sharing a flag stand side by side (`post()`).
+- `SAVE_VERSION` is 3. `modernize()` converts older saves.
+- Bots won 52 of 136 wars, against 36 of 152 just before this fix. When checking balance, measure damage directly too: win rates alone hid this.
 
 ### Step 3: colours
 

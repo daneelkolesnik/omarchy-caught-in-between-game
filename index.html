@@ -399,9 +399,11 @@ const RULES = {
   column: [4, 8], every: [12.5, -4], soldierHp: [10, 40], soldierDmg: [2, 6],
 };
 
+// hits: thousands of a stack one shot lands on · crowd: how much more for each thousand in it, since a
+// big army is easier to hit and walks past as quickly as a small one
 const BUILDINGS = [
-  { id: 'archer',   name: 'Archers',  cost: 50,  hp: 70,  range: 4.7, dmg: 3,  every: 0.55, hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
-  { id: 'ballista', name: 'Ballista', cost: 90,  hp: 65,  range: 7.6, dmg: 13, every: 1.9,  hits: 3, tower: true, about: 'Long reach, pierces up to 3k of every army in line' },
+  { id: 'archer',   name: 'Archers',  cost: 50,  hp: 70,  range: 4.7, dmg: 3,  every: 0.55, hits: 1, crowd: 0.04, tower: true, about: 'Quick arrows, harder on big armies' },
+  { id: 'ballista', name: 'Ballista', cost: 90,  hp: 65,  range: 7.6, dmg: 13, every: 1.9,  hits: 3, crowd: 0.025, tower: true, about: 'Long reach, pierces up to 3k of every army in line' },
   { id: 'mangonel', name: 'Mangonel', cost: 110, hp: 65,  range: 6.2, dmg: 7,  every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
   { id: 'tar',      name: 'Tar pit',  cost: 70,  hp: 80,  range: 3.5, dmg: 1.2, every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
   { id: 'beacon',   name: 'Beacon',   cost: 80,  hp: 60,  range: 4.6, dmg: 0,  every: 1,    tower: true, about: 'Towers near it shoot 35% faster, everyone heals' },
@@ -581,7 +583,7 @@ function sendRaid(u, house) { u.raid = house; u.route = routeTo(u, house); u.ste
 // A unit is a stack: `troops` thousands who share one pool of health. `each` and `dmg` are per thousand.
 function addUnit(house, x, z, power = 1, troops = 1) {
   const each = (house === YOU ? 12 : byDay(RULES.soldierHp)) * power;
-  const u = { house, x, z, troops, each, hp: each * troops, dmg: (house === YOU ? 2.2 : byDay(RULES.soldierDmg)) * (house === YOU ? Math.sqrt(power) : 1), lane: 0.12 + random() * 0.5, cool: random() * 0.6, think: random() * 0.25, foe: null, prey: null, siege: 0, step: 0, route: null, raid: null, turn: 0, pace: random() * 6, slow: 0, hit: 0, lead: false, slot: _nextId++ };
+  const u = { house, x, z, troops, each, hp: each * troops, dmg: (house === YOU ? 2.2 : byDay(RULES.soldierDmg)) * (house === YOU ? Math.sqrt(power) : 1), lane: 0.12 + random() * 0.5, cool: random() * 0.6, think: random() * 0.25, foe: null, prey: null, siege: 0, step: 0, route: null, raid: null, band: null, turn: 0, pace: random() * 6, slow: 0, hit: 0, lead: false, slot: _nextId++ };
   units.push(u);
   return u;
 }
@@ -589,12 +591,19 @@ const sizeOf = u => u.troops > 10 ? 2 : u.troops >= 5 ? 1 : 0;      // one soldi
 const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
 
 // Two stacks that touch become one if they are the same people going to the same place and nobody is fighting.
-// Guards belong to their barracks' flag, so stacks of two barracks stay apart and can be moved apart.
+// Your soldiers only ever join others of the barracks that trained them (`band`), as guards and as raiders.
 function samePlace(a, b) {
   if (a.house !== YOU) return a.aim === b.aim;
+  if (a.band !== b.band) return false;
   if (a.raid !== null || b.raid !== null) return a.raid === b.raid;
   const p = a.barracks, q = b.barracks;
   return p === q || (p.id === undefined && q.id === undefined && p.home.x === q.home.x && p.home.z === q.home.z);
+}
+// Bands that share a flag stand side by side: the first on the spot, the others round it.
+function post(u) {
+  const home = u.barracks.home, bands = [...new Set(units.filter(v => v.house === YOU && v.raid === null && !v.dead && dist(v.barracks.home, home) < 1.3).map(v => v.band))].sort((a, b) => a - b);
+  const n = bands.indexOf(u.band);
+  return n < 1 ? home : { x: home.x + Math.cos(n * 1.0472) * 1.35, z: home.z + Math.sin(n * 1.0472) * 1.35 };
 }
 const canMerge = (a, b) => a.house === b.house && !a.foe && !b.foe && !a.prey && !b.prey && samePlace(a, b);
 function merge(a, b) {
@@ -668,7 +677,8 @@ function updateUnits(dt) {
       if (u.siege > RULES.siegeSeconds) u.prey = null;
     } else if (u.route) followRoute(u, dt);
     else if (u.barracks) {
-      walk(u, u.barracks.home.x, u.barracks.home.z, dt, 0.2);
+      const spot = post(u);
+      walk(u, spot.x, spot.z, dt, 0.2);
     }
   }
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
@@ -725,7 +735,7 @@ function hurtUnit(u, amount, by) {
   for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
 }
 // A tower's hit lands on up to `most` thousands of a stack, and nobody can be killed twice.
-const hitStack = (u, dmg, most = Infinity) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most, u.troops), YOU);
+const hitStack = (u, dmg, most = Infinity, crowd = 0) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most * (1 + crowd * u.troops), u.troops), YOU);
 
 // ---- Buildings ------------------------------------------------------------------------
 function hurtBuilding(b, amount) {
@@ -771,7 +781,7 @@ function updateBuildings(dt) {
       if (army < limit && (b.train -= dt) <= 0) {
         b.train = 3.6 / [1, 1.3, 1.6][b.level]; army++;
         const u = addUnit(YOU, b.x, b.z + 0.9, [1, 1.45, 2][b.level]);
-        u.barracks = b;
+        u.barracks = b; u.band = b.id;
         if (b.target !== null) sendRaid(u, b.target);
       }
     }
@@ -796,11 +806,11 @@ function updateBuildings(dt) {
     if (!target) { b.cool = 0.1; continue; }
     b.cool = b.type.every; b.angle = Math.atan2(target.x - b.x, target.z - b.z); b.kick = 1;
     const d = dist(b, target), from = { x: b.x, y: 2.1 + b.level * 0.25, z: b.z };
-    if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: b.type.dmg * power, hits: b.type.hits }); noise(0.04, 0.05, 5200); }
-    if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: b.type.dmg * power, hits: b.type.hits }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
+    if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: b.type.dmg * power, hits: b.type.hits, crowd: b.type.crowd }); noise(0.04, 0.05, 5200); }
+    if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: b.type.dmg * power, hits: b.type.hits, crowd: b.type.crowd }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
     if (b.type.id === 'mangonel') {
       const ahead = target.foe || target.prey || !target.route ? target : target.route[Math.min(target.route.length - 1, target.step + 3)];
-      shots.push({ kind: 2, from, x: ahead.x, z: ahead.z, t: 0, life: 0.55 + d / 14, dmg: b.type.dmg * power, hits: b.type.hits }); noise(0.12, 0.09, 400);
+      shots.push({ kind: 2, from, x: ahead.x, z: ahead.z, t: 0, life: 0.55 + d / 14, dmg: b.type.dmg * power, hits: b.type.hits, crowd: b.type.crowd }); noise(0.12, 0.09, 400);
     }
   }
 }
@@ -814,14 +824,14 @@ function updateShots(dt) {
     s.done = true;
     if (s.kind === 2) {
       burst(s.x, 0.2, s.z, COLORS.stoneHex, 9, 3); noise(0.2, 0.12, 380);
-      for (const u of units) if (u.house !== YOU && anger(u.house) > 0 && dist(u, s) < 1.33 + girth(u)) hitStack(u, s.dmg, s.hits);
-    } else if (s.kind === 0) { if (s.target) hitStack(s.target, s.dmg, s.hits); }
+      for (const u of units) if (u.house !== YOU && anger(u.house) > 0 && dist(u, s) < 1.33 + girth(u)) hitStack(u, s.dmg, s.hits, s.crowd);
+    } else if (s.kind === 0) { if (s.target) hitStack(s.target, s.dmg, s.hits, s.crowd); }
     else {
       const dx = s.x - s.from.x, dz = s.z - s.from.z, d = Math.hypot(dx, dz) || 1;     // through the line behind the target
       for (const u of units) {
         if (u.house === YOU || !(anger(u.house) > 0)) continue;
         const along = ((u.x - s.from.x) * dx + (u.z - s.from.z) * dz) / d, off = Math.abs((u.x - s.from.x) * dz - (u.z - s.from.z) * dx) / d;
-        if (along > d - 0.5 && along < d + 3 && off < 0.28 + girth(u)) hitStack(u, s.dmg, s.hits);
+        if (along > d - 0.5 && along < d + 3 && off < 0.28 + girth(u)) hitStack(u, s.dmg, s.hits, s.crowd);
       }
     }
   }
@@ -917,7 +927,7 @@ function simulate(dt) {
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 2, SAVE_EVERY = 3;
+const SAVE_VERSION = 3, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -937,11 +947,17 @@ function packRound() {
   };
 }
 
-// Version 1 had one unit per soldier; as stacks of 1k they merge by themselves.
+// Version 1 had one unit per soldier; as stacks of 1k they merge by themselves. Version 2 had no bands.
 function modernize(data) {
-  if (data.v !== 1) return data;
-  for (const u of data.units) { u.troops = 1; u.each = u.max; delete u.max; }
-  return { ...data, v: 2, shots: [] };
+  if (data.v === 1) {
+    for (const u of data.units) { u.troops = 1; u.each = u.max; delete u.max; }
+    data = { ...data, v: 2, shots: [] };
+  }
+  if (data.v === 2) {
+    for (const u of data.units) u.band = typeof u.barracks === 'number' ? u.barracks : null;
+    data = { ...data, v: 3 };
+  }
+  return data;
 }
 
 function unpackRound(data) {
