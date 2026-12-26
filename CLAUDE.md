@@ -55,6 +55,7 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `js/frame/`: `core.js` (settings, theme, saves, keys, sound) and `loop.js` (screens, rounds, the loop, always after the game).
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
 - `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
+- `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
 - `js/looks/`: no rules. `models.js`, `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
@@ -260,6 +261,11 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - A beat names its scene in `picture`, a rumour as its third entry, both with the houses to show. Scenes are composed for a tall picture, about 330 by 440.
 - To see a scene, use `#debug=1` and `CIB.openCard({ kind: 'news', head: 'x', body: 'x', picture: ['inn', 1], lines: [] })`.
 - `SAVE_VERSION` is 9. The war itself did not change: 10 seeded wars ended exactly as before.
+
+### Step 4d: headline font and debug toolkit (built)
+
+- Daniel picked Germania One over MedievalSharp and Skranji for the title, headlines, house and building names (`--head`). Story text and numbers keep their fonts. First choice was the Ukrainian Tsybulka, which is only given for a donation and may lack English letters.
+- The debug toolkit is Daniel's idea: a panel for trying things while playing, to grow with more tools. The ` key opens it. Tools are entries in `TOOLS`, and their keys work only while it is open. The first tool is B, which switches the headline font. `window.CIB` for tests lives in the same file.
 
 ### Step 5: HUD
 

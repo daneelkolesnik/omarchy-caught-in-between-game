@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Step 4b is built, waiting for Daniel to play it. Next: Step 5, HUD**
+**Now: Steps 4b to 4d are built, waiting for Daniel to play them. Next: Step 5, HUD**
 
 ## Round 1
 
@@ -54,6 +54,7 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
   - [x] Rumours stop time and list risks and possible benefits
   - [x] A picture on every card, in the colours of the theme
 - [x] **Step 4c: the code in files** (page, styles, rules, looks and data apart; the war itself is unchanged)
+- [x] **Step 4d: Germania One for headlines, and a debug toolkit** (the ` key; B switches the font)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
 - [ ] **Ravens** (after Step 4, details to settle first)
 

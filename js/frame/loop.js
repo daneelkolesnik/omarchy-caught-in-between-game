@@ -86,4 +86,3 @@ reset();
 chooseSide(side);
 restoreRound();
 renderer.setAnimationLoop(frame);
-if (launchParam('debug') !== null) window.CIB = { openCard, paintCard, PICTURES, forecast, outcome, get card() { return card; }, get chronicle() { return chronicle; }, get beats() { return beats; }, moodOf, update, STORY, get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, ARMS, CASTLES, blockedCells, view, goal, cellPos, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
