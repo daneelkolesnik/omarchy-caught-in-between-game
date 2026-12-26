@@ -80,6 +80,8 @@ function updateStory() {
 // What a news beat changed for you, or will change (`soon`), as [good, bad or plain, text]. The cards and the log show it.
 const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
 const DEEDS = ['passes through', 'fights your soldiers on the road', 'attacks soldiers and towers along the road', 'leaves the road for any building, even your hall'];
+// The same moods when a house has calmed down to them: what it stops doing comes first, since that is the good part.
+const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still fights your soldiers on the road', 'leaves your farms, barracks and hall alone, but still attacks soldiers and towers along the road'];
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
 const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
 const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight });
@@ -93,7 +95,8 @@ function changes(was, push, soon = false) {
     }
     if (h === side) { if (old === 'Fallen') lines.push(['good', `${name} ${say('is back', 'comes back')} in the field`]); return; }
     if (old === 'Fallen') lines.push([anger(h) ? 'bad' : friendly(h) ? 'good' : 'plain', `${name} ${say('is back', 'comes back')}: ${mood}. It ${deed}`]);
-    else if (old !== mood) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: ${old} → ${mood}. It ${deed}`]);
+    else if (old !== mood) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: ${old} → ${mood}. It ${push[h] > 0 && MOODS.indexOf(old) > 0 && !friendly(h) ? RELIEFS[anger(h)] : deed}`]);
+    else if (push[h] > 0 && anger(h)) lines.push(['plain', `${name}: a little less angry, but still ${mood.toLowerCase()}`]);
     else if (push[h]) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: still ${mood.toLowerCase()}, but ${push[h] < 0 ? 'angrier' : 'warmer'}`]);
   });
   const angry = push.map((v, h) => v < 0 && houses[h].might > 0 ? HOUSES[h].name : '').filter(Boolean);

@@ -257,6 +257,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 
 - Daniel's ideas after playing Step 4: rumours open a card like news, with risks and possible benefits, and every card has a picture on the left.
 - `forecast()` plays the beat on the real numbers, notes what `changes()` says, and puts everything back. So a rumour lists what would happen if it came true right now. Relations can still move before the news arrives.
+- When a house calms down but stays hostile, the line says what it stops doing first (`RELIEFS`), and "a little less angry" without a new mood goes under Also. Daniel laughed at a benefit that read "It attacks soldiers and towers along the road".
 - Pictures are not files. `PICTURES` holds 28 small 3D scenes built from the game's shapes, and `paintCard()` renders one when a card opens. Files would be stuck in one theme's colours. Daniel suggested prerendered assets, so this is open to change.
 - A beat names its scene in `picture`, a rumour as its third entry, both with the houses to show. Scenes are composed for a tall picture, about 330 by 440.
 - To see a scene, use `#debug=1` and `CIB.openCard({ kind: 'news', head: 'x', body: 'x', picture: ['inn', 1], lines: [] })`.
