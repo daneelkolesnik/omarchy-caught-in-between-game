@@ -150,6 +150,18 @@ Daniel won, sworn to Greymarch, renown 9,520. No building lost, hall at 100%.
 - Likely causes: a level III soldier has twice the health and 1.4 times the damage, so it trades for about 2.8 enemies, and raiders meet the columns before they reach the land. Two of the four houses were friendly or sworn, so their 46k to 50k columns were harmless. Raiding a house at -100 costs no relation.
 - V was pressed 28 times for about 7 decisions, because it cycles. R was pressed 9 times in 10 seconds, sending 1k to 4k each. The choice needs direct buttons.
 
+## Playtest 8 (26 Dec 2026, after Step 5, from the war report only)
+
+Daniel won, sworn to Greymarch, renown 13,986. No building lost, hall at 100%.
+
+- A rumour worked as meant: about 20 s after the one for The Heir Burns the Road was due, Daniel put a tar pit in the corner facing Thornspire (4:22) and called the soldiers home (4:26), before the news at 4:31.
+- Still adding rather than rearranging: one beacon moved all war, and no new tower after 8:20.
+- The second half was won with barracks: six at level III by 11:46. After 8:00 soldiers killed 439k and towers 171k. All war, 228k raiders and 23k guards fell.
+- About half the raiders arrived (233k of 461k), for about 793 gold. Raids work more as a wall in front of the enemy's gate than as a source of gold.
+- Fighting a neutral house is free, and even pays: by 4:00 raiders had killed 53k of Saltreach's soldiers while it stayed neutral (around +10). Each kill also pleases that house's enemies, which helped Halvern from -42 to friendly. This matters for the first blood question.
+- Halvern and Greymarch ended as friends, so again two of the four biggest armies were harmless.
+- R was used on six barracks within 3 seconds (11:24 to 11:27), and on four again at 11:53. One order for all barracks would help.
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
