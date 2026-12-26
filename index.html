@@ -18,6 +18,7 @@
     <span>Gold <b id="gold" style="color:var(--yellow)">0</b> <span class="dim" id="rate"></span></span>
     <span>Army <b id="food">0</b></span>
     <span>Hall <b id="hall">100%</b></span>
+    <span title="Open a castle to send one">Ravens <b id="ravens">3</b></span>
     <span id="story" title="How far the story has run"><i></i></span>
   </div>
   <div id="right" class="panel">
@@ -31,7 +32,7 @@
   <div id="hint" class="panel"></div>
   <div id="build" class="panel"></div>
   <div id="sel" class="panel" hidden><h3></h3><p></p><table></table><div></div></div>
-  <div id="castle" class="panel" hidden><div class="crest"></div><h3></h3><p class="ruler"></p><div class="bar"></div><p class="mood"></p><table></table></div>
+  <div id="castle" class="panel" hidden><div class="crest"></div><h3></h3><p class="ruler"></p><div class="bar"></div><p class="mood"></p><table></table><button id="ravenkey"><span><span class="key">R</span> Send a raven</span><span></span></button></div>
   <div id="pops"></div>
 </div>
 
@@ -53,6 +54,7 @@
     <p id="cardbody"></p>
     <div id="cardlines"></div>
     <div class="go"><button><span class="key">Space</span> Go on</button><button id="cardhold"><span class="key">H</span> Keep time held</button></div>
+    <div class="go quiet"><button id="cardquiet"><span class="key">Esc</span> Say nothing</button></div>
   </div>
 </div></div>
 <div id="paused" class="screen"><div>
@@ -79,7 +81,7 @@
     <tr><td class="key">Click / Space</td><td>Build, select, confirm</td></tr>
     <tr><td class="key">T</td><td>Barracks: move the flag (then click a road or castle, or 1–4 for a castle)</td></tr>
     <tr><td class="key">V</td><td>Barracks: how many wait inside before they march to the flag (or click a number)</td></tr>
-    <tr><td class="key">R</td><td>Barracks: send everyone inside to the flag now, full or not</td></tr>
+    <tr><td class="key">R</td><td>Barracks: send everyone inside to the flag now, full or not · Castle: send a raven</td></tr>
     <tr><td class="key">Click a castle / C</td><td>See who rules it, how it feels about you, its army and its loot</td></tr>
     <tr><td class="key">N</td><td>Show or hide the flags of all barracks, numbered from oldest to newest</td></tr>
     <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
@@ -98,10 +100,12 @@
 <script src="js/data/rules.js"></script>
 <script src="js/data/story.js"></script>
 <script src="js/data/map.js"></script>
+<script src="js/data/ravens.js"></script>
 <script src="js/game/state.js"></script>
 <script src="js/game/soldiers.js"></script>
 <script src="js/game/buildings.js"></script>
 <script src="js/game/news.js"></script>
+<script src="js/game/ravens.js"></script>
 <script src="js/game/step.js"></script>
 <script src="js/game/report.js"></script>
 <script src="js/game/save.js"></script>
@@ -110,6 +114,7 @@
 <script src="js/looks/world.js"></script>
 <script src="js/looks/camera.js"></script>
 <script src="js/looks/draw.js"></script>
+<script src="js/looks/ravens.js"></script>
 <script src="js/looks/pictures.js"></script>
 <script src="js/looks/panels.js"></script>
 <script src="js/frame/loop.js"></script>

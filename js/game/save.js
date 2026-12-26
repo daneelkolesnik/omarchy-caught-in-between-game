@@ -3,7 +3,7 @@
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 10, SAVE_EVERY = 3;
+const SAVE_VERSION = 11, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -12,7 +12,7 @@ const roadPoint = code => ARMS[Math.floor(code / 1000)][code % 1000];
 function packRound() {
   const unitId = u => living(u)?.slot ?? null, news = $('news');
   return {
-    v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, speed, lastSpeed, report, nextId: _nextId,
+    v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report, nextId: _nextId,
     news: { kind: news.classList.contains('rumour') ? 'rumour' : 'news', head: news.children[0].textContent, body: news.children[1].textContent, left: newsLeft },
     buildings: buildings.map(({ model, flag, type, ...b }) => ({ ...b, type: type.id })),
     units: units.filter(u => !u.dead).map(u => ({
@@ -67,6 +67,7 @@ function modernize(data) {
     if (data.rumour && data.beats[0] && isCousin(data.beats[0])) data.rumour.beat.ruler = { [CROWN]: 1 };
     data = { ...data, v: 10 };
   }
+  if (data.v === 10) data = { ...data, v: 11, ravens: newRavens() };          // there were no ravens
   return data;
 }
 
@@ -74,7 +75,7 @@ function unpackRound(data) {
   chooseSide(data.side);
   for (const b of buildings) { if (b !== hall) scene.remove(b.model); if (b.flag) scene.remove(b.flag); }
   buildings = [hall];
-  ({ time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, speed, lastSpeed, report } = data);
+  ({ time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report } = data);
   if (beats.some(b => !STORY[b.story]?.ways[b.way])) throw new Error('the story has changed');
   for (const { type, ...rest } of data.buildings) {
     const b = type === 'hall' ? hall : addBuilding(TYPE[type], rest.c, rest.r);

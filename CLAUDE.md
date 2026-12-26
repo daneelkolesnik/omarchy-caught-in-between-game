@@ -64,7 +64,7 @@ These are plain scripts that share one scope, not modules, so there is nothing t
 
 The two files in `js/frame/` come from the omarchy-make-game template. Leave them alone, apart from what the skill allows. One frame edit is deliberate: Esc first drops what you hold (`cancelMode()`), then pauses.
 
-- `RULES`, `BUILDINGS`: all tuning numbers. In `BUILDINGS`, a list of three is levels I, II and III, read through `stat()`. `FACTS` turns them into the panel's rows. `[from, more]` pairs grow over the war through `byDay()`.
+- `RULES`, `BUILDINGS`, `RAVENS`: all tuning numbers. In `BUILDINGS`, a list of three is levels I, II and III, read through `stat()`. `FACTS` turns them into the panel's rows. `[from, more]` pairs grow over the war through `byDay()`.
 - `HOUSES`, `STORY`: houses and news beats. Each beat has one or more `ways`; a round picks one. `outcome()` turns a beat into relation changes for the side the player took, and the rumour preview uses the same numbers.
 - `ARMS`, `CASTLES`, `ORE`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
@@ -314,15 +314,20 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Rulers are in `HOUSES` (`rulers`), and the story moves on to the next one (`ruler` in a beat). Halvern: Odile, Queen Regent, later Tancred, the cousin. Claude named the others, open to change: Edda Rusk (Greymarch), Isaura (Thornspire), Dunstan Marr (Saltreach).
 - `SAVE_VERSION` is 10. Four seeded wars ended exactly as before.
 
-## Next: ravens (Daniel's idea, being brainstormed, do not build yet)
+### Step 8: ravens (built, waiting for Daniel to play it)
 
-A way to repair relations, or gamble with them. The texts are examples, not final.
+Daniel's idea: a way to repair relations, or gamble with them. Houses never write first, which keeps this apart from the dropped tribute menu.
 
-- The player sends a raven to any house. Time stops and three random offers appear, each with a success chance: a marriage, a gift of pigs, a threat.
-- An offer can give or cost resources and move the relation either way. What a house wants keeps changing.
-- Friendly houses get better offers and odds, hostile ones worse.
-- Ravens are rare: a cap of 2 or 3, about 5 minutes to restock.
-- This is not the dropped tribute menu as long as the player always starts it. Houses never interrupt with requests.
+- R in a castle's panel sends a raven. It is spent before the options are known. It flies `flight` game seconds, then time stops and a card shows three random offers with exact odds (Daniel wants numbers for now). Keys 1 to 3 or a click choose, Esc says nothing.
+- Three ravens at the start and at most, a new one every 210 game seconds (5 minutes at 1x). **Three is a test value: remind Daniel to settle it after playtests.**
+- Numbers and answers are in `js/data/ravens.js`, rules in `js/game/ravens.js`, the bird in `js/looks/ravens.js`.
+- Hostile and neutral houses: gifts, a marriage (once per house, annoys that house's enemies), a threat (hostile: no army for a while, neutral: a toll), a favour (kill so many of its enemy's soldiers in time). Friends and the sworn house: ask for gold, grain or an army right now, or a favour paid in gold.
+- The price is paid whatever the answer. The panel says which gift the house would like now. It changes every 150 game seconds, and in a famine everyone wants grain.
+- Good relations raise the odds, lasting news anger (`bitter`) lowers them by 10. A yes ends that anger: only a raven can. It also cancels as much raid anger, so a relation is not repaired twice.
+- An offer is plain data: price, odds, and effects for yes and no. `applyEffects()` makes effects real, `effectWords()` puts the same numbers in words. A new offer needs an entry in `offersFor()` and in `ANSWERS`.
+- Times on raven cards and in the castle panel are real seconds at 1x (`realTime()`). The barracks panel still shows game seconds.
+- `SAVE_VERSION` is 11. Four seeded wars without ravens ended exactly as before. Nothing is known yet about how much easier ravens make the war.
+- Idea for later: an offer to sell a secret.
 
 ## Optional, for the end of the plan
 

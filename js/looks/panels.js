@@ -26,7 +26,12 @@ function buildInterface() {
   $('sides').innerHTML = HOUSES.map((h, i) => `<button>${arms(i)}<b>${h.name}</b><span>${h.card}</span></button>`).join('');
   [...$('sides').children].forEach((el, i) => el.addEventListener('click', () => { chooseSide(i); _unlockSound(); startRound(); }));
   for (const el of $('speed').children) el.addEventListener('click', () => setSpeed(Number(el.dataset.s)));
-  $('card').addEventListener('click', e => closeCard(Boolean(e.target.closest('#cardhold'))));
+  $('card').addEventListener('click', e => {
+    if (card?.kind !== 'offers') return closeCard(Boolean(e.target.closest('#cardhold')));
+    const offer = e.target.closest('[data-offer]');
+    if (offer) chooseOffer(Number(offer.dataset.offer)); else if (e.target.closest('#cardquiet')) sayNothing();
+  });
+  $('ravenkey').addEventListener('click', () => { if (viewed !== null && state === 'playing') sendRaven(viewed); });
   $('logkey').addEventListener('click', () => { logOpen = !logOpen; });
   $('flagkey').addEventListener('click', toggleFlags);
   $('again').addEventListener('click', () => startRound()); $('other').addEventListener('click', () => show('title'));
@@ -66,25 +71,29 @@ const DEED_OF_FRIENDS = 'fights your enemies on your land';
 function castleFacts(h) {
   const house = houses[h];
   if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none']];
-  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['Marches on', HOUSES[house.marches].name], ['Sends each time', columnOf(h) + 'k soldiers'], ['New army every', `about ${Math.round(byDay(RULES.every))} s`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`]];
+  const task = taskFor(h);
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['Marches on', HOUSES[house.marches].name], ['Sends each time', columnOf(h) + 'k soldiers'], house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]]), ...(task ? [[`Favour: ${HOUSES[task.foe].name}`, `${task.done} / ${task.need}k`], ['Time left', realTime(task.until - time)]] : [])];
 }
 function drawCastle() {
   const panel = $('castle'), h = viewed;
   panel.hidden = h === null;
   [...$('houses').children].forEach((el, i) => el.classList.toggle('on', i === h));
   if (h === null) return;
-  const fallen = houses[h].might <= 0, [crest, name, ruler, bar, mood, table] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler];
+  const fallen = houses[h].might <= 0, [crest, name, ruler, bar, mood, table, send] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler];
   if (crest.dataset.h !== String(h)) { crest.dataset.h = h; crest.innerHTML = arms(h); }
   name.textContent = HOUSES[h].name;
   ruler.innerHTML = fallen ? 'The throne is empty' : `<b>${who}</b><br>${title}`;
   setBar(bar.firstElementChild, 0, relation[h], relation[h] < 0 ? 'var(--orange)' : 'var(--green)');
   mood.innerHTML = fallen ? 'Fallen: nobody holds the city' : `<b style="color:${anger(h) ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'inherit'}">${moodOf(h)}</b>: ${friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)]}`;
   table.innerHTML = castleFacts(h).map(([fact, value]) => `<tr><td>${fact}</td><td>${value}</td></tr>`).join('');
+  const block = ravenBlock(h), next = ravens.ready ? `${ravens.ready} left` : `new in ${realTime(ravens.timer)}`;
+  send.disabled = Boolean(block); send.lastElementChild.textContent = block && block !== 'None left' ? block : next;
 }
 const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
 // A rumour sorts its lines into risks and benefits. News lists them as they are.
-function cardList({ kind, lines }) {
-  if (kind === 'news') return `<ul>${newsLines(lines)}</ul>`;
+function cardList({ kind, lines, offers }) {
+  if (kind === 'offers') return offers.map((o, i) => `<button class="offer" data-offer="${i}" ${gold < (o.cost ?? 0) ? 'disabled' : ''}><span class="key">${i + 1}</span><b>${o.title}</b><strong>${o.odds === 100 ? 'up to you' : o.odds + '%'}</strong><span>${priceWords(o)}${gold < (o.cost ?? 0) ? `, you have ${Math.floor(gold)}` : ''}</span><span class="good">${o.odds === 100 ? 'The deal' : 'Yes'}: ${effectWords(o.yes, card.house)}</span>${o.odds === 100 ? '' : `<span class="bad">No: ${effectWords(o.no, card.house) || 'nothing happens'}</span>`}</button>`).join('');
+  if (kind !== 'rumour') return `<ul>${newsLines(lines)}</ul>`;
   const part = (title, key) => { const some = lines.filter(l => l[0] === key); return some.length ? `<h2>${title}</h2><ul>${newsLines(some)}</ul>` : ''; };
   return part('Risks', 'bad') + part('Possible benefits', 'good') + part('Also', 'plain');
 }
@@ -92,10 +101,10 @@ function drawCard() {
   const on = Boolean(card) && state === 'playing', el = $('card');
   el.classList.toggle('show', on); el.classList.toggle('ready', cardAge >= CARD_GUARD);
   if (!card) el.dataset.head = '';
-  if (!on || el.dataset.head === card.head) return;
-  el.dataset.head = card.head; el.classList.toggle('rumour', card.kind === 'rumour');
+  if (!on || el.dataset.head === card.kind + card.head) return;
+  el.dataset.head = card.kind + card.head; el.classList.toggle('rumour', card.kind === 'rumour'); el.classList.toggle('offers', card.kind === 'offers');
   const pace = speed || lastSpeed, wait = rumour ? Math.round((rumour.at - time) / RULES.pace / pace) : 0;
-  $('cardkind').textContent = card.kind === 'rumour' ? `Rumour · about ${wait} s to prepare at ${pace}×` : 'News';
+  $('cardkind').textContent = card.kind === 'rumour' ? `Rumour · about ${wait} s to prepare at ${pace}×` : { news: 'News', offers: 'Raven · choose one', answer: 'The answer' }[card.kind];
   $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
   paintCard(card.picture);
 }
@@ -123,13 +132,14 @@ function drawInterface() {
     setBar(el.fill, 0, r, color);
     el.st.textContent = moodOf(h) + (!friendly(h) && houses[h].might > 0 && forgiving(houses[h]) && !bitter(h) ? ', calming' : '');
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
-    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Marching on ${HOUSES[houses[h].marches].name}`;
+    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : taskFor(h) ? `Favour: ${taskFor(h).done} / ${taskFor(h).need}k of ${HOUSES[taskFor(h).foe].name}` : `Marching on ${HOUSES[houses[h].marches].name}`;
     el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
   });
   $('gold').textContent = Math.floor(gold); $('rate').textContent = `+${income().toFixed(1)}/s`;
   $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
+  $('ravens').textContent = ravens.ready;
   $('flagkey').classList.toggle('on', showFlags); $('flagkey').lastElementChild.textContent = showFlags ? 'Hide flags' : 'Show all flags';
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);

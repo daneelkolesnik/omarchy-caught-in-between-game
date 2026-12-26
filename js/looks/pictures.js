@@ -176,6 +176,20 @@ const PICTURES = {
     person(g, houseColor(CROWN), 0, -0.4, { crown: true, y: 0.54, k: 1.1, arms: [2.4, 0.3] }); for (const s of [-1, 1]) { pole(g, CROWN, s * 1.5 - 0.2, -1.3, 1.7); person(g, WOOD, s * 1.05, 1.6, { turn: Math.PI + s * 0.4, arms: [2.5, 2.3], k: 0.95 }); }
     return { sky: 'day', from: [0, 2.3, 8] };
   },
+  raven(g, h) {
+    const stone = mat(ROCK), feather = mat(mix(BLACK, PALETTE.blue, 0.14)), bird = new THREE.Group();
+    keep(g, h, 1.2, -9, 0.6, 0);
+    box(g, stone, 5, 0.75, 1, 0, 0, 0.5); for (const x of [-1.75, 1.75]) box(g, stone, 0.9, 0.7, 1, x, 0.75, 0.5);
+    bird.position.set(0, 0.75, 0.55); bird.rotation.y = 0.75; g.add(bird);
+    const body = put(bird, geo('Sphere', 0.42, 10, 8), feather, 0, 0.72, 0); body.scale.set(0.8, 0.95, 1.35); body.rotation.x = -0.5;
+    const tail = box(bird, feather, 0.34, 0.07, 0.85, 0, 0.3, -0.75); tail.rotation.x = -0.45;
+    for (const s of [-1, 1]) { const wing = put(bird, geo('Sphere', 0.4, 8, 6), mat(BLACK), s * 0.27, 0.72, -0.18); wing.scale.set(0.3, 0.75, 1.45); wing.rotation.x = -0.6; drum(bird, mat(WOOD), 0.03, 0.03, 0.4, s * 0.13, 0, 0.05, 5); }
+    put(bird, geo('Sphere', 0.27, 10, 8), feather, 0, 1.28, 0.4); const beak = put(bird, geo('Cone', 0.1, 0.42, 6), mat(mix(INK, '#ffffff', 0.4)), 0, 1.25, 0.78); beak.rotation.x = Math.PI / 2 + 0.12;
+    for (const s of [-1, 1]) put(bird, geo('Sphere', 0.045, 6, 5), mat(PALETTE.yellow, 0.8), s * 0.17, 1.36, 0.58);
+    const letter = put(bird, geo('Cylinder', 0.085, 0.085, 0.42, 8), mat(LINEN), 0.13, 0.2, 0.1); letter.rotation.z = Math.PI / 2; put(bird, geo('Cylinder', 0.092, 0.092, 0.08, 8), mat(houseColor(h)), 0.13, 0.2, 0.1).rotation.z = Math.PI / 2;
+    lamp(1.6, 3, 3, 9); glow(g, -1.1, 4.3, -8, 3.4, LINEN, 0.5);
+    return { sky: 'night', from: [0, 2.1, 5.2], look: [0, 1.75, 0] };
+  },
   scroll(g, h) {
     room(g); hang(g, h, 0.85, 2.2, -1.95, 0.95); board(g, 2.6, 1.15, 0.45); person(g, houseColor(h), 0.1, -0.5, { arms: [1.05, 1.15], hair: BLACK });
     box(g, mat(LINEN), 0.8, 0.02, 0.95, 0, 0.92, 0.5); const fall = box(g, mat(LINEN), 0.8, 0.62, 0.02, 0, 0.3, 1.05); fall.rotation.x = -0.06; const roll = put(g, geo('Cylinder', 0.09, 0.09, 0.9, 8), mat(LINEN), 0, 0.28, 1.1); roll.rotation.z = Math.PI / 2;

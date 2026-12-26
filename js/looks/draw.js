@@ -86,6 +86,7 @@ function draw(dt) {
   chosenRings.count = ringed; chosenRings.instanceMatrix.needsUpdate = true;
 
   drawPointer();
+  drawRavens();
   drawTags();
   drawPops(dt);
   if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; _uiState = state; drawInterface(); }

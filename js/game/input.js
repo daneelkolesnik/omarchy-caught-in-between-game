@@ -19,7 +19,7 @@ function handleInput() {
   }
   if (wasPressed('flag')) command('flag');
   if (wasPressed('gather')) command('gather');
-  if (wasPressed('release')) command('release');
+  if (wasPressed('release')) { if (viewed !== null) sendRaven(viewed); else command('release'); }
   if (wasPressed('upgrade')) command('upgrade');
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
@@ -36,7 +36,7 @@ function handleInput() {
 }
 const SPEEDS = [0.5, 1, 2];
 function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
-function cancelMode() { if (card) { closeCard(false); return true; } if (!mode && !selected && viewed === null) return false; if (mode) mode = null; else selected = viewed = null; return true; }
+function cancelMode() { if (card) { if (card.kind === 'offers') sayNothing(); else closeCard(false); return true; } if (!mode && !selected && viewed === null) return false; if (mode) mode = null; else selected = viewed = null; return true; }
 function viewCastle(h) { viewed = h; selected = null; mode = null; if (h !== null) sound(620, 0.04, 'triangle', 700, 0.06); }
 function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = viewed = null; }
 

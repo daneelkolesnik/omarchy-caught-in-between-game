@@ -10,7 +10,7 @@ const friendly = h => relation[h] >= RULES.friendlyAt;
 const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
 const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
 const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside eat too
-const armyLimit = () => Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight);
+const armyLimit = () => Math.max(0, Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight) + mealsNow());
 const income = () => RULES.hallIncome + buildings.reduce((n, b) => n + (b.type.id === 'mine' && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
 const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (type.id === 'mine') === oreCells.has(k); };
@@ -39,7 +39,7 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; gold = RULES.startGold; blight = 1; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = [];
+  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; ravens = newRavens();
   houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 3 + i * 7, store: RULES.store, ruler: 0 }));
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (houses[h].marches === side) relation[h] = -36;

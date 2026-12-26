@@ -191,7 +191,7 @@ function hurtUnit(u, amount, by, tower = false) {
   count(u, lost, by, tower);
   burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, Math.min(24, 4 + 3 * lost), 2.6);
   if (by !== YOU || u.house === YOU) return;
-  score += 10 * lost;
+  score += 10 * lost; countForTasks(u.house, lost);
   if (inLand(u.x, u.z)) { gold += RULES.bounty * lost; popAt(u.x, 1.4, u.z, '+' + RULES.bounty * lost, PALETTE.yellow); }
   for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
 }

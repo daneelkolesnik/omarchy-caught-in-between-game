@@ -101,8 +101,8 @@ function changes(was, push, soon = false) {
     else if (push[h] > 0 && anger(h)) lines.push(['plain', `${name}: a little less angry, but still ${mood.toLowerCase()}`]);
     else if (push[h]) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: still ${mood.toLowerCase()}, but ${push[h] < 0 ? 'angrier' : 'warmer'}`]);
   });
-  const angry = push.map((v, h) => v < 0 && houses[h].might > 0 ? HOUSES[h].name : '').filter(Boolean);
-  if (angry.length) lines.push(['bad', `Nothing you do ${say('can', 'will')} calm ${list(angry, 'or')} for a while`]);
+  const angry = push.map((v, h) => v < 0 && houses[h].might > 0 && (soon || bitter(h)) ? HOUSES[h].name : '').filter(Boolean);
+  if (angry.length) lines.push(['bad', `For a while, only a raven ${say('can', 'will')} calm ${list(angry, 'or')}`]);
   houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `${HOUSES[h].name} ${say('now marches', 'will march')} on ${HOUSES[house.marches].name}`]); });
   const bigger = [0, 1, 2, 3].filter(h => was.might[h] > 0 && houses[h].might > was.might[h]);
   if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length === 4 ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
@@ -116,7 +116,7 @@ function changes(was, push, soon = false) {
 const CARD_GUARD = 0.7;
 let card = null, cardAge = 0, chronicle = [], logOpen = false;
 function closeCard(hold) {
-  if (!card || cardAge < CARD_GUARD) return;
+  if (!card || card.kind === 'offers' || cardAge < CARD_GUARD) return;       // offers want an answer, see chooseOffer()
   card = null; drawCard();
   if (hold) setSpeed(0);
   sound(520, 0.06, 'triangle', 600, 0.06);

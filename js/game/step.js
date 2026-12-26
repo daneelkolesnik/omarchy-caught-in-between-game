@@ -4,6 +4,7 @@
 function update(dt) {
   if (card) {
     cardAge += dt;
+    if (card.kind === 'offers') { for (let i = 0; i < 3 && card.kind === 'offers'; i++) if (wasPressed('n' + (i + 1))) chooseOffer(i); return; }
     if (wasPressed('hold')) closeCard(true);
     else if (wasPressed('action')) closeCard(false);
     return;
@@ -12,7 +13,7 @@ function update(dt) {
   newsLeft -= dt;
   // Fast speeds take more steps, slow ones take shorter steps, so no step is ever longer than at 1×.
   const steps = Math.ceil(speed);
-  for (let i = 0; i < steps && state === 'playing'; i++) simulate(dt * RULES.pace * speed / steps);
+  for (let i = 0; i < steps && state === 'playing' && !card; i++) simulate(dt * RULES.pace * speed / steps);
   if (state !== 'playing') dropSave();
   else if ((_saveIn -= dt) <= 0) saveRound();
 }
@@ -20,7 +21,7 @@ function update(dt) {
 function simulate(dt) {
   time += dt;
   gold += income() * dt;
-  updateStory(); updateGrudges(dt); updateStores(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateShots(dt); updateReport();
+  updateStory(); updateRavens(dt); updateGrudges(dt); updateStores(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateShots(dt); updateReport();
   if (state === 'playing' && time >= RULES.storyLength) {
     const kept = buildings.length - 1;
     score += 500 + kept * 40;
