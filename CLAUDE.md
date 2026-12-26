@@ -139,6 +139,17 @@ Daniel won, sworn to Greymarch, renown 11,818, and called it a nice, smooth run.
 - He could not tell which soldiers belong to which barracks, and wants to send soldiers out early in an emergency. Both in Step 2j.
 - Still easy at the end: no building lost after 8:27, hall at 100%. See the optional list.
 
+## Playtest 7 (26 Dec 2026, after Step 4d, from the war report only)
+
+Daniel won, sworn to Greymarch, renown 9,520. No building lost, hall at 100%.
+
+- The news worked: after The Grey Oath and around The Black Harvest he turned the bottom left corner, facing Saltreach, into a fortress (6:46 to 7:48). But he added and upgraded; only 2 towers moved all war.
+- Lasting anger held: Saltreach stayed at -89 to -100 from The Black Harvest to the end.
+- Loot limits work: about 715 gold from raids, was about 2,870. An emptied castle paid 31 gold for 36k raiders.
+- The end is still too easy. Towers and guards had little left to do: from 11:00 to 12:20, soldiers killed 184k and towers 7k, for 60k raiders lost. No tower changed after 10:49, and 1,013 gold was left.
+- Likely causes: a level III soldier has twice the health and 1.4 times the damage, so it trades for about 2.8 enemies, and raiders meet the columns before they reach the land. Two of the four houses were friendly or sworn, so their 46k to 50k columns were harmless. Raiding a house at -100 costs no relation.
+- V was pressed 28 times for about 7 decisions, because it cycles. R was pressed 9 times in 10 seconds, sending 1k to 4k each. The choice needs direct buttons.
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
