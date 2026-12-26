@@ -180,7 +180,7 @@ Daniel's conclusions: ravens every 2 minutes, and the RTS side is missing. See "
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
 
-One commit per step, all on branch `round-1`, until Daniel says to push, switch or revert. Commit messages give the context and the reasoning, not just what changed. Keep `PLAN.md` current as work moves: Daniel keeps it open beside the game.
+One commit per step, all on branch `round-1`, until Daniel says to push, switch or revert. Commit messages give the context and the reasoning, not just what changed. Keep `PLAN.md` current as work moves: Daniel keeps it open beside the game. Current work and next steps stay at the top, newest first. After each playtest, clear the "waiting for you to play" list there, add a row to its table, and update the step headings here.
 
 ### Step 1: saves and pace (done, Daniel approved the pace)
 
@@ -188,7 +188,7 @@ One commit per step, all on branch `round-1`, until Daniel says to push, switch 
 - `RULES.pace` is 0.7 game seconds per real second at 1x. All other times are in game seconds, so a 740 second war is about 17:37 at 1x.
 - Speeds are Hold, 0.5x, 1x, 2x.
 
-### Step 1b: gentler hostility (done, not playtested yet)
+### Step 1b: gentler hostility (done, played)
 
 - `raidAnger` went from 2.2 to 1.5 per soldier.
 - Anger from raids fades: 20 game seconds after the last raider lands, the house forgives 0.2 a second (`forgetAfter`, `forget`), until all raid anger is gone. Its panel says "calming". Each house keeps its unforgiven raid anger in `grudge`; see `updateGrudges()`.
@@ -236,32 +236,32 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - `SAVE_VERSION` is 4.
 - Bots won 85 of 118 wars. They never upgrade, move towers or time raids. The war may be too easy: raise `column` or `siege` first.
 
-### Step 2e: loot and a better report (built, waiting for Daniel to play it)
+### Step 2e: loot and a better report (done, played)
 
 - A castle holds `store` (140) gold and regains `refill` (0.6) a game second. A thousand raiders take up to `raidGold` (7). A fallen house pays nothing and does not refill, but raiding it still angers it.
 - The house panel shows the loot.
 
-### Step 2f: gathering and flags (built, waiting for Daniel to play it)
+### Step 2f: gathering and flags (done, played)
 
 - Daniel's idea: gathering is the player's choice, per barracks. V cycles `RULES.gather`. Off by default. The gathering place on the road was replaced by Step 2h.
 - Only the selected barracks shows its flag, unless N shows them all (Step 5).
 - `SAVE_VERSION` is 6.
 
-### Step 2g: bigger map and camera (built, waiting for Daniel to play it)
+### Step 2g: bigger map and camera (done, played)
 
 - Castles moved outward, so every gate is over 10 units from the nearest plot. The longest tower range is 8.8. The player's land and its plots did not change.
 - Wheel or + and - zoom, 0 shows the whole map, right or middle drag moves around. A right click without moving still cancels. The view follows the keyboard cursor.
 - Raids sent just after a column has passed still get through (59 of 60 tries), 16k sent at random late got through 2 in 10.
 - Simple bots won 86 of 124 wars.
 
-### Step 2h: waiting inside the barracks (built, waiting for Daniel to play it)
+### Step 2h: waiting inside the barracks (done, played)
 
 - Daniel's idea, after waiting armies on the narrow road got stuck or were dragged off by passing columns. `held` counts the soldiers inside, `release()` sends them out as one stack, to guard or to raid. They eat like all others, and get out if the barracks is sold or destroyed. The barracks shows "5 / 8k" above it.
 - Soldiers already outside follow a moved flag at once.
 - The cause, also fixed for guards on the road: stacks of similar size pushed each other along the road. Now stacks that are not fighting only step to the side (`sidestep()`). In 8 test wars, 49 columns got stuck before and none after. Small waiting stacks hide the bug, so test with 12k and more.
 - `SAVE_VERSION` is 7.
 
-### Step 2i: levels that say what they do (built, waiting for Daniel to play it)
+### Step 2i: levels that say what they do (done, played)
 
 - The panel lists what a building does now and what the next level changes.
 - Barracks keep 12k, 18k, 24k alive, counting guards, raiders and those inside, and train 1k in 3.6, 2.4, 1.8 s (was 3.6, 2.8, 2.25). Soldiers get tougher as before. V only offers what the level can keep.
@@ -270,7 +270,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Buildings gain strength as before. How fast they die is a separate question that Daniel wants to leave for now.
 - Bots that build and upgrade won 38 of 80 wars (47 of 80 before), those that also raid 62 of 80 (56 before). Their peak army fell from about 52k to 32k.
 
-### Step 2j: orders that arrive (built, waiting for Daniel to play it)
+### Step 2j: orders that arrive (done, played)
 
 - `follow()`: a barracks with its flag on a castle keeps sending its soldiers there. Before, the order was given once, and only to soldiers within half a unit of the player's land, so anyone chasing an enemy or guarding by the edge stayed behind for good.
 - Selecting a barracks rings all its soldiers and lights up their numbers (`belongs()`). The panel says how many guard and how many raid.
@@ -290,7 +290,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - `SAVE_VERSION` is 8.
 - Bots won 32 of 80 wars by building only (38 before), 49 of 80 also raiding (62 before). So lasting anger makes the war harder, as expected.
 
-### Step 4b: rumour cards and pictures (built, waiting for Daniel to play it)
+### Step 4b: rumour cards and pictures (done, played)
 
 - Daniel's ideas after playing Step 4: rumours open a card like news, with risks and possible benefits, and every card has a picture on the left.
 - `forecast()` plays the beat on the real numbers, notes what `changes()` says, and puts everything back. So a rumour lists what would happen if it came true right now. Relations can still move before the news arrives.
@@ -305,13 +305,13 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Daniel picked Germania One over MedievalSharp and Skranji for the title, headlines, house and building names (`--head`). Story text and numbers keep their fonts. First choice was the Ukrainian Tsybulka, which is only given for a donation and may lack English letters.
 - The debug toolkit is Daniel's idea: a panel for trying things while playing, to grow with more tools. The ` key opens it. Tools are entries in `TOOLS`, and their keys work only while it is open. The first tool is B, which switches the headline font. `window.CIB` for tests lives in the same file.
 
-### Step 5: HUD (built, waiting for Daniel to play it)
+### Step 5: HUD (done, played)
 
 - Daniel's idea: N shows or hides the flags of all barracks (`showFlags`, remembered, off at first). While on, barracks are numbered from oldest to newest, their flags show the same number, and the panel names it. Losing a barracks closes the gap, so later ones move down a number.
 - Flags at the same spot step aside so all can be seen (`placeFlag()`). Only the picture moves: soldiers still go to the spot itself.
 - The panel has a button for each waiting size the level can keep. V still cycles. 0 sends out everyone inside at once and keeps sending. The war report keeps only the last of several choices in a row.
 
-### Step 6: first blood (built, waiting for Daniel to play it)
+### Step 6: first blood (built, not seen in a playtest yet)
 
 - Daniel had put this on hold and asked for it after playtest 8, where raiders killed 53k of a neutral house for free.
 - `drawBlood()`, called from `clash()`: a neutral house drops to `RULES.firstBlood` (-40). The drop goes into `grudge`, so it is forgiven like raid anger: about 70 game seconds after the last fight it is neutral again. Fighting raiders, not only their arrival, now restarts that wait.
@@ -319,14 +319,14 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - The player sees a banner, a line in the news log and one in the war report. While aiming a flag at a neutral castle, the hint warns about it.
 - Bots, 24 wars each: building only, exactly as before. Raiding the most hostile house, 14 won (8 before). Raiding the most neutral house, 1 won (3 before) and they fell earlier. Too few wars for exact rates.
 
-### Step 7: castle panel (built, waiting for Daniel to play it)
+### Step 7: castle panel (done, played)
 
 - Daniel's idea: click a castle, or its row in the list of houses, or press C to step through them. The panel shows the crest, name, ruler, relation and mood, whom it marches on, how many soldiers it sends each time, how often, and its loot. It is meant to grow: a new fact is one more row in `castleFacts()`.
 - `viewed` is the open castle, `selected` the open building, never both.
 - Rulers are in `HOUSES` (`rulers`), and the story moves on to the next one (`ruler` in a beat). Halvern: Odile, Queen Regent, later Tancred, the cousin. Claude named the others, open to change: Edda Rusk (Greymarch), Isaura (Thornspire), Dunstan Marr (Saltreach).
 - `SAVE_VERSION` is 10. Four seeded wars ended exactly as before.
 
-### Step 8: ravens (built, waiting for Daniel to play it)
+### Step 8: ravens (done, played)
 
 Daniel's idea: a way to repair relations, or gamble with them. Houses never write first, which keeps this apart from the dropped tribute menu.
 
