@@ -23,6 +23,7 @@ function handleInput() {
   if (wasPressed('upgrade')) command('upgrade');
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
+  if (wasPressed('castle')) viewCastle(viewed === null ? 0 : viewed < 3 ? viewed + 1 : null);
   if (wasPressed('log')) logOpen = !logOpen;
   if (wasPressed('allflags')) toggleFlags();
   if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
@@ -35,13 +36,16 @@ function handleInput() {
 }
 const SPEEDS = [0.5, 1, 2];
 function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
-function cancelMode() { if (card) { closeCard(false); return true; } if (!mode && !selected) return false; if (mode) mode = null; else selected = null; return true; }
-function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = null; }
+function cancelMode() { if (card) { closeCard(false); return true; } if (!mode && !selected && viewed === null) return false; if (mode) mode = null; else selected = viewed = null; return true; }
+function viewCastle(h) { viewed = h; selected = null; mode = null; if (h !== null) sound(620, 0.04, 'triangle', 700, 0.06); }
+function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = viewed = null; }
 
 const hovering = () => _hover ?? cellPos(cursor.c, cursor.r);
+function castleAt(p) { const h = CASTLES.findIndex(([x, z]) => Math.hypot(p.x - x, p.z - z) < 4.6); return h < 0 ? null : h; }
 function flagSpot() {
   const p = hovering();
-  if (_hover) for (let h = 0; h < 4; h++) if (Math.hypot(p.x - CASTLES[h][0], p.z - CASTLES[h][1]) < 4.6) return { house: h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z };
+  const h = _hover && castleAt(p);
+  if (h !== null) return { house: h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z };
   const road = nearestRoad(p, true);
   return road && (road.d < 3 || !_hover) ? { x: road.x, z: road.z } : null;
 }
@@ -71,6 +75,8 @@ function act() {
     return;
   }
   selected = (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null);
+  viewed = null;
+  if (!selected && _hover) { const h = castleAt(p); if (h !== null) viewCastle(h); }
   if (selected) sound(620, 0.04, 'triangle', 700, 0.06);
 }
 function refuse(p, text) { popAt(p.x, 1.2, p.z, text, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); }
@@ -80,6 +86,7 @@ const upgradeCost = b => b.level < 2 ? Math.round(b.type.cost * UPGRADE[b.level]
 function command(what, value) {
   let b = selected;
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
+  if (b) viewed = null;
   if (!b || b === hall) return;
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'gather' && b.type.id === 'barracks') {

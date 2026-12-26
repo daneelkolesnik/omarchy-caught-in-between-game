@@ -1,13 +1,14 @@
 'use strict';
 
 // ---- The other houses and the story --------------------------------------------------
+const columnOf = h => Math.round(byDay(RULES.column) * houses[h].might);      // how many thousand it sends at a time
 function updateHouses(dt) {
   houses.forEach((house, h) => {
     if (house.might <= 0) return;
     house.timer -= dt;
     if (house.timer <= 0) {
       house.timer = byDay(RULES.every) * (0.85 + random() * 0.3);
-      const troops = Math.round(byDay(RULES.column) * house.might);
+      const troops = columnOf(h);
       if (troopsOf(h) < troops * 2 && troops > 0) {                  // the whole column leaves the gate as one stack
         const gate = ARMS[h].at(-1), u = addUnit(h, gate.x + (random() - 0.5) * 0.4, gate.z + (random() - 0.5) * 0.4, 1, troops);
         u.route = routeFrom(h, house.marches); u.aim = house.marches; u.lead = true;
@@ -32,6 +33,7 @@ function updateGrudges(dt) {
 // Moves the numbers of a beat, and nothing else, so a rumour can try it out first.
 function turnTables(beat, push) {
   for (const [h, m] of Object.entries(beat.might ?? {})) houses[h].might = m;
+  for (const [h, n] of Object.entries(beat.ruler ?? {})) houses[h].ruler = n;
   for (const [h, target] of Object.entries(beat.march ?? {})) houses[h].marches = target;
   if (beat.blight) blight = beat.blight;
   push.forEach((v, h) => { if (v) shift(h, v); });
@@ -88,7 +90,7 @@ const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: house
 function changes(was, push, soon = false) {
   const lines = [], say = (now, later) => soon ? later : now, friend = h => h === side || friendly(h);
   houses.forEach((house, h) => {
-    const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h], deed = friendly(h) ? 'fights your enemies on your land' : DEEDS[anger(h)];
+    const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h], deed = friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)];
     if (house.might <= 0) {
       if (was.might[h] > 0) lines.push([old === 'Sworn' || old === 'Friendly' ? 'bad' : old === 'Neutral' ? 'plain' : 'good', `${name} ${say('has fallen', 'falls')}: no armies and no loot`]);
       return;

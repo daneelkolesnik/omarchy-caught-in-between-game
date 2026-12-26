@@ -307,6 +307,13 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - The player sees a banner, a line in the news log and one in the war report. While aiming a flag at a neutral castle, the hint warns about it.
 - Bots, 24 wars each: building only, exactly as before. Raiding the most hostile house, 14 won (8 before). Raiding the most neutral house, 1 won (3 before) and they fell earlier. Too few wars for exact rates.
 
+### Step 7: castle panel (built, waiting for Daniel to play it)
+
+- Daniel's idea: click a castle, or its row in the list of houses, or press C to step through them. The panel shows the crest, name, ruler, relation and mood, whom it marches on, how many soldiers it sends each time, how often, and its loot. It is meant to grow: a new fact is one more row in `castleFacts()`.
+- `viewed` is the open castle, `selected` the open building, never both.
+- Rulers are in `HOUSES` (`rulers`), and the story moves on to the next one (`ruler` in a beat). Halvern: Odile, Queen Regent, later Tancred, the cousin. Claude named the others, open to change: Edda Rusk (Greymarch), Isaura (Thornspire), Dunstan Marr (Saltreach).
+- `SAVE_VERSION` is 10. Four seeded wars ended exactly as before.
+
 ## Next: ravens (Daniel's idea, being brainstormed, do not build yet)
 
 A way to repair relations, or gamble with them. The texts are examples, not final.

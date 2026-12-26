@@ -104,7 +104,8 @@ function drawPointer() {
   rangeRing.visible = cellMark.visible = false;
   const playing = state === 'playing', flagging = playing && mode?.kind === 'flag';
   roadGlow.visible = flagging;
-  castleRings.forEach((r, h) => { r.visible = flagging && !friendly(h); if (r.visible) r.material.opacity = 0.5 + Math.sin(_t * 5) * 0.3; });
+  castleRings.forEach((r, h) => { const aim = flagging && !friendly(h); r.visible = aim || (playing && viewed === h); r.material.opacity = aim ? 0.5 + Math.sin(_t * 5) * 0.3 : 0.8; r.material.color.set(aim ? PALETTE.orange : PALETTE.foreground); });
+  document.body.classList.toggle('pointing', playing && !mode && Boolean(_hover) && castleAt(_hover) !== null);
   if (!playing) return;
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
   const type = mode?.kind === 'build' ? mode.type : mode?.kind === 'move' ? mode.b.type : null;

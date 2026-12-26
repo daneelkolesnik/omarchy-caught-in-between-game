@@ -2,7 +2,8 @@
 
 // ---- State of a round --------------------------------------------------------------
 let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, blight, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
-let mode = null, selected = null, cursor = { c: 5, r: 3 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
+// `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
+let mode = null, selected = null, viewed = null, cursor = { c: 5, r: 3 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
 const foes = (a, b) => a !== b && (houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
 const byDay = ([from, more]) => from + more * Math.min(1, time / RULES.storyLength);
 const friendly = h => relation[h] >= RULES.friendlyAt;
@@ -38,8 +39,8 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; gold = RULES.startGold; blight = 1; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = [];
-  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 3 + i * 7, store: RULES.store }));
+  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = [];
+  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 3 + i * 7, store: RULES.store, ruler: 0 }));
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (houses[h].marches === side) relation[h] = -36;
   relation[houses[side].marches] = -42;

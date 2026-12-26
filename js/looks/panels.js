@@ -8,6 +8,7 @@ const EMBLEMS = [
   '<path d="M7 18q3.3-5 6.6 0t6.6 0 6.6 0 6.2 0v4q-3 5-6.2 0t-6.6 0-6.6 0-6.6 0zM7 28q3.3-5 6.6 0t6.6 0 6.6 0 6.2 0v3q-3 5-6.2 0t-6.6 0-6.6 0-6.6 0z"/>',
 ];
 const arms = h => `<svg viewBox="0 0 40 47" aria-hidden="true"><path d="M3 3h34v22c0 10-8 16-17 20C11 41 3 35 3 25z" fill="${HOUSES[h].color}" stroke="var(--foreground)" stroke-width="1.6"/><g fill="var(--background)">${EMBLEMS[h]}</g></svg>`;
+const TICKS = [RULES.everythingAt, RULES.towersAt, RULES.hostileAt, RULES.friendlyAt].map((v, n) => `<i class="tick" style="left:${50 + v / 2}%;opacity:${n < 2 ? 0.45 : 1}"></i>`).join('') + '<i class="mid"></i>';
 const ICONS = {
   archer: '<path d="M5 3c9 1 15 8 16 16l-2 .3C18 12 12 6 4.700 5zM4 20L16 8l-1-3 5-1-1 5-3-1L6 21z"/>', ballista: '<path d="M11 4h2v16h-2zM3 9q9-5 18 0l-1 2q-8-4-16 0zM9 6l3-4 3 4z"/>',
   mangonel: '<path d="M3 19h18v2H3zM6 18l5-6 6 6h-2.500L11 14.500 8.500 18zM10 12L18 5l1.300 1.400-8 7z"/><circle cx="19.500" cy="4.500" r="2.500"/>', tar: '<path d="M4 9h16l-2 9H6zM3 6h18v2H3zM7 19h3v2H7zM14 19h3v2h-3z"/>',
@@ -16,8 +17,10 @@ const ICONS = {
 };
 let _houseEls;
 function buildInterface() {
-  $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${[RULES.everythingAt, RULES.towersAt, RULES.hostileAt, RULES.friendlyAt].map((v, n) => `<i class="tick" style="left:${50 + v / 2}%;opacity:${n < 2 ? 0.45 : 1}"></i>`).join('')}<i class="mid"></i></div><div class="war"><span></span><b></b></div></div>`).join('');
+  $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${TICKS}</div><div class="war"><span></span><b></b></div></div>`).join('');
   _houseEls = [...$('houses').children].map(el => ({ st: el.querySelector('.st'), fill: el.querySelector('.fill'), ghost: el.querySelector('.ghost'), war: el.querySelector('.war span'), loot: el.querySelector('.war b') }));
+  [...$('houses').children].forEach((el, h) => el.addEventListener('click', () => state === 'playing' && viewCastle(viewed === h ? null : h)));
+  $('castle').children[3].innerHTML = '<i class="fill"></i>' + TICKS;
   $('build').innerHTML = BUILDINGS.map((b, i) => `<button title="${b.about}"><span class="k">${i + 1}</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.id]}</svg>${b.name}<div class="cost">${b.cost}</div></button>`).join('');
   [...$('build').children].forEach((el, i) => el.addEventListener('click', () => state === 'playing' && chooseBuild(i)));
   $('sides').innerHTML = HOUSES.map((h, i) => `<button>${arms(i)}<b>${h.name}</b><span>${h.card}</span></button>`).join('');
@@ -57,6 +60,26 @@ const factsAt = (b, level) => {
 function factsTable(b) {
   const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
   return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
+}
+// The panel of a castle. A new fact about a house is one more row in castleFacts().
+const DEED_OF_FRIENDS = 'fights your enemies on your land';
+function castleFacts(h) {
+  const house = houses[h];
+  if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none']];
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['Marches on', HOUSES[house.marches].name], ['Sends each time', columnOf(h) + 'k soldiers'], ['New army every', `about ${Math.round(byDay(RULES.every))} s`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`]];
+}
+function drawCastle() {
+  const panel = $('castle'), h = viewed;
+  panel.hidden = h === null;
+  [...$('houses').children].forEach((el, i) => el.classList.toggle('on', i === h));
+  if (h === null) return;
+  const fallen = houses[h].might <= 0, [crest, name, ruler, bar, mood, table] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler];
+  if (crest.dataset.h !== String(h)) { crest.dataset.h = h; crest.innerHTML = arms(h); }
+  name.textContent = HOUSES[h].name;
+  ruler.innerHTML = fallen ? 'The throne is empty' : `<b>${who}</b><br>${title}`;
+  setBar(bar.firstElementChild, 0, relation[h], relation[h] < 0 ? 'var(--orange)' : 'var(--green)');
+  mood.innerHTML = fallen ? 'Fallen: nobody holds the city' : `<b style="color:${anger(h) ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'inherit'}">${moodOf(h)}</b>: ${friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)]}`;
+  table.innerHTML = castleFacts(h).map(([fact, value]) => `<tr><td>${fact}</td><td>${value}</td></tr>`).join('');
 }
 const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
 // A rumour sorts its lines into risks and benefits. News lists them as they are.
@@ -112,6 +135,7 @@ function drawInterface() {
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
   [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); el.classList.toggle('poor', gold < BUILDINGS[i].cost); });
   $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? flagHint() : speed === 0 ? 'Time is held. You can still build' : '';
+  drawCastle();
   const panel = $('sel'), b = selected; panel.hidden = !b;
   if (!b) { panel.dataset.key = ''; return; }
   const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind, showFlags && allBarracks().indexOf(b)].join();

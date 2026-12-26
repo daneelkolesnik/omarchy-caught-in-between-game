@@ -3,7 +3,7 @@
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 9, SAVE_EVERY = 3;
+const SAVE_VERSION = 10, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -60,6 +60,12 @@ function modernize(data) {
     if (data.card) data.card.kind = 'news';
     if (data.rumour) data.rumour.lines = [];
     data = { ...data, v: 9 };
+  }
+  if (data.v === 9) {          // castles had no rulers. Halvern's second one arrives with the seventh beat
+    const isCousin = beat => beat.story === 6;
+    data.houses.forEach((h, i) => { h.ruler = i === CROWN && !data.beats.some(isCousin) ? 1 : 0; });
+    if (data.rumour && data.beats[0] && isCousin(data.beats[0])) data.rumour.beat.ruler = { [CROWN]: 1 };
+    data = { ...data, v: 10 };
   }
   return data;
 }
