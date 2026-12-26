@@ -53,6 +53,7 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 4b: rumour cards and pictures** (not playtested yet)
   - [x] Rumours stop time and list risks and possible benefits
   - [x] A picture on every card, in the colours of the theme
+- [x] **Step 4c: the code in files** (page, styles, rules, looks and data apart; the war itself is unchanged)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
 - [ ] **Ravens** (after Step 4, details to settle first)
 

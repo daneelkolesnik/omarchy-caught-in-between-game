@@ -1,0 +1,118 @@
+'use strict';
+
+// ---- Panels --------------------------------------------------------------------------------
+const EMBLEMS = [
+  '<path d="M10 30V17l5 5 5-9 5 9 5-5v13z"/>',
+  '<path d="M6 32l9-16 5 8 4-5 10 13z"/><path d="M15 12h2v-3h2v3h2v-3h2v3h2v4H15z"/>',
+  '<path d="M20 7l4 13 9 4-9 4-4 11-4-11-9-4 9-4z"/>',
+  '<path d="M7 18q3.3-5 6.6 0t6.6 0 6.6 0 6.2 0v4q-3 5-6.2 0t-6.6 0-6.6 0-6.6 0zM7 28q3.3-5 6.6 0t6.6 0 6.6 0 6.2 0v3q-3 5-6.2 0t-6.6 0-6.6 0-6.6 0z"/>',
+];
+const arms = h => `<svg viewBox="0 0 40 47" aria-hidden="true"><path d="M3 3h34v22c0 10-8 16-17 20C11 41 3 35 3 25z" fill="${HOUSES[h].color}" stroke="var(--foreground)" stroke-width="1.6"/><g fill="var(--background)">${EMBLEMS[h]}</g></svg>`;
+const ICONS = {
+  archer: '<path d="M5 3c9 1 15 8 16 16l-2 .3C18 12 12 6 4.700 5zM4 20L16 8l-1-3 5-1-1 5-3-1L6 21z"/>', ballista: '<path d="M11 4h2v16h-2zM3 9q9-5 18 0l-1 2q-8-4-16 0zM9 6l3-4 3 4z"/>',
+  mangonel: '<path d="M3 19h18v2H3zM6 18l5-6 6 6h-2.500L11 14.500 8.500 18zM10 12L18 5l1.300 1.400-8 7z"/><circle cx="19.500" cy="4.500" r="2.500"/>', tar: '<path d="M4 9h16l-2 9H6zM3 6h18v2H3zM7 19h3v2H7zM14 19h3v2h-3z"/>',
+  beacon: '<path d="M12 2c4 4 4 6 3 9H9c-1-3-1-4 3-9zM7 12h10l-2 3v6H9v-6z"/>', farm: '<path d="M11 21V9h2v12zM12 2l2.500 4L12 9 9.500 6zM12 14c0-4 2-5 5-5 0 4-2 5-5 5zM12 14c0-4-2-5-5-5 0 4 2 5 5 5zM12 20c0-4 2-5 5-5 0 4-2 5-5 5zM12 20c0-4-2-5-5-5 0 4 2 5 5 5z"/>',
+  mine: '<path d="M4 8c5-5 11-5 16 0-5-2-7-2-7-2v15h-2V6S9 6 4 8z"/>', barracks: '<path d="M5 3h2v18H5zM8 4h12l-3 4 3 4H8z"/>',
+};
+let _houseEls;
+function buildInterface() {
+  $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${[RULES.everythingAt, RULES.towersAt, RULES.hostileAt, RULES.friendlyAt].map((v, n) => `<i class="tick" style="left:${50 + v / 2}%;opacity:${n < 2 ? 0.45 : 1}"></i>`).join('')}<i class="mid"></i></div><div class="war"><span></span><b></b></div></div>`).join('');
+  _houseEls = [...$('houses').children].map(el => ({ st: el.querySelector('.st'), fill: el.querySelector('.fill'), ghost: el.querySelector('.ghost'), war: el.querySelector('.war span'), loot: el.querySelector('.war b') }));
+  $('build').innerHTML = BUILDINGS.map((b, i) => `<button title="${b.about}"><span class="k">${i + 1}</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.id]}</svg>${b.name}<div class="cost">${b.cost}</div></button>`).join('');
+  [...$('build').children].forEach((el, i) => el.addEventListener('click', () => state === 'playing' && chooseBuild(i)));
+  $('sides').innerHTML = HOUSES.map((h, i) => `<button>${arms(i)}<b>${h.name}</b><span>${h.card}</span></button>`).join('');
+  [...$('sides').children].forEach((el, i) => el.addEventListener('click', () => { chooseSide(i); _unlockSound(); startRound(); }));
+  for (const el of $('speed').children) el.addEventListener('click', () => setSpeed(Number(el.dataset.s)));
+  $('card').addEventListener('click', e => closeCard(Boolean(e.target.closest('#cardhold'))));
+  $('logkey').addEventListener('click', () => { logOpen = !logOpen; });
+  $('again').addEventListener('click', () => startRound()); $('other').addEventListener('click', () => show('title'));
+  $('sel').lastElementChild.addEventListener('click', e => { const what = e.target.closest('button')?.dataset.do; if (what) command(what); });
+  chooseSide(side);
+}
+
+function barracksFacts(b, full) {
+  const sum = raiding => units.reduce((n, u) => n + (belongs(u, b) && (u.raid !== null) === raiding ? u.troops : 0), 0);
+  const [guards, raiders] = [sum(false), sum(true)], out = guards || raiders ? 'Out now: ' + [guards && `${guards}k on guard`, raiders && `${raiders}k raiding`].filter(Boolean).join(', ') + '.' : 'Nobody is out now.';
+  const goal = b.target === null ? 'guard your road' : `raid ${HOUSES[b.target].name}`;
+  if (!b.gather) return `Every new soldier leaves at once to ${goal}. ${out}`;
+  return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}. ${out}` + (b.held >= b.gather ? '' : full ? ' Food limit reached: build farms or wait for fewer.' : soldiersOf(b) >= stat(b, 'keeps') ? ' It keeps no more soldiers until some outside fall or arrive.' : '');
+}
+// What a building does now and what the next level changes, as [name, value at that level].
+const percent = n => Math.round(n * 100) + '%';
+const FACTS = {
+  archer: b => [['Arrows a second', (1 / stat(b, 'every')).toFixed(1)]],
+  ballista: b => [['Pierces, per army', stat(b, 'hits') + 'k']],
+  mangonel: b => [['Damage to each 1k', stat(b, 'dmg').toFixed(1)]],
+  tar: b => [['Burns, a second', stat(b, 'dmg').toFixed(2)]],
+  beacon: b => [['Towers shoot faster', '+' + percent(stat(b, 'boost') - 1)], ['Healing', percent(stat(b, 'heal'))]],
+  farm: b => [['Feeds', stat(b, 'feeds') + 'k']],
+  mine: b => [['Gold a second', stat(b, 'brings').toFixed(1)]],
+  barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', stat(b, 'trains') + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
+};
+const factsAt = (b, level) => {
+  const at = { type: b.type, level };
+  return [...FACTS[b.type.id](at), ...(b.type.range ? [['Reach', stat(at, 'range').toFixed(1)]] : []), ['Strength', Math.round(stat(at, 'hp'))]];
+};
+function factsTable(b) {
+  const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
+  return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
+}
+const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
+// A rumour sorts its lines into risks and benefits. News lists them as they are.
+function cardList({ kind, lines }) {
+  if (kind === 'news') return `<ul>${newsLines(lines)}</ul>`;
+  const part = (title, key) => { const some = lines.filter(l => l[0] === key); return some.length ? `<h2>${title}</h2><ul>${newsLines(some)}</ul>` : ''; };
+  return part('Risks', 'bad') + part('Possible benefits', 'good') + part('Also', 'plain');
+}
+function drawCard() {
+  const on = Boolean(card) && state === 'playing', el = $('card');
+  el.classList.toggle('show', on); el.classList.toggle('ready', cardAge >= CARD_GUARD);
+  if (!card) el.dataset.head = '';
+  if (!on || el.dataset.head === card.head) return;
+  el.dataset.head = card.head; el.classList.toggle('rumour', card.kind === 'rumour');
+  const pace = speed || lastSpeed, wait = rumour ? Math.round((rumour.at - time) / RULES.pace / pace) : 0;
+  $('cardkind').textContent = card.kind === 'rumour' ? `Rumour · about ${wait} s to prepare at ${pace}×` : 'News';
+  $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
+  paintCard(card.picture);
+}
+function drawLog() {
+  const el = $('log'), key = [logOpen, chronicle.length, chronicle[0]?.t, rumour?.at].join();
+  el.hidden = !logOpen; $('logkey').classList.toggle('on', logOpen);
+  if (!logOpen || el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.innerHTML = (rumour ? `<div class="soon"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p><ul>${newsLines(rumour.lines)}</ul></div>` : '') + chronicle.map(n => `<div><b>${n.head}</b> <span class="dim">${clockText(n.t)}</span><ul>${newsLines(n.lines)}</ul></div>`).join('') || '<p>No news yet.</p>';
+}
+function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
+function drawInterface() {
+  drawCard();
+  if (state === 'title') return;
+  drawLog();
+  const news = $('news'); if (newsLeft <= 0) news.classList.remove('on');
+  relation.forEach((r, h) => {
+    const el = _houseEls[h], mad = anger(h), color = r < 0 ? 'var(--orange)' : 'var(--green)';
+    setBar(el.fill, 0, r, color);
+    el.st.textContent = moodOf(h) + (!friendly(h) && houses[h].might > 0 && forgiving(houses[h]) && !bitter(h) ? ', calming' : '');
+    el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
+    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Marching on ${HOUSES[houses[h].marches].name}`;
+    el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
+    const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
+    el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
+  });
+  $('gold').textContent = Math.floor(gold); $('rate').textContent = `+${income().toFixed(1)}/s`;
+  $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
+  $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
+  for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
+  [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); el.classList.toggle('poor', gold < BUILDINGS[i].cost); });
+  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back' : speed === 0 ? 'Time is held. You can still build' : '';
+  const panel = $('sel'), b = selected; panel.hidden = !b;
+  if (!b) { panel.dataset.key = ''; return; }
+  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind].join();
+  if (panel.dataset.key === key) return;
+  panel.dataset.key = key;
+  panel.children[0].textContent = b.type.name + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`);
+  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.type.about + '.';
+  panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
+  panel.children[2].innerHTML = b === hall ? '' : factsTable(b);
+  const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
+  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + button('gather', 'V', 'Wait inside for', b.gather ? b.gather + 'k' : 'nobody') + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
+}

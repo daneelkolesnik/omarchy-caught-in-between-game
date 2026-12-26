@@ -1,0 +1,112 @@
+'use strict';
+
+// ---- Input ------------------------------------------------------------------------------
+let _pointerMoved = false, _hover = null;
+function handleInput() {
+  const cx = (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0), cz = (wasPressed('down') ? 1 : 0) - (wasPressed('up') ? 1 : 0);
+  if (cx || cz) {
+    cursor = { c: THREE.MathUtils.clamp(cursor.c + cx, 0, COLS - 1), r: THREE.MathUtils.clamp(cursor.r + cz, 0, ROWS - 1) };
+    cursorShown = true; _hover = null; followCursor();
+  }
+  if (_pointerMoved) {
+    _pointerMoved = false; _hover = pickPlane(0); cursorShown = false;
+    const cell = _hover && cellAt(_hover.x, _hover.z);
+    if (cell) cursor = cell;
+  }
+  for (let i = 0; i < 8; i++) if (wasPressed('n' + (i + 1))) {
+    if (mode?.kind === 'flag' && i < 4) { if (setFlag(mode.b, { house: i })) mode = null; }
+    else chooseBuild(i);
+  }
+  if (wasPressed('flag')) command('flag');
+  if (wasPressed('gather')) command('gather');
+  if (wasPressed('release')) command('release');
+  if (wasPressed('upgrade')) command('upgrade');
+  if (wasPressed('move')) command('move');
+  if (wasPressed('sell')) command('sell');
+  if (wasPressed('log')) logOpen = !logOpen;
+  if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
+  if (wasPressed('faster')) setSpeed(speed ? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] : lastSpeed);
+  if (_rightClick) { _rightClick = false; cancelMode(); }        // a right drag moves the map instead
+  if (wasPressed('zoomin')) zoomTo(goal.zoom * 1.35);
+  if (wasPressed('zoomout')) zoomTo(goal.zoom / 1.35);
+  if (wasPressed('zoomfit')) zoomTo(1);
+  if (wasClicked(0) || wasPressed('action')) act();
+}
+const SPEEDS = [0.5, 1, 2];
+function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
+function cancelMode() { if (card) { closeCard(false); return true; } if (!mode && !selected) return false; if (mode) mode = null; else selected = null; return true; }
+function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = null; }
+
+const hovering = () => _hover ?? cellPos(cursor.c, cursor.r);
+function flagSpot() {
+  const p = hovering();
+  if (_hover) for (let h = 0; h < 4; h++) if (Math.hypot(p.x - CASTLES[h][0], p.z - CASTLES[h][1]) < 4.6) return { house: h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z };
+  const road = nearestRoad(p, true);
+  return road && (road.d < 3 || !_hover) ? { x: road.x, z: road.z } : null;
+}
+
+function act() {
+  const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
+  if (mode?.kind === 'flag') { const spot = flagSpot(); if (spot && setFlag(mode.b, spot)) mode = null; return; }
+  if (mode?.kind === 'build') {
+    if (!cell || !canBuild(mode.type, cell.c, cell.r)) return refuse(p, mode.type.id === 'mine' ? 'Mines need ore' : 'Not here');
+    if (gold < mode.type.cost) return refuse(p, 'Not enough gold');
+    gold -= mode.type.cost;
+    const b = addBuilding(mode.type, cell.c, cell.r);
+    note(`built ${label(b)}`);
+    burst(b.x, 0.2, b.z, COLORS.roadHex, 8, 2); noise(0.12, 0.15, 500);
+    if (gold < mode.type.cost || b.type.id === 'barracks') { mode = null; if (b.type.id === 'barracks') selected = b; }
+    return;
+  }
+  if (mode?.kind === 'move') {
+    const b = mode.b, fee = Math.round(b.spent * RULES.moveCost);
+    if (!cell || !canBuild(b.type, cell.c, cell.r)) return refuse(p, 'Not here');
+    if (gold < fee) return refuse(p, 'Not enough gold');
+    const to = cellPos(cell.c, cell.r);
+    note(`moved ${label(b)} to ${cell.c + 1},${cell.r + 1}`);
+    gold -= fee; b.readyFrom = b.ready = 2 + dist(b, to) * 0.35;
+    Object.assign(b, { c: cell.c, r: cell.r, x: to.x, z: to.z }); b.model.position.set(b.x, 0, b.z);
+    noise(0.15, 0.15, 450); mode = null;
+    return;
+  }
+  selected = (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null);
+  if (selected) sound(620, 0.04, 'triangle', 700, 0.06);
+}
+function refuse(p, text) { popAt(p.x, 1.2, p.z, text, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); }
+
+const upgradeCost = b => b.level < 2 ? Math.round(b.type.cost * UPGRADE[b.level]) : null;
+function command(what) {
+  let b = selected;
+  if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
+  if (!b || b === hall) return;
+  if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
+  if (what === 'gather' && b.type.id === 'barracks') {
+    const choices = RULES.gather.filter(n => n <= stat(b, 'keeps'));
+    b.gather = choices[(choices.indexOf(b.gather) + 1) % choices.length];
+    note(`${label(b)} ${b.gather ? `waits for ${b.gather}k` : 'sends everyone at once'}`); sound(620, 0.04, 'triangle', 700, 0.06);
+  }
+  if (what === 'release' && b.type.id === 'barracks') {
+    if (!b.held) return refuse(b, 'Nobody inside');
+    note(`${label(b)} sends ${b.held}k out early`); release(b); sound(392, 0.12, 'sawtooth', 587, 0.08);
+  }
+  if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
+  if (what === 'sell') { note(`sold ${label(b)}`); gold += Math.round(b.spent * RULES.sellBack); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
+  if (what === 'upgrade') {
+    const cost = upgradeCost(b);
+    if (cost === null || b.ready > 0) return;
+    if (gold < cost) return refuse(b, 'Not enough gold');
+    gold -= cost; b.spent += cost; b.level++; note(`upgraded ${label(b)} to ${['I', 'II', 'III'][b.level]}`);
+    const max = stat(b, 'hp'); b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = 1.2;
+    sound(440, 0.15, 'triangle', 880, 0.12);
+  }
+}
+
+function screenInput(key) {
+  if (state !== 'title') { if (key === 'c') { show('title'); return true; } return false; }
+  const step = ACTIONS.right.includes(key) || ACTIONS.down.includes(key) ? 1 : ACTIONS.left.includes(key) || ACTIONS.up.includes(key) ? -1 : 0;
+  if (step) chooseSide((side + step + 4) % 4);
+  const digit = key.match(/^Digit([1-4])$/);
+  if (digit) chooseSide(digit[1] - 1);
+  return Boolean(step || digit);
+}
+function chooseSide(h) { side = h; saved.set('side', h); [...$('sides').children].forEach((el, i) => { el.classList.toggle('on', i === h); el.setAttribute('aria-pressed', i === h); }); }

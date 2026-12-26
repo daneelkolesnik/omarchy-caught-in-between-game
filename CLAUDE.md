@@ -47,16 +47,26 @@ The question every change should serve: **when the news turns a house against yo
 
 Everything is original: Halvern, Greymarch, Thornspire, Saltreach, the Crossing. The idea was inspired by Game of Thrones, but no names, crests or characters from it may appear.
 
-## Code map (index.html)
+## Code map
 
-The file follows the omarchy-make-game template. Leave the two parts marked THE FRAME alone, apart from what the skill allows. One frame edit is deliberate: Esc first drops what you hold (`cancelMode()`), then pauses.
+Daniel decided to split the game into files: one HTML file of thousands of lines will not do. This replaces the one-file rule of omarchy-make-game.
+
+- `index.html`: the page and the list of scripts, in order. `css/style.css`: all looks of the panels.
+- `js/frame/`: `core.js` (settings, theme, saves, keys, sound) and `loop.js` (screens, rounds, the loop, always after the game).
+- `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
+- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
+- `js/looks/`: no rules. `models.js`, `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
+
+These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
+
+The two files in `js/frame/` come from the omarchy-make-game template. Leave them alone, apart from what the skill allows. One frame edit is deliberate: Esc first drops what you hold (`cancelMode()`), then pauses.
 
 - `RULES`, `BUILDINGS`: all tuning numbers. In `BUILDINGS`, a list of three is levels I, II and III, read through `stat()`. `FACTS` turns them into the panel's rows. `[from, more]` pairs grow over the war through `byDay()`.
 - `HOUSES`, `STORY`: houses and news beats. Each beat has one or more `ways`; a round picks one. `outcome()` turns a beat into relation changes for the side the player took, and the rumour preview uses the same numbers.
 - `ARMS`, `CASTLES`, `ORE`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
-- `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
+- `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the end of `loop.js`, a second deliberate frame edit.
 - `view`, `goal`, `applyView()`: the camera. `goal` is where it is heading, `_fit` the distance that shows the whole map.
 - `PICTURES`, `paintCard()`: the scenes on the cards.
 - `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es, several figures to a stack. `drawInterface()` updates the panels.
@@ -246,7 +256,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 
 - Daniel's ideas after playing Step 4: rumours open a card like news, with risks and possible benefits, and every card has a picture on the left.
 - `forecast()` plays the beat on the real numbers, notes what `changes()` says, and puts everything back. So a rumour lists what would happen if it came true right now. Relations can still move before the news arrives.
-- Pictures are not files. `PICTURES` holds 28 small 3D scenes built from the game's shapes, and `paintCard()` renders one when a card opens. Files would be stuck in one theme's colours, and the game stays one file. Daniel suggested prerendered assets, so this is open to change.
+- Pictures are not files. `PICTURES` holds 28 small 3D scenes built from the game's shapes, and `paintCard()` renders one when a card opens. Files would be stuck in one theme's colours. Daniel suggested prerendered assets, so this is open to change.
 - A beat names its scene in `picture`, a rumour as its third entry, both with the houses to show. Scenes are composed for a tall picture, about 330 by 440.
 - To see a scene, use `#debug=1` and `CIB.openCard({ kind: 'news', head: 'x', body: 'x', picture: ['inn', 1], lines: [] })`.
 - `SAVE_VERSION` is 9. The war itself did not change: 10 seeded wars ended exactly as before.

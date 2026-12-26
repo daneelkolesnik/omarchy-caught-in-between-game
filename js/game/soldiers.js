@@ -1,0 +1,186 @@
+'use strict';
+
+// ---- Soldiers -----------------------------------------------------------------------
+// A unit is a stack: `troops` thousands who share one pool of health. `each` and `dmg` are per thousand.
+function addUnit(house, x, z, power = 1, troops = 1) {
+  const each = RULES.soldierHp * power;
+  const u = { house, x, z, troops, each, hp: each * troops, dmg: RULES.soldierDmg * Math.sqrt(power), lane: 0.12 + random() * 0.5, cool: random() * 0.6, think: random() * 0.25, foe: null, prey: null, siege: 0, step: 0, route: null, raid: null, band: null, turn: 0, pace: random() * 6, slow: 0, hit: 0, lead: false, slot: _nextId++ };
+  units.push(u);
+  return u;
+}
+// Equal numbers meet, `front` thousands a side at most, and both sides pay for it. So 3k against 10k costs both
+// about 3k: a bigger stack outlasts a smaller one, it does not wipe it out for free.
+function clash(u, foe) {
+  const n = Math.min(u.troops, foe.troops, RULES.front), answered = foe.foe === u;
+  if (u.house === YOU && u.raid === foe.house) foe.brawl = time + 1;
+  if (foe.house === YOU && foe.raid === u.house) u.brawl = time + 1;
+  hurtUnit(foe, u.dmg * n, u.house);
+  if (!answered) hurtUnit(u, foe.dmg * n, foe.house);       // it is busy with someone else, but nobody strikes for free
+}
+// Whom your towers and guards fight: hostile houses, and anyone in a fight with your raiders right now.
+const isThreat = u => u.house !== YOU && !u.dead && (anger(u.house) > 0 || u.brawl > time);
+const patience = u => RULES.siegeSeconds + RULES.siegeMore * u.troops;
+const sizeOf = u => u.troops > 10 ? 2 : u.troops >= 5 ? 1 : 0;      // one soldier, a squad, an army
+const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
+
+// Two stacks that touch become one if they are the same people going to the same place and nobody is fighting.
+// Your soldiers only ever join others of the barracks that trained them (`band`), as guards and as raiders.
+function samePlace(a, b) {
+  if (a.house !== YOU) return a.aim === b.aim;
+  if (a.band !== b.band) return false;
+  if (a.raid !== null || b.raid !== null) return a.raid === b.raid;
+  const p = a.barracks, q = b.barracks;
+  return p === q || (p.id === undefined && q.id === undefined && p.home.x === q.home.x && p.home.z === q.home.z);
+}
+// Bands that share a flag stand side by side: the first on the spot, the others round it.
+function post(u) {
+  const home = u.barracks.home, bands = [...new Set(units.filter(v => v.house === YOU && v.raid === null && !v.dead && dist(v.barracks.home, home) < 1.3).map(v => v.band))].sort((a, b) => a - b);
+  const n = bands.indexOf(u.band);
+  return n < 1 ? home : { x: home.x + Math.cos(n * 1.0472) * 1.35, z: home.z + Math.sin(n * 1.0472) * 1.35 };
+}
+const canMerge = (a, b) => a.house === b.house && !a.foe && !b.foe && !a.prey && !b.prey && samePlace(a, b);
+function merge(a, b) {
+  const [big, small] = b.troops > a.troops ? [b, a] : [a, b], all = big.troops + small.troops;
+  const blend = key => (big[key] * big.troops + small[key] * small.troops) / all;
+  big.each = blend('each'); big.dmg = blend('dmg'); big.siege = blend('siege');
+  big.hp += small.hp; big.troops = all; big.lead ||= small.lead; big.joined = 0.3;
+  small.dead = true; small.into = big;                // arrows in the air follow it into the new stack
+}
+const living = u => { while (u?.into) u = u.into; return u && !u.dead ? u : null; };
+
+function areEnemies(a, b) {
+  if (a.house === b.house) return false;
+  if (a.house !== YOU && b.house !== YOU) {
+    if (foes(a.house, b.house)) return true;
+    return inLand(a.x, a.z) && ((friendly(a.house) && anger(b.house) > 0) || (friendly(b.house) && anger(a.house) > 0));
+  }
+  const mine = a.house === YOU ? a : b, theirs = mine === a ? b : a;
+  return isThreat(theirs) || (mine.raid === theirs.house && !friendly(theirs.house));
+}
+
+function think(u) {
+  const guard = u.house === YOU && u.raid === null;
+  let reach = guard ? 4.2 : 2.5;
+  u.foe = null;
+  for (const v of units) {
+    if (v.dead || !areEnemies(u, v)) continue;
+    const d = dist(u, v);
+    if (d < reach && (!guard || dist(v, u.barracks.home) < 6)) { reach = d; u.foe = v; }
+  }
+  if (u.foe || u.house === YOU) { u.prey = null; return; }
+  const mad = anger(u.house);
+  if (mad < 2 || !inLand(u.x, u.z) || u.siege > patience(u)) { u.prey = null; return; }
+  if (u.prey && u.prey.hp > 0) return;
+  u.prey = null;
+  let near = mad === 3 ? 6.5 : 2.9;
+  for (const b of buildings) {
+    if (mad === 2 && !b.type.tower) continue;
+    const d = dist(u, b) - (b === hall ? 1 : 0);
+    if (d < near) { near = d; u.prey = b; }
+  }
+}
+
+function walk(u, x, z, dt, closeEnough = 0.05) {
+  const dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz);
+  if (d <= closeEnough) return true;
+  const step = Math.min(d, RULES.soldierSpeed * (u.slow > 0 ? 0.5 : 1) * dt);
+  u.x += dx / d * step; u.z += dz / d * step;
+  u.turn = Math.atan2(dx, dz); u.pace += step * 5; u.moving = true;
+  return d - step <= closeEnough;
+}
+
+function updateUnits(dt) {
+  for (const u of units) {
+    if (u.dead) continue;
+    u.moving = false; u.cool -= dt; u.slow -= dt; u.hit -= dt;
+    if ((u.think -= dt) <= 0) { u.think = 0.22; think(u); }
+    if (u.foe?.dead) u.foe = living(u.foe);
+    if (u.foe) {
+      if (walk(u, u.foe.x, u.foe.z, dt, 0.26 + girth(u) + girth(u.foe)) && u.cool <= 0) {
+        u.cool = 0.7; u.turn = Math.atan2(u.foe.x - u.x, u.foe.z - u.z); u.lunge = 0.18;
+        if (random() < 0.3) noise(0.05, 0.035, 3800);
+        clash(u, u.foe);
+      }
+    } else if (u.prey && u.prey.hp > 0) {
+      u.siege += dt;
+      if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
+        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(RULES.siege));
+        burst(u.prey.x + (random() - 0.5), 0.8, u.prey.z + (random() - 0.5), COLORS.stoneHex, 2, 1.6);
+      }
+      if (u.siege > patience(u)) u.prey = null;
+    } else if (u.route) followRoute(u, dt);
+    else if (u.barracks) {
+      const spot = post(u);
+      walk(u, spot.x, spot.z, dt, 0.2);
+    }
+  }
+  for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+    const a = units[i], b = units[j];
+    if (a.dead) break;
+    if (b.dead) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, room = girth(a) + girth(b);
+    if (d2 > (room + 0.15) ** 2) continue;
+    if (canMerge(a, b)) { merge(a, b); continue; }
+    if (d2 > room * room || d2 < 1e-6) continue;
+    const heavy = b.troops / (a.troops + b.troops) * 2;
+    if (!a.foe && !b.foe && (a.moving || b.moving)) { sidestep(a, b, dx, dz, room, heavy, dt); continue; }
+    const d = Math.sqrt(d2), push = (room - d) * 0.5 * Math.min(1, dt * 10);                 // elbow room
+    a.x -= dx / d * push * heavy; a.z -= dz / d * push * heavy; b.x += dx / d * push * (2 - heavy); b.z += dz / d * push * (2 - heavy);
+  }
+  units = units.filter(u => !u.dead);
+}
+
+// Stacks that pass each other make way to the side only. Pushing along the road would let a column drag a waiting
+// army away with it, or two big stacks block the road for good.
+function sidestep(a, b, dx, dz, room, heavy, dt) {
+  const going = u => u.moving ? [Math.sin(u.turn), Math.cos(u.turn)] : [0, 0], [ax, az] = going(a), [bx, bz] = going(b);
+  let x = ax - bx, z = az - bz, l = Math.hypot(x, z);
+  if (l < 0.2) { [x, z] = a.moving ? [ax, az] : [bx, bz]; l = 1; }                            // side by side, the same way
+  const off = (dx * -z + dz * x) / l, push = (off < 0 ? -1 : 1) * Math.max(0, room - Math.abs(off)) * 0.5 * Math.min(1, dt * 5) / l;
+  a.x += z * push * heavy; a.z -= x * push * heavy; b.x -= z * push * (2 - heavy); b.z += x * push * (2 - heavy);
+}
+
+function followRoute(u, dt) {
+  const last = u.route.length - 1;
+  // After a fight or a detour, rejoin the road ahead rather than walk back.
+  if (dist(u, u.route[u.step]) > 1.6) for (let i = u.step + 1, near = dist(u, u.route[u.step]); i <= Math.min(last, u.step + 14); i++) { const d = dist(u, u.route[i]); if (d < near) { near = d; u.step = i; } }
+  const p = u.route[u.step], q = u.route[Math.min(last, u.step + 1)], o = u.route[Math.max(0, u.step - 1)];
+  const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz) || 1;
+  if (walk(u, p.x - dz / d * u.lane, p.z + dx / d * u.lane, dt, 0.3)) {
+    if (u.step < last) u.step++;
+    else arrive(u);
+  }
+}
+
+function arrive(u) {
+  u.dead = true;
+  burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 5, 2);
+  if (u.house !== YOU || friendly(u.raid)) return;
+  const castle = houses[u.raid], fallen = castle.might <= 0, loot = fallen ? 0 : Math.min(RULES.raidGold * u.troops, Math.floor(castle.store));
+  castle.store -= loot; gold += loot; score += loot * 2;
+  report.row.landed[u.raid] += u.troops; report.row.loot[u.raid] += loot;
+  popAt(u.x, 2.2, u.z, loot ? '+' + loot : fallen ? 'Nobody left to rob' : 'The stores are empty', loot ? PALETTE.yellow : PALETTE.orange);
+  if (loot) sound(880, 0.07, 'triangle', 1250, 0.05); else sound(200, 0.12, 'triangle', 150, 0.05);
+  const before = relation[u.raid], raided = houses[u.raid];
+  shift(u.raid, -RULES.raidAnger * u.troops);
+  raided.grudge = (raided.grudge ?? 0) + before - relation[u.raid]; raided.quiet = 0;
+  for (let h = 0; h < 4; h++) if (h !== u.raid && foes(h, u.raid)) cheer(h, RULES.raidCheer * u.troops);
+}
+
+function hurtUnit(u, amount, by, tower = false) {
+  if (u.dead) return;
+  const before = u.troops;
+  u.hp -= amount; u.hit = 0.12;
+  u.troops = Math.min(before, Math.max(0, Math.ceil(u.hp / u.each - 1e-9)));
+  const lost = before - u.troops;
+  if (!lost) return;
+  if (!u.troops) u.dead = true;
+  count(u, lost, by, tower);
+  burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, Math.min(24, 4 + 3 * lost), 2.6);
+  if (by !== YOU || u.house === YOU) return;
+  score += 10 * lost;
+  if (inLand(u.x, u.z)) { gold += RULES.bounty * lost; popAt(u.x, 1.4, u.z, '+' + RULES.bounty * lost, PALETTE.yellow); }
+  for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
+}
+// A tower's hit lands on up to `most` thousands of a stack, and nobody can be killed twice.
+const hitStack = (u, dmg, most = Infinity) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most, u.troops), YOU, true);
