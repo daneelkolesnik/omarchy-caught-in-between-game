@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Steps 2j and 4 are built, waiting for Daniel to play them. Next: Step 5, HUD**
+**Now: Step 4b is built, waiting for Daniel to play it. Next: Step 5, HUD**
 
 ## Round 1
 
@@ -50,6 +50,9 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
   - [x] Earlier rumours, always true, from different people
   - [x] News log (L)
   - [x] News anger lasts 90 game seconds (to try, may change)
+- [x] **Step 4b: rumour cards and pictures** (not playtested yet)
+  - [x] Rumours stop time and list risks and possible benefits
+  - [x] A picture on every card, in the colours of the theme
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
 - [ ] **Ravens** (after Step 4, details to settle first)
 

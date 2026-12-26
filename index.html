@@ -86,10 +86,13 @@
   .screen > div { padding: 28px 40px; border-radius: 14px; background: color-mix(in srgb, var(--background) 93%, transparent); border: 1px solid var(--line); max-width: 640px; text-align: center; }
   .screen h1 { margin: 0 0 12px; font: 600 46px/1.05 var(--serif); }
   .screen p { margin: 8px 0; font-size: 16px; }
-  #card > div { max-width: 560px; margin: 16px; text-align: left; border-color: var(--accent); }
+  #card > div { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); max-width: 900px; width: calc(100vw - 32px); min-height: 440px; margin: 16px; padding: 0; overflow: hidden; text-align: left; border-color: var(--accent); }
+  #card > div > div { padding: 24px 32px 26px; align-self: center; } #cardart { display: block; width: 100%; height: 100%; min-height: 0; border-right: 1px solid var(--line); }
+  #card > div.plain { grid-template-columns: 1fr; max-width: 560px; min-height: 0; } #cardart[hidden] { display: none; }
+  #cardkind { font-size: 13px; color: var(--accent); margin-bottom: 4px; } #card.rumour h1 { font-style: italic; }
   #card h1 { font-size: 32px; margin: 0 0 8px; } #card p { font: 17px/1.5 var(--serif); }
   #card .go { display: flex; gap: 8px; margin-top: 18px; opacity: .4; transition: opacity .2s; } #card.ready .go { opacity: 1; } #card .go button { padding: 8px 14px; }
-  #cardlines { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 15px; line-height: 1.6; }
+  #cardlines { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; } #cardlines ul { list-style: none; margin: 0; padding: 0; } #cardlines li + li { margin-top: 3px; } #cardlines h2 { margin: 8px 0 1px; font: 600 13px/1.4 var(--ui); color: var(--soft); } #cardlines h2:first-child { margin-top: 0; }
   li.good { color: var(--green); } li.bad { color: var(--orange); }
   #logkey { margin-top: 6px; padding: 3px 9px; font-size: 13px; } #logkey.on { border-color: var(--accent); }
   #log { width: 262px; max-height: 46vh; overflow: auto; margin-top: 8px; text-align: left; font-size: 13px; line-height: 1.4; }
@@ -113,11 +116,13 @@
     #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px 1fr; gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
     #top { top: 6px; gap: 12px; padding: 4px 10px; font-size: 13px; } #top b { font-size: 15px; } #story { width: 80px; } #right { top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }
     #log { width: 176px; font-size: 12px; }
+    #card > div { grid-template-columns: minmax(0, 210px) minmax(0, 1fr); min-height: 0; } #card > div > div { padding: 14px 18px; } #card h1 { font-size: 24px; } #card p { font-size: 15px; } #cardlines { font-size: 13px; }
     #news { top: 44px; padding: 7px 12px; } #news h2 { font-size: 16px; } #news p { font-size: 13px; line-height: 1.3; }
     #build { bottom: 6px; padding: 3px; gap: 2px; } #build button { width: 58px; padding: 4px 1px; font-size: 11px; } #build button svg { width: 18px; height: 18px; } #build .k { display: none; }
     #sel { left: 6px; bottom: 6px; width: 200px; padding: 8px 10px; } #sel p, #sel table { font-size: 12px; } #hint { bottom: 76px; font-size: 12px; }
     #title > div { padding: 14px 18px; } .lore { grid-template-columns: 1fr; margin: 6px 0 10px; } .lore p { font-size: 14px; } .lore p + p { font-size: 12px; } #sides { grid-template-columns: repeat(2, 1fr); }
   }
+  @media (max-width: 620px) { #card > div { grid-template-columns: 1fr; } #cardart { height: 150px; border: 0; } }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE, kept by Game Vibes beside the games. -->
 <script src="../three.min.js"></script>
@@ -156,10 +161,14 @@
 </div></div>
 
 <div id="card" class="screen" role="dialog" aria-labelledby="cardhead"><div>
-  <h1 id="cardhead"></h1>
-  <p id="cardbody"></p>
-  <ul id="cardlines"></ul>
-  <div class="go"><button><span class="key">Space</span> Go on</button><button id="cardhold"><span class="key">H</span> Keep time held</button></div>
+  <canvas id="cardart" aria-hidden="true"></canvas>
+  <div>
+    <div id="cardkind"></div>
+    <h1 id="cardhead"></h1>
+    <p id="cardbody"></p>
+    <div id="cardlines"></div>
+    <div class="go"><button><span class="key">Space</span> Go on</button><button id="cardhold"><span class="key">H</span> Keep time held</button></div>
+  </div>
 </div></div>
 <div id="paused" class="screen"><div>
   <h1>Paused</h1>
@@ -465,38 +474,39 @@ const HOUSES = [
 
 // Each beat has a time and one or two ways it can go; a round picks one, and shifts the time a little.
 //   rumours: what you hear beforehand, one is picked; always true, and always naming the house
+//   picture: a scene from PICTURES and its houses; each rumour ends with one too
 //   march: who sends its armies where · push: how far a relation moves · might: how large its armies are
 // Marching on your sworn house (or off it, or on its enemy) moves the relation by itself: see outcome().
 const other = (house, spare) => house === side ? spare : house;
 const STORY = [
   { at: 85, ways: [
-    () => ({ rumours: [['A traitor in Saltreach talks', 'A captain sold us this for a horse: Saltreach is marrying into Halvern, and its raiders will turn on Greymarch.'], ['A seamstress remembers', 'She sewed a wedding dress in Saltreach, for a groom in Halvern. The raiders there already talk of plundering Greymarch.']], head: 'The Salt Wedding', body: 'Halvern and Saltreach are one family now. The raiders turn their axes north, toward Greymarch.', march: { [SALT]: GREY }, push: side === CROWN ? { [SALT]: 45 } : {} }),
-    () => ({ rumours: [['A fisherman’s find', 'A drowned bride was pulled from the bay, on her way to Halvern. Saltreach calls it murder and is sharpening its axes.'], ['A deserter from Saltreach', 'His captains have sworn to burn Halvern over a dead bride. He wants no part in it.']], head: 'The Broken Wedding', body: 'The bride drowned on the way and Saltreach calls it murder. Its armies march on Halvern.', march: { [SALT]: CROWN } }),
+    () => ({ rumours: [['A traitor in Saltreach talks', 'A captain sold us this for a horse: Saltreach is marrying into Halvern, and its raiders will turn on Greymarch.', ['whisper', SALT]], ['A seamstress remembers', 'She sewed a wedding dress in Saltreach, for a groom in Halvern. The raiders there already talk of plundering Greymarch.', ['dress', SALT]]], head: 'The Salt Wedding', picture: ['wedding'], body: 'Halvern and Saltreach are one family now. The raiders turn their axes north, toward Greymarch.', march: { [SALT]: GREY }, push: side === CROWN ? { [SALT]: 45 } : {} }),
+    () => ({ rumours: [['A fisherman’s find', 'A drowned bride was pulled from the bay, on her way to Halvern. Saltreach calls it murder and is sharpening its axes.', ['shore']], ['A deserter from Saltreach', 'His captains have sworn to burn Halvern over a dead bride. He wants no part in it.', ['camp', SALT]]], head: 'The Broken Wedding', picture: ['wreck'], body: 'The bride drowned on the way and Saltreach calls it murder. Its armies march on Halvern.', march: { [SALT]: CROWN } }),
   ] },
   { at: 170, ways: [
-    () => { const h = other(GREY, SALT); return { rumours: [['A carter asks around', `${HOUSES[h].name} is missing a whole grain convoy. Your road is the last place anyone saw it.`], ['Overheard at the inn', `Officers of ${HOUSES[h].name} are counting lost wagons and saying your name.`]], head: 'The Lost Convoy', body: `A winter of grain vanished on your road. ${HOUSES[h].name} is sure you ate it.`, push: { [h]: -45 } }; },
-    () => { const h = other(THORN, CROWN); return { rumours: [['A healer’s warning', `Soldiers of ${HOUSES[h].name} fell sick after drinking from your well. If they die, their lord will blame you.`], ['A gravedigger’s count', `${HOUSES[h].name} is burying men who stopped at your well. People there have begun to call it poison.`]], head: 'The Bad Well', body: `Soldiers of ${HOUSES[h].name} drank from your well and died. They blame you.`, push: { [h]: -45 } }; },
+    () => { const h = other(GREY, SALT); return { rumours: [['A carter asks around', `${HOUSES[h].name} is missing a whole grain convoy. Your road is the last place anyone saw it.`, ['cart', h]], ['Overheard at the inn', `Officers of ${HOUSES[h].name} are counting lost wagons and saying your name.`, ['inn', h]]], head: 'The Lost Convoy', picture: ['convoy', h], body: `A winter of grain vanished on your road. ${HOUSES[h].name} is sure you ate it.`, push: { [h]: -45 } }; },
+    () => { const h = other(THORN, CROWN); return { rumours: [['A healer’s warning', `Soldiers of ${HOUSES[h].name} fell sick after drinking from your well. If they die, their lord will blame you.`, ['sickbed', h]], ['A gravedigger’s count', `${HOUSES[h].name} is burying men who stopped at your well. People there have begun to call it poison.`, ['graves', h]]], head: 'The Bad Well', picture: ['well', h], body: `Soldiers of ${HOUSES[h].name} drank from your well and died. They blame you.`, push: { [h]: -45 } }; },
   ] },
   { at: 260, ways: [
-    () => ({ rumours: [['A traitor in Halvern', 'The regent’s own steward says Thornspire has bought a foreign army and will march on Halvern. Small lords who stayed out of it are to be spared.'], ['Foreign sails', 'Hired soldiers are landing at Thornspire. They ask the way to Halvern, and they pay for what they eat.']], head: 'The Heir Comes Home', body: 'Thornspire has hired a foreign army and marches on Halvern. The heir pardons every small lord who stayed out of it.', might: { [THORN]: 1.6 }, march: { [THORN]: CROWN }, push: { [THORN]: 45 } }),
-    () => ({ rumours: [['Fleeing farmers', 'Thornspire is drafting every villager who can hold a spear, to march on Greymarch. It burns the farms along the way, and yours are next.'], ['A deserter from Thornspire', 'A hired army is leaving Thornspire for Greymarch. Its orders are to clear the Crossing first, with everyone in it.']], head: 'The Heir Burns the Road', body: 'Thornspire has hired a foreign army and marches on Greymarch. It wants the Crossing cleared, with or without you.', might: { [THORN]: 1.6 }, march: { [THORN]: GREY }, push: { [THORN]: -40 } }),
+    () => ({ rumours: [['A traitor in Halvern', 'The regent’s own steward says Thornspire has bought a foreign army and will march on Halvern. Small lords who stayed out of it are to be spared.', ['whisper', CROWN]], ['Foreign sails', 'Hired soldiers are landing at Thornspire. They ask the way to Halvern, and they pay for what they eat.', ['sails']]], head: 'The Heir Comes Home', picture: ['landing'], body: 'Thornspire has hired a foreign army and marches on Halvern. The heir pardons every small lord who stayed out of it.', might: { [THORN]: 1.6 }, march: { [THORN]: CROWN }, push: { [THORN]: 45 } }),
+    () => ({ rumours: [['Fleeing farmers', 'Thornspire is drafting every villager who can hold a spear, to march on Greymarch. It burns the farms along the way, and yours are next.', ['refugees', true]], ['A deserter from Thornspire', 'A hired army is leaving Thornspire for Greymarch. Its orders are to clear the Crossing first, with everyone in it.', ['camp', THORN]]], head: 'The Heir Burns the Road', picture: ['burning'], body: 'Thornspire has hired a foreign army and marches on Greymarch. It wants the Crossing cleared, with or without you.', might: { [THORN]: 1.6 }, march: { [THORN]: GREY }, push: { [THORN]: -40 } }),
   ] },
   { at: 350, ways: [
-    () => ({ rumours: [['A servant who listened', 'Halvern and Thornspire shared a table last night. Halvern will turn on Saltreach, and Thornspire on Greymarch.'], ['A traitor in Halvern', 'The regent is making peace with the heir. Her armies are packing for Saltreach, and Thornspire’s for Greymarch.']], head: 'The Knife Council', body: 'Halvern makes peace with the heir and turns on Saltreach. Thornspire marches on Greymarch.', march: { [CROWN]: SALT, [SALT]: CROWN, [THORN]: GREY, [GREY]: THORN } }),
-    () => ({ rumours: [['A rider from Greymarch', 'Greymarch will kneel to Thornspire. Its armies are to turn on Saltreach, and the heir’s on Halvern.'], ['A drunk knight', 'He toasted the new friendship of Greymarch and Thornspire, then the end of Halvern and Saltreach.']], head: 'The Grey Oath', body: 'Greymarch kneels to the heir. Together they march on Halvern and its friends by the sea.', march: { [GREY]: SALT, [THORN]: CROWN, [CROWN]: THORN, [SALT]: GREY } }),
+    () => ({ rumours: [['A servant who listened', 'Halvern and Thornspire shared a table last night. Halvern will turn on Saltreach, and Thornspire on Greymarch.', ['door', CROWN, THORN]], ['A traitor in Halvern', 'The regent is making peace with the heir. Her armies are packing for Saltreach, and Thornspire’s for Greymarch.', ['whisper', CROWN]]], head: 'The Knife Council', picture: ['council'], body: 'Halvern makes peace with the heir and turns on Saltreach. Thornspire marches on Greymarch.', march: { [CROWN]: SALT, [SALT]: CROWN, [THORN]: GREY, [GREY]: THORN } }),
+    () => ({ rumours: [['A rider from Greymarch', 'Greymarch will kneel to Thornspire. Its armies are to turn on Saltreach, and the heir’s on Halvern.', ['rider', GREY]], ['A drunk knight', 'He toasted the new friendship of Greymarch and Thornspire, then the end of Halvern and Saltreach.', ['inn', GREY]]], head: 'The Grey Oath', picture: ['oath'], body: 'Greymarch kneels to the heir. Together they march on Halvern and its friends by the sea.', march: { [GREY]: SALT, [THORN]: CROWN, [CROWN]: THORN, [SALT]: GREY } }),
   ] },
   { at: 440, ways: [
-    () => { const h = other(SALT, CROWN); return { rumours: [['Starving travellers', `The wheat has turned black in three valleys. Hunger may force ${HOUSES[h].name} to take food wherever it finds it, and your own fields look ill.`], ['A miller’s warning', `The blight will reach your farms soon. ${HOUSES[h].name} has nothing left to eat, and it knows that you do.`]], head: 'The Black Harvest', body: `Your farms feed a quarter fewer soldiers. ${HOUSES[h].name} is starving and takes what it finds.`, blight: 0.75, push: { [h]: -50 } }; },
+    () => { const h = other(SALT, CROWN); return { rumours: [['Starving travellers', `The wheat has turned black in three valleys. Hunger may force ${HOUSES[h].name} to take food wherever it finds it, and your own fields look ill.`, ['refugees']], ['A miller’s warning', `The blight will reach your farms soon. ${HOUSES[h].name} has nothing left to eat, and it knows that you do.`, ['mill']]], head: 'The Black Harvest', picture: ['harvest'], body: `Your farms feed a quarter fewer soldiers. ${HOUSES[h].name} is starving and takes what it finds.`, blight: 0.75, push: { [h]: -50 } }; },
   ] },
   { at: 525, ways: [
-    () => ({ rumours: [['A cook from Halvern', 'Someone paid her to leave the kitchen for a night. The regent of Halvern may not live through supper.'], ['A traitor in Halvern', 'The guards were paid to look away. Once the regent is dead, Halvern’s soldiers will simply go home.']], head: 'Murder at Halvern', body: 'The queen regent is dead at her own table. Halvern’s armies desert and nobody holds the city.', might: { [CROWN]: 0 }, push: side === CROWN ? { [GREY]: -20, [THORN]: -20, [SALT]: -20 } : {} }),
+    () => ({ rumours: [['A cook from Halvern', 'Someone paid her to leave the kitchen for a night. The regent of Halvern may not live through supper.', ['whisper', CROWN]], ['A traitor in Halvern', 'The guards were paid to look away. Once the regent is dead, Halvern’s soldiers will simply go home.', ['whisper', CROWN]]], head: 'Murder at Halvern', picture: ['murder'], body: 'The queen regent is dead at her own table. Halvern’s armies desert and nobody holds the city.', might: { [CROWN]: 0 }, push: side === CROWN ? { [GREY]: -20, [THORN]: -20, [SALT]: -20 } : {} }),
   ] },
   { at: 590, steady: true, ways: [
-    () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He speaks well of you, and badly of Thornspire.'], ['A herald’s secret', 'Halvern will soon have a lord again, and he wants Thornspire. He asked who had left his city in peace.']], head: 'The Cousin’s Crown', body: 'A cousin has taken Halvern back, and he remembers who left it in peace. He marches on Thornspire.', might: { [CROWN]: 1.5 }, march: { [CROWN]: THORN }, push: { [CROWN]: 50 } }),
-    () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He means to march on Greymarch, and he asks about you.'], ['A scribe from Halvern', 'She copied the new lord’s list of traitors. Greymarch is at the top, and your name is on it.']], head: 'The Cousin’s List', body: 'A cousin has taken Halvern back with a list of traitors. Your name is on it.', might: { [CROWN]: 1.5 }, march: { [CROWN]: GREY }, push: { [CROWN]: -50 } }),
+    () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He speaks well of you, and badly of Thornspire.', ['castle', CROWN]], ['A herald’s secret', 'Halvern will soon have a lord again, and he wants Thornspire. He asked who had left his city in peace.', ['rider', CROWN]]], head: 'The Cousin’s Crown', picture: ['crown'], body: 'A cousin has taken Halvern back, and he remembers who left it in peace. He marches on Thornspire.', might: { [CROWN]: 1.5 }, march: { [CROWN]: THORN }, push: { [CROWN]: 50 } }),
+    () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He means to march on Greymarch, and he asks about you.', ['castle', CROWN]], ['A scribe from Halvern', 'She copied the new lord’s list of traitors. Greymarch is at the top, and your name is on it.', ['scroll', CROWN]]], head: 'The Cousin’s List', picture: ['scroll', CROWN], body: 'A cousin has taken Halvern back with a list of traitors. Your name is on it.', might: { [CROWN]: 1.5 }, march: { [CROWN]: GREY }, push: { [CROWN]: -50 } }),
   ] },
   { at: 650, steady: true, ways: [
-    () => ({ rumours: [['Fleeing farmers', 'Halvern, Greymarch, Thornspire and Saltreach are all drafting villagers, with no limit on age. One last march is coming.'], ['A smith who has not slept', 'Every forge is lit, from Halvern to Saltreach. All four houses are arming for one last march.']], head: 'The Last March', body: 'All four houses empty their halls. Whoever stands when this is over writes the peace. Hold on.', might: { 0: 1.5, 1: 1.5, 2: 1.6, 3: 1.5 }, blight: 1, push: Object.fromEntries([0, 1, 2, 3].map(h => [h, foes(h, side) || relation[h] < 0 ? -30 : 0])) }),
+    () => ({ rumours: [['Fleeing farmers', 'Halvern, Greymarch, Thornspire and Saltreach are all drafting villagers, with no limit on age. One last march is coming.', ['refugees']], ['A smith who has not slept', 'Every forge is lit, from Halvern to Saltreach. All four houses are arming for one last march.', ['forge']]], head: 'The Last March', picture: ['march'], body: 'All four houses empty their halls. Whoever stands when this is over writes the peace. Hold on.', might: { 0: 1.5, 1: 1.5, 2: 1.6, 3: 1.5 }, blight: 1, push: Object.fromEntries([0, 1, 2, 3].map(h => [h, foes(h, side) || relation[h] < 0 ? -30 : 0])) }),
   ] },
 ];
 
@@ -952,64 +962,80 @@ function updateGrudges(dt) {
   });
 }
 
+// Moves the numbers of a beat, and nothing else, so a rumour can try it out first.
+function turnTables(beat, push) {
+  for (const [h, m] of Object.entries(beat.might ?? {})) houses[h].might = m;
+  for (const [h, target] of Object.entries(beat.march ?? {})) houses[h].marches = target;
+  if (beat.blight) blight = beat.blight;
+  push.forEach((v, h) => { if (v) shift(h, v); });
+}
+// What would change if this happened right now: play it, note it, put everything back.
+function forecast(beat, push) {
+  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight };
+  turnTables(beat, push);
+  const lines = changes(was, push, true);
+  relation = before.relation; blight = before.blight;
+  before.houses.forEach((h, i) => Object.assign(houses[i], h));
+  return lines;
+}
+function openCard(next) { card = next; cardAge = 0; newsLeft = 0; }
+
 function updateStory() {
   if (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
     rumour = { at: beats[0].at, beat: STORY[beats[0].story].ways[beats[0].way]() };
     rumour.push = outcome(rumour.beat);
     rumour.tale = rumour.beat.rumours[Math.floor(random() * rumour.beat.rumours.length)];
-    announce('rumour', ...rumour.tale, 14);
+    rumour.lines = forecast(rumour.beat, rumour.push);
+    openCard({ kind: 'rumour', head: rumour.tale[0], body: rumour.tale[1], picture: rumour.tale[2], lines: rumour.lines });
     sound(300, 0.25, 'sine', 240, 0.12);
   }
   if (rumour && time >= rumour.at) {
     const { beat } = rumour, push = outcome(beat), was = standing();
     rumour = null; beats.shift();
-    for (const [h, m] of Object.entries(beat.might ?? {})) {
-      houses[h].might = m;
-      if (m === 0) {
-        houses[h].grudge = 0;                // whoever rules next does not remember your raids
-        for (const u of units) if (u.house === Number(h)) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
-      }
+    turnTables(beat, push);
+    for (const [h, m] of Object.entries(beat.might ?? {})) if (m === 0) {
+      houses[h].grudge = 0;                // whoever rules next does not remember your raids
+      for (const u of units) if (u.house === Number(h)) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
     }
-    for (const [h, target] of Object.entries(beat.march ?? {})) {
-      houses[h].marches = target;
-      for (const u of units) if (u.house === Number(h) && u.aim !== target) {     // columns already out change course
-        u.aim = target; u.route = routeTo(u, target); u.step = 0;
-      }
+    for (const [h, target] of Object.entries(beat.march ?? {})) for (const u of units) if (u.house === Number(h) && u.aim !== target) {
+      u.aim = target; u.route = routeTo(u, target); u.step = 0;                  // columns already out change course
     }
-    if (beat.blight) blight = beat.blight;
-    push.forEach((v, h) => { if (!v) return; shift(h, v); houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
+    push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
     const lines = changes(was, push);
     chronicle.unshift({ t: time, head: beat.head, lines });
-    card = { head: beat.head, body: beat.body, lines }; cardAge = 0; newsLeft = 0;
+    openCard({ kind: 'news', head: beat.head, body: beat.body, picture: beat.picture, lines });
     note(`news: ${beat.head}${push.some(Boolean) ? ` (${push.map((v, h) => v ? `${HOUSES[h].name} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')})` : ''}`);
     sound(196, 0.5, 'triangle', 196, 0.16); sound(294, 0.7, 'triangle', 294, 0.12);
     shake = Math.max(shake, 0.12);
   }
 }
 
-// What a news beat changed for you, as [good, bad or plain, text]. The card and the news log show it.
+// What a news beat changed for you, or will change (`soon`), as [good, bad or plain, text]. The cards and the log show it.
 const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
 const DEEDS = ['passes through', 'fights your soldiers on the road', 'attacks soldiers and towers along the road', 'leaves the road for any building, even your hall'];
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
 const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
 const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight });
-function changes(was, push) {
-  const lines = [];
+function changes(was, push, soon = false) {
+  const lines = [], say = (now, later) => soon ? later : now, friend = h => h === side || friendly(h);
   houses.forEach((house, h) => {
-    const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h];
-    if (house.might <= 0) { if (was.might[h] > 0) lines.push(['plain', `${name} has fallen: no armies and no loot`]); return; }
-    if (h === side) { if (old === 'Fallen') lines.push(['good', `${name} is back in the field`]); return; }
-    if (old === 'Fallen') lines.push([anger(h) ? 'bad' : friendly(h) ? 'good' : 'plain', `${name} is back: ${mood}. It ${friendly(h) ? 'fights your enemies on your land' : DEEDS[anger(h)]}`]);
-    else if (old !== mood) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: ${old} → ${mood}. It ${friendly(h) ? 'fights your enemies on your land' : DEEDS[anger(h)]}`]);
+    const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h], deed = friendly(h) ? 'fights your enemies on your land' : DEEDS[anger(h)];
+    if (house.might <= 0) {
+      if (was.might[h] > 0) lines.push([old === 'Sworn' || old === 'Friendly' ? 'bad' : old === 'Neutral' ? 'plain' : 'good', `${name} ${say('has fallen', 'falls')}: no armies and no loot`]);
+      return;
+    }
+    if (h === side) { if (old === 'Fallen') lines.push(['good', `${name} ${say('is back', 'comes back')} in the field`]); return; }
+    if (old === 'Fallen') lines.push([anger(h) ? 'bad' : friendly(h) ? 'good' : 'plain', `${name} ${say('is back', 'comes back')}: ${mood}. It ${deed}`]);
+    else if (old !== mood) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: ${old} → ${mood}. It ${deed}`]);
     else if (push[h]) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: still ${mood.toLowerCase()}, but ${push[h] < 0 ? 'angrier' : 'warmer'}`]);
   });
   const angry = push.map((v, h) => v < 0 && houses[h].might > 0 ? HOUSES[h].name : '').filter(Boolean);
-  if (angry.length) lines.push(['bad', `Nothing you do can calm ${list(angry, 'or')} for a while`]);
-  houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `${HOUSES[h].name} now marches on ${HOUSES[house.marches].name}`]); });
-  const bigger = houses.map((house, h) => was.might[h] > 0 && house.might > was.might[h] ? HOUSES[h].name : '').filter(Boolean);
-  if (bigger.length) lines.push(['bad', bigger.length === 4 ? 'Every house sends bigger armies' : `${list(bigger, 'and')} ${bigger.length > 1 ? 'send' : 'sends'} bigger armies`]);
-  if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Food for ${armyLimit()}k soldiers, was ${was.food}k`]);
-  for (const b of buildings) if (b.type.id === 'barracks' && b.target !== null && friendly(b.target)) lines.push(['plain', `The barracks raiding ${HOUSES[b.target].name} gets its flag back home`]);
+  if (angry.length) lines.push(['bad', `Nothing you do ${say('can', 'will')} calm ${list(angry, 'or')} for a while`]);
+  houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `${HOUSES[h].name} ${say('now marches', 'will march')} on ${HOUSES[house.marches].name}`]); });
+  const bigger = [0, 1, 2, 3].filter(h => was.might[h] > 0 && houses[h].might > was.might[h]);
+  if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length === 4 ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
+  if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Food for ${armyLimit()}k soldiers, ${say('was', 'now')} ${was.food}k`]);
+  for (const b of buildings) if (b.type.id === 'barracks' && b.target !== null && friendly(b.target)) lines.push(['plain', `The barracks raiding ${HOUSES[b.target].name} ${say('gets', 'will get')} its flag back home`]);
   return lines;
 }
 
@@ -1107,7 +1133,7 @@ for (const el of document.querySelectorAll('.report')) el.addEventListener('clic
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 8, SAVE_EVERY = 3;
+const SAVE_VERSION = 9, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -1159,6 +1185,11 @@ function modernize(data) {
   if (data.v === 7) {          // no news card or log yet, and every rumour had the same title
     if (data.rumour) data.rumour.tale = ['A rumour reaches you', data.rumour.beat.rumour];
     data = { ...data, v: 8, card: null, chronicle: [] };
+  }
+  if (data.v === 8) {          // only news had a card, and it had no picture
+    if (data.card) data.card.kind = 'news';
+    if (data.rumour) data.rumour.lines = [];
+    data = { ...data, v: 9 };
   }
   return data;
 }
@@ -1846,6 +1877,305 @@ function drawTags() {
   for (let i = units.length + waiting.length; i < tags.length; i++) if (!tags[i].hidden) tags[i].el.hidden = tags[i].hidden = true;
 }
 
+// ---- Pictures for the cards -------------------------------------------------------------------
+// Small still scenes, built from the same shapes and theme colours as the game and rendered once when a card
+// opens. A scene fills `g` and returns its mood and, if it needs to, where the camera stands and looks.
+const INK = dark ? PALETTE.background : PALETTE.foreground;
+const MOOD_SKIES = {          // top, bottom, ground, daylight
+  night: [mix(INK, '#000000', 0.35), mix(INK, PALETTE.blue, 0.4), mix(INK, PALETTE.green, 0.14), 0.55],
+  dusk: [mix(INK, PALETTE.magenta, 0.3), mix(INK, PALETTE.orange, 0.75), mix(INK, PALETTE.green, 0.24), 1.1],
+  day: [mix(INK, PALETTE.blue, 0.45), mix(PALETTE.blue, '#ffffff', 0.45), mix(INK, PALETTE.green, 0.42), 1.6],
+  fire: [mix(INK, '#000000', 0.4), mix(INK, PALETTE.red, 0.65), mix(INK, PALETTE.orange, 0.16), 0.7],
+  gloom: [mix(INK, PALETTE.foreground, 0.12), mix(INK, PALETTE.yellow, 0.42), mix(INK, PALETTE.yellow, 0.16), 0.9],
+  room: [mix(INK, '#000000', 0.45), mix(INK, PALETTE.orange, 0.16), mix(INK, PALETTE.orange, 0.2), 0.35],
+};
+const SKIN = mix(PALETTE.orange, '#ffffff', 0.45), LINEN = mix(PALETTE.foreground, '#ffffff', dark ? 0.75 : 0.9), STEEL = mix(PALETTE.foreground, '#ffffff', 0.4), BLACK = mix(INK, '#000000', 0.45);
+const WOOD = mix(INK, PALETTE.orange, 0.42), ROCK = mix(INK, '#ffffff', 0.32), GRAIN = mix(PALETTE.yellow, INK, 0.2), SEA_BLUE = mix(INK, PALETTE.cyan, 0.5);
+const houseColor = h => h === undefined ? WOOD : HOUSES[h].color === SOOT ? mix(SOOT, '#ffffff', 0.12) : HOUSES[h].color;
+
+let _glowMap = null;
+function glow(g, x, y, z, size, color = PALETTE.orange, strength = 0.8) {
+  if (!_glowMap) {
+    const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = c.height = 64;
+    const fade = k.createRadialGradient(32, 32, 0, 32, 32, 32); fade.addColorStop(0, '#fff'); fade.addColorStop(0.35, '#ffffff66'); fade.addColorStop(1, '#ffffff00');
+    k.fillStyle = fade; k.fillRect(0, 0, 64, 64); _glowMap = new THREE.CanvasTexture(c);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: _glowMap, color, transparent: true, opacity: strength, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.position.set(x, y, z); s.scale.setScalar(size); g.add(s);
+}
+const lamps = [];                 // at most two lights of its own per scene
+const lamp = (x, y, z, power, color = PALETTE.orange) => lamps.push({ x, y, z, power, color });
+function at(g, x, z, turn = 0, k = 1) { const o = new THREE.Group(); o.position.set(x, 0, z); o.rotation.y = turn; o.scale.setScalar(k); g.add(o); return o; }
+
+// arms: how far each arm is raised, left and right, in radians · low: kneeling or sitting · down: lying on the ground
+function person(g, color, x, z, { turn = 0, k = 1, hood, crown, helmet, veil, hair = WOOD, arms = [0.25, 0.25], low = 0, down, spear, y = 0 } = {}) {
+  const o = at(g, x, z, turn, k), p = new THREE.Group(), c = mat(color); o.position.y = y; o.add(p);
+  drum(p, c, 0.2, 0.42, 1.2, 0, 0, 0, 9); put(p, geo('Sphere', 0.27, 10, 7), c, 0, 1.2, 0).scale.y = 0.62;
+  drum(p, mat(BLACK), 0.25, 0.27, 0.07, 0, 0.78, 0, 9);
+  put(p, geo('Sphere', 0.19, 12, 9), mat(SKIN), 0, 1.57, 0);
+  [-1, 1].forEach((s, i) => { const a = new THREE.Group(); a.position.set(s * 0.25, 1.24, 0); a.rotation.set(-arms[i], 0, s * 0.18); p.add(a); drum(a, c, 0.085, 0.11, 0.6, 0, -0.6, 0, 6); put(a, geo('Sphere', 0.08, 7, 5), mat(SKIN), 0, -0.64, 0); });
+  if (hood) { put(p, geo('Sphere', 0.27, 10, 8), c, 0, 1.6, -0.09).scale.set(0.95, 1.08, 1); drum(p, c, 0.2, 0.3, 0.2, 0, 1.24, -0.03, 9); }
+  else if (helmet) { put(p, geo('Sphere', 0.215, 10, 7), mat(STEEL), 0, 1.62, -0.02); roof(p, mat(STEEL), 0.07, 0.22, 0, 1.78, -0.02, 6); }
+  else put(p, geo('Sphere', 0.2, 10, 7), mat(hair), 0, 1.62, -0.045);
+  for (const s of [-0.07, 0.07]) put(p, geo('Sphere', 0.024, 6, 5), mat(BLACK), s, 1.59, 0.178);
+  if (veil) { const v = roof(p, mat(LINEN), 0.4, 1.35, 0, 0.62, -0.16, 10); v.rotation.x = 0.1; }
+  if (crown) { drum(p, mat(PALETTE.yellow, 0.35), 0.19, 0.17, 0.09, 0, 1.72, -0.02, 10); for (let i = 0; i < 6; i++) roof(p, mat(PALETTE.yellow, 0.35), 0.045, 0.13, Math.cos(i * 1.047) * 0.17, 1.8, Math.sin(i * 1.047) * 0.17 - 0.02, 4); }
+  if (spear) { drum(p, mat(WOOD), 0.025, 0.025, 2.3, 0.42, 0, 0.12, 5); roof(p, mat(STEEL), 0.06, 0.24, 0.42, 2.3, 0.12, 4); }
+  p.position.y = -low;
+  if (down) { p.rotation.z = Math.PI / 2; p.position.set(0.8, 0.3, 0); }
+  return o;
+}
+function horse(g, x, z, turn, color) {
+  const o = at(g, x, z, turn), m = mat(color);
+  const body = put(o, geo('Cylinder', 0.3, 0.32, 1.25, 8), m, 0, 0.98, 0); body.rotation.x = Math.PI / 2;
+  for (const [a, b] of [[-0.18, 0.45], [0.18, 0.5], [-0.18, -0.45], [0.18, -0.4]]) drum(o, m, 0.09, 0.06, 0.85, a, 0, b, 6);
+  const neck = drum(o, m, 0.13, 0.23, 0.8, 0, 1.05, 0.68, 7); neck.rotation.x = 0.5;
+  const head = box(o, m, 0.2, 0.22, 0.52, 0, 1.68, 1.02); head.rotation.x = 0.45;
+  for (const s of [-0.07, 0.07]) roof(o, m, 0.05, 0.16, s, 1.9, 0.86, 4);
+  const tail = drum(o, mat(BLACK), 0.05, 0.1, 0.75, 0, 0.45, -0.72, 5); tail.rotation.x = 0.25;
+  return o;
+}
+function ship(g, x, z, turn, k, color, { y = 0, tilt = 0, sail = true } = {}) {
+  const o = at(g, x, z, turn, k), w = mat(WOOD); o.position.y = y; o.rotation.z = tilt;
+  const hull = put(o, geo('Cylinder', 0.75, 0.42, 3.6, 7), w, 0, 0.2, 0); hull.rotation.set(Math.PI / 2, 0, 0); hull.scale.set(1, 1, 0.62);
+  for (const s of [-1, 1]) { const p = drum(o, w, 0.07, 0.17, 1.6, 0, 0.2, s * 1.85, 5); p.rotation.x = s * 0.35; put(o, geo('Dodecahedron', 0.17, 0), w, 0, 1.75, s * 2.15); }
+  for (let i = -2; i < 3; i++) for (const s of [-1, 1]) { const d = drum(o, mat(i % 2 ? color : LINEN), 0.22, 0.22, 0.06, s * 0.76, 0.35, i * 0.55, 9); d.rotation.z = Math.PI / 2; }
+  drum(o, w, 0.06, 0.08, 3.4, 0, 0.3, 0, 6);
+  if (sail) { box(o, w, 2.3, 0.08, 0.08, 0, 3.25, 0); const s = put(o, geo('Cylinder', 2.2, 2.2, 1.9, 8, 1, true, -0.5, 1), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.9, flatShading: true }), 0, 2.25, -1.9); s.castShadow = true; }
+  return o;
+}
+function wagon(g, x, z, turn, load = WOOD, broken = false) {
+  const o = at(g, x, z, turn), w = mat(WOOD), b = new THREE.Group(); o.add(b);
+  box(b, w, 1.1, 0.1, 1.9, 0, 0.55, 0); for (const s of [-0.55, 0.55]) box(b, w, 0.08, 0.35, 1.9, s, 0.62, 0);
+  for (const [a, c] of [[-0.35, -0.5], [0.3, -0.35], [-0.1, 0.25], [0.3, 0.55]]) { const m = put(b, geo('Sphere', 0.32, 7, 5), mat(load), a, 0.84, c); m.scale.y = 0.8; }
+  for (const [s, c] of [[-1, -0.6], [1, -0.6], [-1, 0.6], [1, 0.6]]) { if (broken && s === 1 && c > 0) continue; const m = put(o, geo('Torus', 0.4, 0.06, 5, 14), w, s * 0.66, 0.42, c); m.rotation.y = Math.PI / 2; const spoke = box(o, w, 0.05, 0.76, 0.05, s * 0.66, 0.04, c); spoke.rotation.x = 0.6; }
+  if (broken) { b.rotation.set(0.16, 0, -0.26); const m = put(o, geo('Torus', 0.4, 0.06, 5, 14), w, 1.35, 0.08, 0.9); m.rotation.x = Math.PI / 2; }
+  return o;
+}
+function fire(g, x, z, k = 1, y = 0) {
+  for (const [a, c, h, s] of [[0, 0, 1.1, 0.34], [0.24, 0.1, 0.75, 0.24], [-0.22, 0.08, 0.8, 0.26], [0.05, 0.22, 0.5, 0.2]]) roof(g, mat(PALETTE.orange, 1.1), s * k, h * k, x + a * k, y, z + c * k, 6);
+  roof(g, mat(PALETTE.yellow, 1.3), 0.17 * k, 0.6 * k, x, y, z + 0.28 * k, 6);
+  glow(g, x, y + 0.6 * k, z + 0.3, 3.4 * k);
+}
+function smoke(g, x, y, z, k = 1) { for (let i = 0; i < 6; i++) put(g, geo('Dodecahedron', 0.5, 0), mat(mix(INK, ROCK, 0.35 + i * 0.05)), x + Math.sin(i * 1.7) * 0.3 * k + i * 0.16 * k, y + i * 0.62 * k, z, i).scale.setScalar(k * (0.65 + i * 0.2)); }
+function candle(g, x, y, z) { drum(g, mat(LINEN), 0.045, 0.05, 0.24, x, y, z, 7); roof(g, mat(PALETTE.yellow, 1.5), 0.035, 0.12, x, y + 0.25, z, 6); glow(g, x, y + 0.32, z, 0.95, PALETTE.yellow, 0.7); }
+function goblet(g, x, y, z, fallen) { const o = at(g, x, z); o.position.y = y; const c = mat(PALETTE.yellow, 0.1); drum(o, c, 0.08, 0.03, 0.12, 0, 0.1, 0, 8); drum(o, c, 0.02, 0.06, 0.1, 0, 0, 0, 7); if (fallen) { o.rotation.z = 1.5; o.position.y += 0.07; } }
+function board(g, w, d, z = 0, cloth) { box(g, mat(cloth ?? WOOD), w, 0.09, d, 0, 0.82, z); if (cloth) box(g, mat(cloth), w * 1.01, 0.4, 0.05, 0, 0.46, z + d / 2); for (const [x, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, mat(WOOD), 0.12, 0.82, 0.12, x * (w / 2 - 0.12), 0, z + c * (d / 2 - 0.12)); }
+function room(g, z = -2.2, window = true) {      // a stone wall with a window, for scenes indoors
+  box(g, mat(mix(INK, '#ffffff', 0.09)), 12, 7, 0.3, 0, 0, z);
+  for (let i = 0; i < 26; i++) box(g, mat(mix(INK, '#ffffff', 0.11 + (i % 4) * 0.02)), 0.75, 0.3, 0.08, -3 + (i % 6) * 1.15 + (i % 2) * 0.4, 0.3 + Math.floor(i / 6) * 0.95 + (i % 3) * 0.12, z + 0.16);
+  if (window) { box(g, mat(ROCK), 0.95, 1.6, 0.12, -1.05, 2.2, z + 0.18); box(g, mat(mix(INK, PALETTE.blue, 0.65), 0.6), 0.7, 1.35, 0.06, -1.05, 2.32, z + 0.24); box(g, mat(ROCK), 0.06, 1.35, 0.06, -1.05, 2.32, z + 0.28); }
+}
+function hang(g, h, x, y, z, k = 1) { box(g, mat(houseColor(h)), 0.85 * k, 1.7 * k, 0.05, x, y, z); const t = put(g, geo('Cylinder', 0.6 * k, 0.6 * k, 0.05, 3), mat(houseColor(h)), x, y, z); t.rotation.set(Math.PI / 2, 0, 0); t.scale.set(0.82, 1, 0.6); box(g, mat(PALETTE.yellow), 0.95 * k, 0.07, 0.09, x, y + 1.7 * k, z); }
+function pole(g, h, x, z, k = 1) { drum(g, mat(WOOD), 0.035, 0.05, 2 * k, x, 0, z, 5); banner(g, houseColor(h), x, 2 * k - 0.95, z, 0.75); }
+function pine(g, x, z, k = 1, dead = false) { drum(g, mat(WOOD), 0.09 * k, 0.14 * k, (dead ? 2 : 0.7) * k, x, 0, z, 5); if (dead) for (let i = 0; i < 4; i++) { const b = drum(g, mat(WOOD), 0.03 * k, 0.06 * k, 0.9 * k, x + (i % 2 ? 0.25 : -0.25) * k, (0.9 + i * 0.28) * k, z, 4); b.rotation.z = i % 2 ? -0.85 : 0.85; } else for (let i = 0; i < 3; i++) roof(g, mat(mix(INK, PALETTE.green, 0.36 + i * 0.05)), (0.85 - i * 0.2) * k, 1.15 * k, x, (0.55 + i * 0.6) * k, z, 7); }
+function water(g, z = -30, depth = 56, y = 0.02) { const m = put(g, new THREE.PlaneGeometry(80, depth), new THREE.MeshStandardMaterial({ color: SEA_BLUE, roughness: 0.3 }), 0, y, z); m.rotation.x = -Math.PI / 2; for (let i = 0; i < 34; i++) box(g, mat(mix(SEA_BLUE, '#ffffff', 0.3)), 0.5 + (i % 4) * 0.25, 0.02, 0.05, Math.sin(i * 2.4) * (2 + i * 0.25), y, z + depth / 2 - 0.6 - i * 0.55); }
+function troop(g, h, x, z, turn, rows, cols = 3, gap = 0.75) { const o = at(g, x, z, turn); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) person(o, houseColor(h), (c - (cols - 1) / 2) * gap + (r % 2) * 0.12, -r * 0.85, { helmet: true, spear: true, k: 0.92 }); return o; }
+function keep(g, h, x, z, k, turn = 0) { const c = buildCastle(h), o = at(g, x, z, turn, k); c.position.set(0, 0, 0); o.add(c); return o; }
+function road(g, w = 1.7, turn = 0) { const m = put(g, new THREE.PlaneGeometry(w, 40), mat(mix(INK, PALETTE.yellow, 0.34)), 0, 0.015, -10); m.rotation.set(-Math.PI / 2, 0, turn); }
+function house(g, x, z, turn = 0, k = 1) { const o = at(g, x, z, turn, k); box(o, mat(ROCK), 1.7, 1.1, 1.3, 0, 0, 0); const r = put(o, geo('Cylinder', 0.95, 0.95, 1.9, 3), mat(WOOD), 0, 1.45, 0); r.rotation.set(0, Math.PI / 2, 0); r.rotation.order = 'YXZ'; r.rotation.set(Math.PI / 2, Math.PI / 2, 0); r.scale.set(0.95, 1, 0.75); box(o, mat(BLACK), 0.4, 0.75, 0.06, 0, 0, 0.66); return o; }
+const mug = (g, x, y, z) => { drum(g, mat(WOOD), 0.09, 0.1, 0.2, x, y, z, 8); drum(g, mat(LINEN), 0.095, 0.095, 0.05, x, y + 0.19, z, 8); };
+
+const PICTURES = {
+  // The news
+  wedding(g) {
+    water(g, -31); ship(g, 0.4, -6.5, 0.9, 1, houseColor(SALT));
+    for (const s of [-1, 1]) { drum(g, mat(WOOD), 0.07, 0.09, 2.7, s * 1.15, 0, -0.5, 6); pole(g, s < 0 ? CROWN : SALT, s * 1.75, -1.6, 1.5); }
+    const arch = put(g, geo('Torus', 1.15, 0.09, 6, 20, Math.PI), mat(WOOD), 0, 2.65, -0.5); arch.castShadow = true;
+    for (let i = 0; i < 11; i++) put(g, geo('Dodecahedron', 0.14, 0), mat(i % 3 ? LINEN : PALETTE.red), Math.cos(i * 0.314) * 1.15, 2.68 + Math.sin(i * 0.314) * 1.15, -0.42, i);
+    person(g, LINEN, -0.42, 0.2, { turn: 0.9, veil: true, arms: [0.3, 0.9] }); person(g, houseColor(CROWN), 0.45, 0.2, { turn: -0.9, k: 1.06, arms: [0.9, 0.3] });
+    return { sky: 'dusk' };
+  },
+  wreck(g) {
+    water(g, -24, 60, 0.02); ship(g, 0.3, -4.2, 0.7, 1.25, LINEN, { y: -0.35, tilt: 0.55 });
+    const w = put(g, geo('Torus', 0.42, 0.1, 6, 14), mat(LINEN), -0.35, 0.08, 1.9); w.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 7; i++) put(g, geo('Dodecahedron', 0.12, 0), mat(i % 2 ? LINEN : PALETTE.red), -0.35 + Math.cos(i * 0.9) * 0.42, 0.15, 1.9 + Math.sin(i * 0.9) * 0.42, i);
+    for (const [x, z, t] of [[1.2, 0.8, 0.4], [-1.4, -0.4, 1.2], [0.9, 2.5, 2]]) box(g, mat(WOOD), 1, 0.08, 0.2, x, 0.02, z, t);
+    return { sky: 'night', from: [0, 3, 8.5], look: [0, 1, -1] };
+  },
+  convoy(g, h) {
+    road(g, 2.6, 0.1); wagon(g, -0.1, -0.3, 0.75, GRAIN, true);
+    for (const [x, z] of [[1.2, 1.1], [0.75, 1.55], [-1.2, 1.2]]) put(g, geo('Sphere', 0.3, 7, 5), mat(GRAIN), x, 0.2, z).scale.y = 0.7;
+    roof(g, mat(PALETTE.yellow), 0.55, 0.3, 0.2, 0, 1.7, 9);
+    pole(g, h, -1.35, -1.2, 1.25); for (const [x, z, k] of [[-2.6, -5, 1.7], [2.3, -4.4, 1.5], [0.8, -7, 1.9], [-0.9, -8, 1.8]]) pine(g, x, z, k);
+    for (const [x, y] of [[-0.6, 3.3], [0.5, 3.7], [1.1, 3.1]]) for (const s of [-1, 1]) { const b = box(g, mat(BLACK), 0.34, 0.04, 0.12, x + s * 0.15, y, -1); b.rotation.z = s * 0.4; }
+    return { sky: 'gloom' };
+  },
+  well(g, h) {
+    drum(g, mat(ROCK), 0.8, 0.88, 0.8, 0, 0, -0.3, 11); drum(g, mat(mix(PALETTE.green, INK, 0.45), 0.5), 0.62, 0.62, 0.04, 0, 0.79, -0.3, 11); glow(g, 0, 1, -0.2, 2.4, PALETTE.green, 0.45);
+    for (const s of [-0.75, 0.75]) box(g, mat(WOOD), 0.12, 2, 0.12, s, 0.3, -0.3); const r = put(g, geo('Cylinder', 0.75, 0.75, 1.9, 3), mat(WOOD), 0, 2.45, -0.3); r.rotation.order = 'YXZ'; r.rotation.set(Math.PI / 2, Math.PI / 2, 0); r.scale.set(1, 1, 0.5);
+    person(g, houseColor(h), -0.75, 1.5, { down: true, turn: 2.9, helmet: true }); person(g, houseColor(h), 1.35, 0.7, { turn: -1.1, low: 0.5, helmet: true, arms: [1.3, 0.7] });
+    pine(g, -2.4, -4, 1.6, true); pine(g, 2, -5, 1.8, true); house(g, 0.9, -6.5, -0.3, 1.3);
+    return { sky: 'gloom' };
+  },
+  landing(g) {
+    water(g, -31.5); ship(g, -1.2, -4.8, 0.5, 1, houseColor(THORN)); ship(g, 2.1, -8.5, 0.5, 1, houseColor(THORN)); ship(g, -2.6, -12, 0.5, 1, houseColor(THORN));
+    troop(g, THORN, 0.75, 0.2, -0.35, 3, 3); person(g, houseColor(THORN), -0.75, 1.5, { turn: 0.3, crown: true, hair: LINEN, arms: [0.2, 1.7], k: 1.08 }); pole(g, THORN, -1.5, 0.6, 1.7);
+    return { sky: 'dusk', from: [0, 2.7, 8.4] };
+  },
+  burning(g) {
+    road(g, 2, -0.12); house(g, -1.1, -1.8, 0.5, 1.25); fire(g, -1.2, -1.4, 1.1, 1.5); fire(g, -0.4, -0.8, 0.7); smoke(g, -1.2, 3.2, -2.2, 0.9); lamp(-0.6, 2.4, 1.6, 9);
+    troop(g, THORN, 1.1, 1, 0.1, 4, 2); pole(g, THORN, 0.55, -0.4, 1.7);
+    for (let i = 0; i < 5; i++) box(g, mat(GRAIN), 0.12, 0.3, 1.6, -2 + i * 0.28, 0, 1.4);
+    return { sky: 'fire' };
+  },
+  council(g) {
+    room(g); hang(g, CROWN, -0.05, 2.2, -1.95, 0.9); hang(g, THORN, 1.15, 2.2, -1.95, 0.9); board(g, 2.7, 1.1, 0.5);
+    person(g, houseColor(CROWN), -0.75, -0.55, { crown: true, turn: 0.5, arms: [0.9, 0.9] }); person(g, houseColor(THORN), 0.75, -0.55, { hair: LINEN, turn: -0.5, arms: [0.9, 0.9] });
+    candle(g, -1, 0.91, 0.5); candle(g, 1.05, 0.91, 0.35); goblet(g, -0.45, 0.91, 0.75); goblet(g, 0.5, 0.91, 0.65);
+    const blade = roof(g, mat(STEEL, 0.15), 0.07, 0.5, 0.05, 0.86, 0.6, 4); blade.rotation.z = Math.PI; box(g, mat(PALETTE.yellow), 0.24, 0.05, 0.06, 0.05, 1.34, 0.6); box(g, mat(BLACK), 0.06, 0.2, 0.06, 0.05, 1.38, 0.6); lamp(0, 1.9, 1.1, 9);
+    return { sky: 'room', from: [0, 2.7, 6.6], look: [0, 1.45, 0] };
+  },
+  oath(g) {
+    keep(g, GREY, 0.6, -9, 0.75, 0.35); for (let i = 0; i < 3; i++) box(g, mat(ROCK), 2.8 - i * 0.5, 0.16, 1.7 - i * 0.4, 0.55, i * 0.16, -0.6);
+    person(g, houseColor(THORN), 0.6, -0.6, { crown: true, hair: LINEN, turn: -0.35, y: 0.48, arms: [0.2, 1.1] }); person(g, houseColor(GREY), -0.55, 0.9, { low: 0.48, turn: 2.5, arms: [1.2, 1.2] });
+    const sword = box(g, mat(STEEL, 0.1), 0.07, 0.03, 1.2, -0.1, 0.72, 0.55, 0.9); sword.castShadow = true; pole(g, GREY, -1.6, -0.6, 1.6); pole(g, THORN, 1.6, -1.2, 1.6);
+    return { sky: 'dusk', from: [-0.6, 2.4, 7.6] };
+  },
+  harvest(g) {
+    for (let r = 0; r < 7; r++) for (let i = 0; i < 9; i++) { const b = drum(g, mat((i + r) % 4 ? BLACK : mix(PALETTE.yellow, INK, 0.65)), 0.02, 0.04, 0.55 + ((i * 7 + r) % 4) * 0.1, -2.2 + i * 0.55 + (r % 2) * 0.2, 0, 1.6 - r * 0.8, 4); b.rotation.z = Math.sin(i * 3 + r) * 0.45; }
+    box(g, mat(WOOD), 0.12, 2.3, 0.12, 0.3, 0, 0.2); box(g, mat(WOOD), 1.7, 0.1, 0.1, 0.3, 1.55, 0.2); const c = drum(g, mat(mix(WOOD, INK, 0.4)), 0.2, 0.42, 0.9, 0.3, 0.8, 0.2, 7); c.scale.z = 0.6; put(g, geo('Sphere', 0.24, 8, 6), mat(GRAIN), 0.3, 1.98, 0.2); roof(g, mat(BLACK), 0.42, 0.45, 0.3, 2.1, 0.2, 8);
+    box(g, mat(BLACK), 0.12, 0.14, 0.32, 1, 1.65, 0.2); roof(g, mat(BLACK), 0.05, 0.14, 1, 1.72, 0.42, 4);
+    house(g, -1.3, -5, 0.4, 1.2); pine(g, 2, -5.5, 1.7, true);
+    return { sky: 'gloom', from: [0, 2.2, 7.4] };
+  },
+  murder(g) {
+    room(g); hang(g, CROWN, 0.7, 2.1, -1.95, 1); box(g, mat(WOOD), 0.95, 2.3, 0.16, 0, 0, -0.95); for (const s of [-0.42, 0.42]) roof(g, mat(PALETTE.yellow, 0.2), 0.1, 0.3, s, 2.3, -0.95, 5);
+    board(g, 2.9, 1.1, 0.35, LINEN);
+    const p = person(g, houseColor(CROWN), 0, -0.55, { arms: [2.5, 2.7], hair: GRAIN }); p.children[0].rotation.x = 0.8; p.children[0].position.set(0.05, 0.12, -0.12); p.children[0].rotation.z = -0.15;
+    const crown = at(g, 0.75, 0.75); crown.position.y = 0.93; drum(crown, mat(PALETTE.yellow, 0.35), 0.19, 0.17, 0.09, 0, 0, 0, 10); for (let i = 0; i < 6; i++) roof(crown, mat(PALETTE.yellow, 0.35), 0.045, 0.13, Math.cos(i * 1.047) * 0.17, 0.08, Math.sin(i * 1.047) * 0.17, 4);
+    goblet(g, -0.62, 0.91, 0.6, true); const wine = drum(g, mat(mix(PALETTE.red, INK, 0.45)), 0.27, 0.27, 0.012, -0.88, 0.912, 0.64, 12); wine.scale.z = 0.6; box(g, mat(mix(PALETTE.red, INK, 0.45)), 0.09, 0.32, 0.02, -0.9, 0.56, 0.93);
+    candle(g, 1.2, 0.91, 0.25); candle(g, -1.25, 0.91, 0.2); lamp(0.4, 2, 1.4, 9);
+    return { sky: 'room', from: [0, 2.8, 6.4], look: [0, 1.35, 0] };
+  },
+  crown(g) {
+    keep(g, CROWN, 0.2, -8.5, 0.62, 0); for (let i = 0; i < 3; i++) box(g, mat(ROCK), 3.4 - i * 0.6, 0.18, 2 - i * 0.45, 0, i * 0.18, -0.4);
+    person(g, houseColor(CROWN), 0, -0.4, { crown: true, y: 0.54, k: 1.1, arms: [2.4, 0.3] }); for (const s of [-1, 1]) { pole(g, CROWN, s * 1.5 - 0.2, -1.3, 1.7); person(g, WOOD, s * 1.05, 1.6, { turn: Math.PI + s * 0.4, arms: [2.5, 2.3], k: 0.95 }); }
+    return { sky: 'day', from: [0, 2.3, 8] };
+  },
+  scroll(g, h) {
+    room(g); hang(g, h, 0.85, 2.2, -1.95, 0.95); board(g, 2.6, 1.15, 0.45); person(g, houseColor(h), 0.1, -0.5, { arms: [1.05, 1.15], hair: BLACK });
+    box(g, mat(LINEN), 0.8, 0.02, 0.95, 0, 0.92, 0.5); const fall = box(g, mat(LINEN), 0.8, 0.62, 0.02, 0, 0.3, 1.05); fall.rotation.x = -0.06; const roll = put(g, geo('Cylinder', 0.09, 0.09, 0.9, 8), mat(LINEN), 0, 0.28, 1.1); roll.rotation.z = Math.PI / 2;
+    for (let i = 0; i < 5; i++) box(g, mat(i === 1 || i === 3 ? PALETTE.red : BLACK), 0.36 + (i % 3) * 0.1, 0.035, 0.02, -0.06, 0.42 + i * 0.1, 1.08); for (let i = 0; i < 5; i++) box(g, mat(i === 2 ? PALETTE.red : BLACK), 0.42 + (i % 2) * 0.12, 0.012, 0.035, -0.04, 0.935, 0.2 + i * 0.15);
+    candle(g, -0.85, 0.91, 0.4); candle(g, 0.9, 0.91, 0.3); drum(g, mat(BLACK), 0.08, 0.1, 0.13, 0.62, 0.91, 0.7, 8); lamp(-0.4, 1.9, 1.3, 9);
+    return { sky: 'room', from: [0, 2.8, 6.2], look: [0, 1.35, 0] };
+  },
+  march(g) {
+    [[GREY, 1.35, -3.4, -0.1, 1.95], [CROWN, -1.35, -3.4, 0.1, 1.95], [THORN, 0.85, 0.6, -0.12, 1.6], [SALT, -0.85, 0.6, 0.12, 1.6]].forEach(([h, x, z, t, k]) => { troop(g, h, x, z, t, 3, 2, 0.72); pole(g, h, x - 0.35, z - 0.5, k); });
+    for (const [x, z, k] of [[-4, -13, 6], [1, -16, 8], [5, -13, 6]]) roof(g, mat(mix(INK, PALETTE.red, 0.22)), k * 0.7, k * 0.8, x, 0, z, 5, x); glow(g, 0, 1.6, -9, 7, PALETTE.red, 0.3);
+    return { sky: 'fire', from: [0, 3.3, 8.6], look: [0, 1.5, -1] };
+  },
+  // Those who bring the rumours
+  whisper(g, h) {
+    room(g, -2.4, false); const a = put(g, geo('Torus', 0.95, 0.16, 6, 16, Math.PI), mat(ROCK), -0.2, 2, -2.1); for (const s of [-0.95, 0.95]) box(g, mat(ROCK), 0.3, 2, 0.3, s - 0.2, 0, -2.1); box(g, mat(BLACK), 1.65, 2.4, 0.05, -0.2, 0, -2.2); a.castShadow = false;
+    person(g, houseColor(h), -0.5, 0.2, { hood: true, turn: 1, arms: [0.3, 1.2] }); person(g, WOOD, 0.62, 0.3, { turn: -1.1, arms: [1, 0.3], k: 1.04, hair: BLACK });
+    drum(g, mat(WOOD), 0.03, 0.03, 0.9, 1.35, 2.3, -1.6, 4); box(g, mat(PALETTE.yellow, 1.2), 0.2, 0.3, 0.2, 1.35, 2, -1.6); box(g, mat(BLACK), 0.28, 0.06, 0.28, 1.35, 2.3, -1.6); glow(g, 1.35, 2.15, -1.4, 2.6, PALETTE.yellow, 0.7); lamp(1, 2.3, 0.5, 9, PALETTE.yellow);
+    return { sky: 'room', from: [0.1, 2.1, 6.6], look: [0.1, 1.35, 0] };
+  },
+  dress(g, h) {
+    room(g); hang(g, h, 1.15, 2.3, -1.95, 0.8); drum(g, mat(WOOD), 0.05, 0.3, 0.5, 0.5, 0, -0.2, 8); drum(g, mat(LINEN), 0.2, 0.75, 1.15, 0.5, 0.35, -0.2, 12); put(g, geo('Sphere', 0.25, 10, 7), mat(LINEN), 0.5, 1.55, -0.2).scale.y = 0.9; drum(g, mat(WOOD), 0.05, 0.06, 0.25, 0.5, 1.75, -0.2, 6); drum(g, mat(houseColor(h)), 0.26, 0.28, 0.09, 0.5, 1.33, -0.2, 10);
+    person(g, WOOD, -0.65, 0.5, { turn: 1.9, low: 0.35, arms: [1.4, 1.1], hair: ROCK }); board(at(g, -1.35, -1.1), 0.9, 0.7); candle(g, -1.35, 0.91, -1.1); lamp(-0.7, 2.1, 0.9, 9);
+    return { sky: 'room', from: [0, 2.3, 6.2], look: [0, 1.3, 0] };
+  },
+  shore(g) {
+    water(g, -30.4); const b = ship(g, -0.7, -1.9, 0.9, 0.75, WOOD, { sail: false }); b.position.y = 0.05;
+    person(g, SEA_BLUE, 0.55, 0.6, { turn: -0.5, hair: ROCK, arms: [1.2, 1.2] }); const net = put(g, geo('Icosahedron', 0.4, 1), new THREE.MeshStandardMaterial({ color: GRAIN, wireframe: true }), -0.65, 0.2, 1.4); net.scale.set(1.3, 0.5, 1);
+    const veil = roof(g, mat(LINEN), 0.34, 0.75, 0.32, 0.45, 1.12, 8); veil.rotation.x = 0.2; ship(g, 2.4, -14, 0.8, 1, houseColor(SALT));
+    return { sky: 'dusk' };
+  },
+  camp(g, h) {
+    const t = roof(g, mat(houseColor(h)), 1.5, 2.2, 1, 0, -2.4, 5, 0.3); t.castShadow = true; roof(g, mat(BLACK), 0.5, 1.2, 0.75, 0, -1.35, 3, 0.2); fire(g, 0.35, 0.8, 0.6); for (const a of [0, 1.05, 2.1]) { const l = put(g, geo('Cylinder', 0.07, 0.07, 0.9, 5), mat(WOOD), 0.35, 0.07, 0.8); l.rotation.set(Math.PI / 2, 0, a); } lamp(0.3, 1.1, 1.4, 12);
+    person(g, houseColor(h), -0.7, 0.5, { turn: 0.9, arms: [1, 1.2], low: 0.4 }); put(g, geo('Sphere', 0.215, 10, 7), mat(STEEL), -1.1, 0.16, 1.4); box(g, mat(STEEL), 0.08, 0.04, 1.1, -0.45, 0.02, 1.7, 1.2);
+    for (const [x, z, k] of [[-2.2, -4, 2], [-0.8, -5.5, 2.2], [2.8, -5, 2.1], [0.8, -7, 2.4]]) pine(g, x, z, k);
+    return { sky: 'night', look: [0, 1.2, 0] };
+  },
+  cart(g, h) { road(g, 2.4, -0.12); horse(g, 0.75, 0.5, -0.5, WOOD); wagon(g, 1.65, -1.6, -0.55, GRAIN); person(g, GRAIN, -0.75, 1, { turn: 0.5, arms: [0.2, 1.5] }); pole(g, h, -1.7, -2.5, 1.5); house(g, -1.6, -6, 0.4, 1.2); pine(g, 0.6, -7, 2); return { sky: 'day' }; },
+  inn(g, h) {
+    room(g); board(g, 2.6, 1, 0.55); person(g, houseColor(h), -0.7, -0.4, { turn: 0.35, arms: [0.8, 2.5], hair: WOOD }); mug(g, -0.33, 1.85, -0.1); person(g, houseColor(h), 0.75, -0.4, { turn: -0.6, arms: [1, 0.8], hair: BLACK }); mug(g, 0.45, 0.91, 0.6); mug(g, -0.95, 0.91, 0.75); mug(g, 1.05, 0.91, 0.8);
+    for (const x of [0.6, 1.4]) { const b = put(g, geo('Cylinder', 0.36, 0.36, 0.8, 10), mat(WOOD), x, 0.4, -1.6); b.rotation.x = Math.PI / 2; } candle(g, 0, 0.91, 0.5); hang(g, h, 0.9, 2.4, -1.95, 0.75); lamp(0.1, 2, 1.2, 10);
+    return { sky: 'room', from: [0, 2.6, 6.4], look: [0, 1.35, 0] };
+  },
+  sickbed(g, h) {
+    room(g); box(g, mat(WOOD), 2.4, 0.4, 1, 0.1, 0.1, 0.6); box(g, mat(LINEN), 2.3, 0.16, 0.95, 0.1, 0.5, 0.6); const o = person(g, houseColor(h), 1, 0.6, { hair: BLACK }); o.children[0].rotation.z = Math.PI / 2; o.children[0].position.y = 0.88; box(g, mat(LINEN), 0.5, 0.18, 0.7, -0.75, 0.62, 0.6);
+    person(g, mix(PALETTE.green, INK, 0.45), -0.3, -0.6, { turn: 0.1, arms: [1, 1.1], hair: ROCK }); drum(g, mat(PALETTE.green, 0.5), 0.09, 0.09, 0.2, -0.12, 1.28, 0.02, 7); candle(g, 1.35, 1, -0.9); board(at(g, 1.35, -0.9), 0.6, 0.5); hang(g, h, 0.55, 2.4, -1.95, 0.75); lamp(0.8, 2, 1.2, 9);
+    return { sky: 'room', from: [0, 2.7, 6.2], look: [0, 1.25, 0] };
+  },
+  graves(g, h) {
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) { if (r === 0 && i > 1) continue; const x = -1.7 + i * 1.1 + (r % 2) * 0.35, z = 0.9 - r * 1.5; box(g, mat(ROCK), 0.42, 0.6 + (i % 2) * 0.14, 0.13, x, 0, z).rotation.z = Math.sin(i * 5 + r) * 0.1; const m = put(g, geo('Sphere', 0.4, 8, 5), mat(mix(WOOD, INK, 0.3)), x, 0, z + 0.55); m.scale.set(0.7, 0.35, 1.2); }
+    person(g, WOOD, 0.75, 0.7, { turn: -0.5, arms: [0.9, 1.1], hood: true }); const s = drum(g, mat(WOOD), 0.03, 0.03, 1.4, 0.5, 0.1, 1.2, 5); s.rotation.z = 0.25; box(g, mat(STEEL), 0.26, 0.36, 0.04, 0.68, 0, 1.2); pole(g, h, -1.75, 0.3, 1.3); pine(g, 2.2, -5, 2, true); pine(g, -2.2, -6.5, 2.2, true);
+    glow(g, 1.1, 4.6, -12, 3.4, LINEN, 0.6); put(g, geo('Sphere', 0.6, 14, 10), mat(LINEN, 0.9), 1.1, 4.6, -12).castShadow = false;
+    return { sky: 'night' };
+  },
+  sails(g) { water(g, -29.5); ship(g, -0.5, -3.2, 0.45, 1.15, houseColor(THORN)); ship(g, 1.9, -7.5, 0.45, 1.1, houseColor(THORN)); ship(g, -2.4, -11, 0.45, 1.1, houseColor(THORN)); ship(g, 1.2, -16, 0.45, 1.1, houseColor(THORN)); person(g, WOOD, 0.95, 1.2, { turn: 2.7, arms: [0.3, 2.3] }); return { sky: 'day', from: [0, 2.6, 8] }; },
+  door(g, h, k) {
+    room(g, -2.4, false); board(at(g, 0.55, -1.4), 1.5, 0.6); person(g, houseColor(h), 0.1, -1.75, { crown: true, turn: 0.5, k: 0.9 }); person(g, houseColor(k), 1.05, -1.75, { hair: LINEN, turn: -0.5, k: 0.9 }); candle(g, 0.55, 0.91, -1.3);
+    box(g, mat(mix(INK, '#ffffff', 0.13)), 2, 5, 0.3, -1.45, 0, 0.1); box(g, mat(mix(INK, '#ffffff', 0.13)), 1.2, 5, 0.3, 2.1, 0, 0.1); box(g, mat(mix(INK, '#ffffff', 0.13)), 3, 2, 0.3, 0.5, 2.75, 0.1); box(g, mat(WOOD), 0.14, 2.75, 0.4, -0.42, 0, 0.1); box(g, mat(WOOD), 0.14, 2.75, 0.4, 1.46, 0, 0.1);
+    person(g, GRAIN, -0.85, 0.75, { turn: 1.9, arms: [0.4, 1.7], hair: WOOD }); lamp(0.55, 2, -0.6, 9);
+    return { sky: 'room', from: [0, 1.9, 6.3], look: [0, 1.35, 0] };
+  },
+  rider(g, h) { road(g, 2.6, 0.15); horse(g, 0.1, 0.2, -0.75, mix(WOOD, INK, 0.35)); person(g, houseColor(h), 0.13, 0.12, { turn: -0.75, y: 1.02, k: 0.8, helmet: true, arms: [0.9, 0.9] }); drum(g, mat(WOOD), 0.03, 0.03, 1.4, 0.55, 1.2, -0.1, 5); banner(g, houseColor(h), 0.55, 2, -0.1, 0.75); for (const [x, z, k] of [[-2.2, -4, 1.9], [2.2, -3.5, 1.8], [-1.2, -7, 2.2], [1.4, -8, 2.3]]) pine(g, x, z, k); keep(g, h, 0.1, -19, 0.8, 0); return { sky: 'dusk', from: [0, 2.1, 7.4], look: [0, 1.5, 0] }; },
+  refugees(g, burning) {
+    road(g, 2.4, 0.08); if (burning) { house(g, -1.6, -5.5, 0.4, 1.3); fire(g, -1.6, -5, 1.4, 1.2); smoke(g, -1.5, 3.4, -6, 1.1); house(g, 1.9, -8, -0.3, 1.2); fire(g, 1.9, -7.5, 1.2, 1.1); } else { pine(g, -2.1, -4.5, 2, true); pine(g, 1.9, -6, 2.1, true); house(g, 0, -8, 0.2, 1.3); }
+    person(g, WOOD, -0.65, 1, { turn: 0.25, arms: [0.3, 1.1], hair: ROCK }); person(g, GRAIN, 0.2, 0.7, { turn: -0.1, hood: true }); person(g, mix(PALETTE.green, INK, 0.5), 0.75, 1.4, { k: 0.62, turn: -0.1 }); person(g, LINEN, -0.2, 1.7, { k: 0.52, turn: 0.2, hair: BLACK }); wagon(g, 0.9, -1.3, 0.15, LINEN);
+    return { sky: burning ? 'fire' : 'gloom' };
+  },
+  mill(g) {
+    drum(g, mat(ROCK), 0.75, 1.15, 3, 0.4, 0, -2, 9); roof(g, mat(WOOD), 0.98, 0.95, 0.4, 3, -2, 9); box(g, mat(BLACK), 0.45, 0.85, 0.1, 0.4, 0, -0.95); for (let i = 0; i < 4; i++) { const a = new THREE.Group(); a.position.set(0.4, 2.75, -0.95); a.rotation.z = i * Math.PI / 2 + 0.4; g.add(a); box(a, mat(WOOD), 0.08, 1.75, 0.06, 0, 0, 0); box(a, mat(LINEN), 0.42, 1.3, 0.03, 0.22, 0.38, 0); }
+    person(g, LINEN, -0.75, 1, { turn: 0.4, arms: [0.8, 1], hair: ROCK }); put(g, geo('Sphere', 0.32, 7, 5), mat(GRAIN), 0.35, 0.24, 1.2); put(g, geo('Sphere', 0.32, 7, 5), mat(BLACK), 0.95, 0.24, 1); for (let i = 0; i < 12; i++) drum(g, mat(BLACK), 0.02, 0.04, 0.5, -2.2 + (i % 6) * 0.25, 0, -0.6 - Math.floor(i / 6) * 0.7, 4).rotation.z = Math.sin(i * 3) * 0.4;
+    return { sky: 'gloom', from: [0, 2.2, 8.2], look: [0, 1.7, 0] };
+  },
+  forge(g) {
+    room(g, -2.2, false); box(g, mat(ROCK), 1.7, 1, 0.9, 0.7, 0, -1.5); box(g, mat(ROCK), 1.7, 2.6, 0.5, 0.7, 2, -1.7); fire(g, 0.7, -1.3, 0.65, 1); lamp(0.5, 1.9, 0.4, 8);
+    drum(g, mat(WOOD), 0.3, 0.34, 0.6, 0.25, 0, 0.8, 8); box(g, mat(STEEL), 0.8, 0.22, 0.32, 0.25, 0.68, 0.8); box(g, mat(STEEL), 0.34, 0.1, 0.24, 0.25, 0.59, 0.8); box(g, mat(PALETTE.orange, 1.2), 0.75, 0.05, 0.09, 0.45, 0.9, 0.8); glow(g, 0.45, 0.95, 0.9, 1.1);
+    person(g, WOOD, -0.6, 0.6, { turn: 1.2, arms: [0.8, 2.3], hair: BLACK, k: 1.08 }); drum(g, mat(WOOD), 0.03, 0.03, 0.5, -0.33, 1.95, 0.25, 5); box(g, mat(STEEL), 0.3, 0.18, 0.18, -0.33, 2.4, 0.25);
+    HOUSES.forEach((_, h) => { const s = drum(g, mat(houseColor(h)), 0.3, 0.3, 0.07, -1.55 + (h % 2) * 0.72, 2 + Math.floor(h / 2) * 0.75, -1.98, 12); s.rotation.x = Math.PI / 2; });
+    return { sky: 'room', from: [0, 2.1, 6.6], look: [0, 1.45, 0] };
+  },
+  castle(g, h) { keep(g, h, 0.2, -5, 0.62, 0); glow(g, 0.2, 2.6, -2.2, 5.5, PALETTE.yellow, 0.35); road(g, 1.3); troop(g, h, -0.55, 0.9, Math.PI, 2, 2, 0.6); person(g, houseColor(h), 0.85, 1.6, { turn: 2.7, hood: true, arms: [0.2, 1.4] }); for (const [x, z, k] of [[-2.7, -3, 1.6], [2.9, -3.4, 1.7]]) pine(g, x, z, k); return { sky: 'night', from: [0, 2.8, 8.6], look: [0, 1.7, 0] }; },
+};
+
+// Renders a scene with the game's own renderer, off to the side, and copies it onto the card.
+let _stage = null;
+function paintCard(picture) {
+  const art = $('cardart'), [name, ...who] = picture ?? [], known = Boolean(PICTURES[name]);
+  art.hidden = !known; art.parentElement.classList.toggle('plain', !known);
+  if (!known) return;
+  if (!_stage) {
+    const s = new THREE.Scene(), hemi = new THREE.HemisphereLight('#ffffff', INK, 1), key = new THREE.DirectionalLight('#ffffff', 1);
+    key.position.set(-5, 8, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = 0.03; key.shadow.bias = -0.001;
+    Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+    const points = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 14, 1.6));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    s.add(hemi, key, floor, ...points); s.fog = new THREE.Fog('#000000', 9, 34);
+    const paper = document.createElement('canvas'); paper.width = 2; paper.height = 256;
+    s.background = new THREE.CanvasTexture(paper); s.background.colorSpace = THREE.SRGBColorSpace;
+    _stage = { s, hemi, key, points, floor, paper, eye: new THREE.PerspectiveCamera(35, 1, 0.1, 80) };
+  }
+  const { s, hemi, key, points, floor, paper, eye } = _stage, g = new THREE.Group(), waving = flags.length;
+  lamps.length = 0;
+  const { sky, from = [0, 2.4, 7.8], look = [0, 1.45, 0] } = PICTURES[name](g, ...who);
+  const [top, low, ground, sunlight] = MOOD_SKIES[sky], k = paper.getContext('2d'), fade = k.createLinearGradient(0, 0, 0, 256);
+  fade.addColorStop(0, '#' + top.getHexString()); fade.addColorStop(0.62, '#' + low.getHexString()); fade.addColorStop(1, '#' + low.getHexString());
+  k.fillStyle = fade; k.fillRect(0, 0, 2, 256); s.background.needsUpdate = true;
+  s.fog.color.copy(low); floor.material.color.copy(ground); hemi.intensity = 0.35 + sunlight * 0.45; key.intensity = sunlight * 1.5; key.color.copy(mix('#ffffff', low, 0.25));
+  points.forEach((p, i) => { const l = lamps[i]; p.intensity = l?.power ?? 0; if (l) { p.position.set(l.x, l.y, l.z); p.color.set(l.color); } });
+  s.add(g);
+  // As large as the card shows it, but never larger than the canvas it is rendered on.
+  const canvas = renderer.domElement, dpr = renderer.getPixelRatio(), fit = Math.min(1, innerWidth / art.clientWidth, innerHeight / art.clientHeight), w = Math.floor(art.clientWidth * fit), h = Math.floor(art.clientHeight * fit);
+  if (w > 0 && h > 0) {
+    // Scenes are composed for a tall picture; a wide one sees the same height, a narrow one steps back.
+    eye.aspect = w / h; eye.position.set(...from); eye.lookAt(...look); eye.fov = eye.aspect < 0.72 ? 2 * Math.atan(Math.tan(0.3054) * 0.72 / eye.aspect) * 57.2958 : 35; eye.updateProjectionMatrix();
+    renderer.setRenderTarget(null); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
+    renderer.render(s, eye);
+    art.width = Math.floor(w * dpr); art.height = Math.floor(h * dpr);
+    art.getContext('2d').drawImage(canvas, 0, canvas.height - art.height, art.width, art.height, 0, 0, art.width, art.height);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  }
+  s.remove(g); flags.length = waving;
+  const sharedGeo = new Set(_geos.values()), sharedMat = new Set(_mats.values());
+  g.traverse(o => { if (o.isMesh && !sharedGeo.has(o.geometry)) o.geometry.dispose(); if (o.material && !sharedMat.has(o.material)) o.material.dispose(); });
+}
+
 // ---- Panels --------------------------------------------------------------------------------
 const EMBLEMS = [
   '<path d="M10 30V17l5 5 5-9 5 9 5-5v13z"/>',
@@ -1904,18 +2234,29 @@ function factsTable(b) {
   return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
 }
 const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
+// A rumour sorts its lines into risks and benefits. News lists them as they are.
+function cardList({ kind, lines }) {
+  if (kind === 'news') return `<ul>${newsLines(lines)}</ul>`;
+  const part = (title, key) => { const some = lines.filter(l => l[0] === key); return some.length ? `<h2>${title}</h2><ul>${newsLines(some)}</ul>` : ''; };
+  return part('Risks', 'bad') + part('Possible benefits', 'good') + part('Also', 'plain');
+}
 function drawCard() {
   const on = Boolean(card) && state === 'playing', el = $('card');
-  if (on && el.dataset.head !== card.head) { el.dataset.head = card.head; $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = newsLines(card.lines); }
   el.classList.toggle('show', on); el.classList.toggle('ready', cardAge >= CARD_GUARD);
   if (!card) el.dataset.head = '';
+  if (!on || el.dataset.head === card.head) return;
+  el.dataset.head = card.head; el.classList.toggle('rumour', card.kind === 'rumour');
+  const pace = speed || lastSpeed, wait = rumour ? Math.round((rumour.at - time) / RULES.pace / pace) : 0;
+  $('cardkind').textContent = card.kind === 'rumour' ? `Rumour · about ${wait} s to prepare at ${pace}×` : 'News';
+  $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
+  paintCard(card.picture);
 }
 function drawLog() {
   const el = $('log'), key = [logOpen, chronicle.length, chronicle[0]?.t, rumour?.at].join();
   el.hidden = !logOpen; $('logkey').classList.toggle('on', logOpen);
   if (!logOpen || el.dataset.key === key) return;
   el.dataset.key = key;
-  el.innerHTML = (rumour ? `<div class="soon"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p></div>` : '') + chronicle.map(n => `<div><b>${n.head}</b> <span class="dim">${clockText(n.t)}</span><ul>${newsLines(n.lines)}</ul></div>`).join('') || '<p>No news yet.</p>';
+  el.innerHTML = (rumour ? `<div class="soon"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p><ul>${newsLines(rumour.lines)}</ul></div>` : '') + chronicle.map(n => `<div><b>${n.head}</b> <span class="dim">${clockText(n.t)}</span><ul>${newsLines(n.lines)}</ul></div>`).join('') || '<p>No news yet.</p>';
 }
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
 function drawInterface() {
@@ -2038,7 +2379,7 @@ reset();
 chooseSide(side);
 restoreRound();
 renderer.setAnimationLoop(frame);
-if (launchParam('debug') !== null) window.CIB = { get card() { return card; }, get chronicle() { return chronicle; }, get beats() { return beats; }, moodOf, update, STORY, get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, ARMS, CASTLES, blockedCells, view, goal, cellPos, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
+if (launchParam('debug') !== null) window.CIB = { openCard, paintCard, PICTURES, forecast, outcome, get card() { return card; }, get chronicle() { return chronicle; }, get beats() { return beats; }, moodOf, update, STORY, get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, ARMS, CASTLES, blockedCells, view, goal, cellPos, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
 </script>
 </body>
 </html>

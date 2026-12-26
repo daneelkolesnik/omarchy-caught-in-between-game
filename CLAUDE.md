@@ -58,6 +58,7 @@ The file follows the omarchy-make-game template. Leave the two parts marked THE 
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
 - `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
 - `view`, `goal`, `applyView()`: the camera. `goal` is where it is heading, `_fit` the distance that shows the whole map.
+- `PICTURES`, `paintCard()`: the scenes on the cards.
 - `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es, several figures to a stack. `drawInterface()` updates the panels.
 
 Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. After changing combat numbers, check three things: single fights and raids at early, middle and late times, damage per tower, and simple bots through full wars. Bot win rates alone have hidden broken fights twice.
@@ -232,14 +233,23 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - After a few rounds the only real mix-up was the bottom two castles, both rose. Thornspire, bottom right, is now greyish black (`SOOT`, from the theme's background or foreground).
 - Dropped for now: stronger colours for every house, and a ring under each stack (orange hostile, none neutral, green mine or friendly). Bring them back only if Daniel asks.
 
-### Step 4: news you cannot miss (built, waiting for Daniel to play it)
+### Step 4: news you cannot miss (played: "nice game")
 
 - Every news beat holds time and shows a card: the story, then what changed for the player (`changes()`). Space, Esc or a click goes on, H closes it with time still held. It ignores input for the first 0.7 seconds (`CARD_GUARD`).
-- Rumours come 30 game seconds ahead (`rumourLead`, about 43 s at 1x) and do not stop time. Daniel's rules: always true, always naming the house, told by different people. Each way of a beat has its own `rumours`, and one is picked.
+- Rumours come 30 game seconds ahead (`rumourLead`, about 43 s at 1x). Since Step 4b they stop time too. Daniel's rules: always true, always naming the house, told by different people. Each way of a beat has its own `rumours`, and one is picked.
 - L opens the news log: the current rumour, then past news with what changed (`chronicle`).
 - After news angers a house, thanks and fading raid anger do not move it for `grievance` (90) game seconds (`bitter`). Daniel wants to try 90 first and may rethink it. A house that falls forgets the player's raids.
 - `SAVE_VERSION` is 8.
 - Bots won 32 of 80 wars by building only (38 before), 49 of 80 also raiding (62 before). So lasting anger makes the war harder, as expected.
+
+### Step 4b: rumour cards and pictures (built, waiting for Daniel to play it)
+
+- Daniel's ideas after playing Step 4: rumours open a card like news, with risks and possible benefits, and every card has a picture on the left.
+- `forecast()` plays the beat on the real numbers, notes what `changes()` says, and puts everything back. So a rumour lists what would happen if it came true right now. Relations can still move before the news arrives.
+- Pictures are not files. `PICTURES` holds 28 small 3D scenes built from the game's shapes, and `paintCard()` renders one when a card opens. Files would be stuck in one theme's colours, and the game stays one file. Daniel suggested prerendered assets, so this is open to change.
+- A beat names its scene in `picture`, a rumour as its third entry, both with the houses to show. Scenes are composed for a tall picture, about 330 by 440.
+- To see a scene, use `#debug=1` and `CIB.openCard({ kind: 'news', head: 'x', body: 'x', picture: ['inn', 1], lines: [] })`.
+- `SAVE_VERSION` is 9. The war itself did not change: 10 seeded wars ended exactly as before.
 
 ### Step 5: HUD
 
