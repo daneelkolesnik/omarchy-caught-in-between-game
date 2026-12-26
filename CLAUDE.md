@@ -27,6 +27,7 @@ The question every change should serve: **when the news turns a house against yo
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
 - One soldier stands for 1,000 troops.
 - A stack's size is its life, not its strength: only the front 4k fight at once (`RULES.front`).
+- 1k is worth 1k on every side, all war long. The war gets harder through bigger armies. Only barracks upgrades make soldiers better.
 
 ## Decided earlier and dropped: do not bring back
 
@@ -56,7 +57,9 @@ The file follows the omarchy-make-game template. Leave the two parts marked THE 
 - `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
 - `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es, several figures to a stack. `drawInterface()` updates the panels.
 
-Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. Balance was checked by running simple bots through full wars: ones that build but never adapt won about two in three, one that does nothing usually lost. Repeat that after changing combat numbers.
+Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. After changing combat numbers, check three things: single fights and raids at early, middle and late times, damage per tower, and simple bots through full wars. Bot win rates alone have hidden broken fights twice.
+
+Daniel can copy a war report (R on the pause and end screens) and paste it here: army, relations, kills and losses per minute, raids, news and lost buildings. See `reportText()`.
 
 ## Playtest 1 (26 Dec 2026)
 
@@ -83,6 +86,21 @@ Daniel lost at 11:05. His notes:
 
 - Stacks seemed to take less damage. He was right: see Step 2b.
 - Soldiers of different barracks should never stack together.
+
+## Playtest 4 (26 Dec 2026, after Step 2c)
+
+Daniel's notes: small stacks are wiped out, big enemy stacks take no visible damage, towers act strangely when he raids a neutral house, raids never arrive, and the relation stays neutral or even rises. He wants the cause fixed, not another patch.
+
+Measured causes:
+
+- Enemy soldiers get about 5 times the health and 4 times the damage over the war, the player's never improve without upgrades. At mid-war, 4k against 4k costs the player 4k and the enemy 0. The number above a stack does not mean the same on both sides.
+- Up to 4k strike a 1k stack at once, so it dies in one blow.
+- Towers and guards only act on houses at -30 or below. Raiders on a neutral house start a fight that towers and guards ignore.
+- Killing a neutral house's soldiers costs no relation; only arriving does.
+- Columns leave a castle every 9 to 12 game seconds on the one road raiders use. At mid-war even a 12k raid never arrived, in 8 of 8 tries.
+- Whole-war bot win rates showed none of this. Test fights and raids at early, middle and late times as well.
+
+Fixed at the cause in Step 2d.
 
 ## Next: round 1
 
@@ -124,13 +142,25 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - `SAVE_VERSION` is 3. `modernize()` converts older saves.
 - Bots won 52 of 136 wars, against 36 of 152 just before this fix. When checking balance, measure damage directly too: win rates alone hid this.
 
-### Step 2c: only the front ranks fight (built, waiting for Daniel to play it)
+### Step 2c: only the front ranks fight (done, fighting rebuilt in Step 2d)
 
 - Daniel's idea: treat stack size as life, instead of making towers stronger. `strike()` counts at most `RULES.front` (4) thousands, against soldiers and buildings alike.
 - Damage from one soldier only was tried and dropped: bots won 73 of 75 wars, and four 1k stacks would hit four times harder than one 4k stack.
 - Archers lost their size bonus: an arrow hits 1k. Ballistas keep `crowd`, capped at `CROWD_LIMIT` (a bolt hits at most 4.5k). Mangonels stay at 6k, tar hits everything.
 - Three 4k stacks now do about as well as one 12k stack against a 12k column. Before, one big stack was far stronger.
 - Bots won 92 of 200 wars (45 of 104 building only, 47 of 96 also raiding), against 44 of 117 before.
+
+### Step 2d: the fighting rules rebuilt (built, waiting for Daniel to play it)
+
+- Every soldier has the same health and damage at all times. Columns grow instead (`column`), and `siege` makes soldiers hit buildings harder as the war goes on, since a bigger stack does not.
+- `clash()`: equal numbers meet, at most `front` a side, and both sides pay. 12k against 12k costs both about 11k to 12k, early or late. 4k against 12k costs both about 4k.
+- `isThreat()`: towers and guards also fight a house that is not hostile while it is fighting your raiders. The relation does not change.
+- Houses send a column every 26 to 30 game seconds instead of 9 to 12, so there are gaps. A raid sent just after a column has passed got through 29 of 30 times late in the war, one sent at random about 4 in 10.
+- `muster()`: under a raiding flag, soldiers gather to 8k, then march together. If the food limit is reached first, they leave after `musterWait`.
+- Towers deal less per shot, because soldiers no longer gain health. The ballista size bonus is gone.
+- Better trained stacks show + or ++ after their number.
+- `SAVE_VERSION` is 4.
+- Bots won 85 of 118 wars. They never upgrade, move towers or time raids. The war may be too easy: raise `column` or `siege` first.
 
 ### Step 3: colours
 
@@ -152,6 +182,10 @@ A way to repair relations, or gamble with them. The texts are examples, not fina
 - Friendly houses get better offers and odds, hostile ones worse.
 - Ravens are rare: a cap of 2 or 3, about 5 minutes to restock.
 - This is not the dropped tribute menu as long as the player always starts it. Houses never interrupt with requests.
+
+## For review at the end of the plan: first blood
+
+Proposed by Claude, put on hold by Daniel. Do not build it before he decides. When raiders clash with a neutral house's soldiers, that house would turn hostile at once, and the anger would fade like other raid anger. Today only raiders who arrive anger it, so killing a neutral house's soldiers costs nothing.
 
 ## Later
 
