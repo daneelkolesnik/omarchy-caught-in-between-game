@@ -55,11 +55,12 @@ The file follows the omarchy-make-game template. Leave the two parts marked THE 
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
 - `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
+- `view`, `goal`, `applyView()`: the camera. `goal` is where it is heading, `_fit` the distance that shows the whole map.
 - `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es, several figures to a stack. `drawInterface()` updates the panels.
 
 Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. After changing combat numbers, check three things: single fights and raids at early, middle and late times, damage per tower, and simple bots through full wars. Bot win rates alone have hidden broken fights twice.
 
-Daniel can copy a war report (R on the pause and end screens) and paste it here: army, relations, kills and losses per minute, raids, news and lost buildings. See `reportText()`.
+Daniel can copy a war report (R on the pause and end screens) and paste it here: army, relations, kills and losses per minute, raids and loot, news, and everything built, upgraded, moved, sold or lost. See `reportText()`.
 
 ## Playtest 1 (26 Dec 2026)
 
@@ -101,6 +102,18 @@ Measured causes:
 - Whole-war bot win rates showed none of this. Test fights and raids at early, middle and late times as well.
 
 Fixed at the cause in Step 2d.
+
+## Playtest 5 (26 Dec 2026, after Step 2d)
+
+Daniel won, sworn to Greymarch, renown 15,810. From his war report:
+
+- No building was ever lost and the hall stayed at 100%, with two houses at -100 for the last five minutes. 526k enemies died to towers, 250k to soldiers. He lost 14k guards and 112k raiders.
+- Fights are no longer one-sided. Raids work: 410k of 546k raiders arrived.
+- Raids ran without a break and brought about 2,870 gold, next to about 3,500 from the hall and three mines. Once a house is at -100, raiding it costs no more relation.
+- Halvern still paid out in full after its fall (8:41 to 9:50), with nobody defending it: about 51k raiders arrived.
+- His towers did not change after 7:00, through five news beats. He ended with 2,265 gold unspent. So the news did not make him rearrange anything.
+
+Daniel wants the game to move forward with features now, not only balance. Loot and the report came first (Step 2e), a harder late war is on the optional list.
 
 ## Next: round 1
 
@@ -150,7 +163,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Three 4k stacks now do about as well as one 12k stack against a 12k column. Before, one big stack was far stronger.
 - Bots won 92 of 200 wars (45 of 104 building only, 47 of 96 also raiding), against 44 of 117 before.
 
-### Step 2d: the fighting rules rebuilt (built, waiting for Daniel to play it)
+### Step 2d: the fighting rules rebuilt (done, played: works, but too easy)
 
 - Every soldier has the same health and damage at all times. Columns grow instead (`column`), and `siege` makes soldiers hit buildings harder as the war goes on, since a bigger stack does not.
 - `clash()`: equal numbers meet, at most `front` a side, and both sides pay. 12k against 12k costs both about 11k to 12k, early or late. 4k against 12k costs both about 4k.
@@ -161,6 +174,24 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Better trained stacks show + or ++ after their number.
 - `SAVE_VERSION` is 4.
 - Bots won 85 of 118 wars. They never upgrade, move towers or time raids. The war may be too easy: raise `column` or `siege` first.
+
+### Step 2e: loot and a better report (built, waiting for Daniel to play it)
+
+- A castle holds `store` (140) gold and regains `refill` (0.6) a game second. A thousand raiders take up to `raidGold` (7). A fallen house pays nothing and does not refill, but raiding it still angers it.
+- The house panel shows the loot.
+
+### Step 2f: gathering and flags (built, waiting for Daniel to play it)
+
+- Daniel's idea: gathering is the player's choice, per barracks. V cycles `RULES.gather` (off, 4k to 24k), B picks the place on the road. Off by default. See `muster()`.
+- Only the selected barracks shows its flag. A second, accent coloured flag marks its gathering place.
+- `SAVE_VERSION` is 6.
+
+### Step 2g: bigger map and camera (built, waiting for Daniel to play it)
+
+- Castles moved outward, so every gate is over 10 units from the nearest plot. The longest tower range is 8.8. The player's land and its plots did not change.
+- Wheel or + and - zoom, 0 shows the whole map, right or middle drag moves around. A right click without moving still cancels. The view follows the keyboard cursor.
+- Raids sent just after a column has passed still get through (59 of 60 tries), 16k sent at random late got through 2 in 10.
+- Simple bots won 86 of 124 wars.
 
 ### Step 3: colours
 
@@ -173,6 +204,10 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Rumours do not stop time, but they name the house and come 30 seconds ahead.
 - A small log of past news.
 
+### Step 5: HUD
+
+- Daniel's idea: a switch to show or hide all barracks flags. When on, barracks are numbered from oldest to newest and their flags show the same number.
+
 ## Proposed: ravens (Daniel's idea, suggested for after Step 4, details not settled)
 
 A way to repair relations, or gamble with them. The texts are examples, not final.
@@ -182,6 +217,10 @@ A way to repair relations, or gamble with them. The texts are examples, not fina
 - Friendly houses get better offers and odds, hostile ones worse.
 - Ravens are rare: a cap of 2 or 3, about 5 minutes to restock.
 - This is not the dropped tribute menu as long as the player always starts it. Houses never interrupt with requests.
+
+## Optional, for the end of the plan
+
+A more dangerous late war: stronger late armies, until a defence that never changes starts to break. Test it against a build like Daniel's in playtest 5 (13 archers, 3 ballistas, 2 mangonels, 2 tar pits, 2 beacons), not only the simple bots. Start with `column` and `siege`.
 
 ## For review at the end of the plan: first blood
 

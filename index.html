@@ -166,6 +166,8 @@
     <tr><td class="key">V · B</td><td>Barracks: how many gather before a raid · where they gather</td></tr>
     <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
     <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
+    <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">0</span> shows the whole map</td></tr>
+    <tr><td class="key">Right-drag</td><td>Move around the map when zoomed in (a right click still cancels)</td></tr>
     <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
     <tr><td class="key">M</td><td>Sound on or off</td></tr>
   </table>
@@ -307,6 +309,7 @@ const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
   flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], place: ['b'],
+  zoomin: ['Equal', 'NumpadAdd'], zoomout: ['Minus', 'NumpadSubtract'], zoomfit: ['Digit0', 'Numpad0'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => ['n' + n, ['Digit' + n, 'Numpad' + n]])),
 };
 const keyBinding = event => {
@@ -470,12 +473,13 @@ const STORY = [
 // ---- The map: four arms of road from the crossing to the castles ----------------
 const LAND = { x: 10.5, z: 7 }, CELL = 1.75, COLS = 12, ROWS = 8;
 const ARMS = [
-  [[0, 0], [-2.2, -1.1], [-4.2, -3.2], [-5.2, -5.8], [-6.8, -8.2], [-9.4, -9.5], [-12, -9.9], [-14.2, -10.3]],
-  [[0, 0], [0.6, -2], [1.8, -4.4], [4, -6.6], [6.6, -8.7], [10.4, -9.5], [14.4, -9.5], [16.9, -10.7]],
-  [[0, 0], [2.6, 0.8], [5, 2.6], [6.2, 5.2], [7.6, 7.8], [10, 9.3], [12.8, 9.7], [15.5, 10.2]],
-  [[0, 0], [-0.5, 2.2], [-2, 4.4], [-4.6, 6.3], [-7.6, 8.3], [-10.6, 9.3], [-13.2, 9.7], [-15.7, 10.2]],
+  [[0, 0], [-2.2, -1.1], [-4.2, -3.2], [-5.2, -5.8], [-6.8, -8.2], [-9.4, -9.5], [-13.2, -11.2], [-17.4, -12.6]],
+  [[0, 0], [0.6, -2], [1.8, -4.4], [4, -6.6], [6.6, -8.7], [10.4, -9.5], [15, -11.1], [19.2, -12.7]],
+  [[0, 0], [2.6, 0.8], [5, 2.6], [6.2, 5.2], [7.6, 7.8], [10, 9.3], [13.6, 11.2], [17.6, 12.6]],
+  [[0, 0], [-0.5, 2.2], [-2, 4.4], [-4.6, 6.3], [-7.6, 8.3], [-10.6, 9.3], [-14.4, 11], [-18.2, 12.2]],
 ].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(60).map(p => ({ x: p.x, z: p.z })));
-const CASTLES = [[-17.4, -11.9], [17.6, -12.2], [17.8, 11.3], [-17.6, 11.1]];
+// The gates stand further from your land than any tower can shoot.
+const CASTLES = [[-20.6, -14.2], [19.9, -14.2], [19.9, 13.7], [-20.1, 13.1]], SEA = { x: -34, z: 12 };
 const HALL = { x: -5.25, z: 1.75 };
 const ORE = [[1, 1], [10, 2], [6, 6]];
 const inLand = (x, z) => Math.abs(x) < LAND.x + 0.4 && Math.abs(z) < LAND.z + 0.4;
@@ -1113,7 +1117,7 @@ function handleInput() {
   const cx = (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0), cz = (wasPressed('down') ? 1 : 0) - (wasPressed('up') ? 1 : 0);
   if (cx || cz) {
     cursor = { c: THREE.MathUtils.clamp(cursor.c + cx, 0, COLS - 1), r: THREE.MathUtils.clamp(cursor.r + cz, 0, ROWS - 1) };
-    cursorShown = true; _hover = null;
+    cursorShown = true; _hover = null; followCursor();
   }
   if (_pointerMoved) {
     _pointerMoved = false; _hover = pickPlane(0); cursorShown = false;
@@ -1132,7 +1136,10 @@ function handleInput() {
   if (wasPressed('sell')) command('sell');
   if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
   if (wasPressed('faster')) setSpeed(speed ? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] : lastSpeed);
-  if (wasClicked(2)) cancelMode();
+  if (_rightClick) { _rightClick = false; cancelMode(); }        // a right drag moves the map instead
+  if (wasPressed('zoomin')) zoomTo(goal.zoom * 1.35);
+  if (wasPressed('zoomout')) zoomTo(goal.zoom / 1.35);
+  if (wasPressed('zoomfit')) zoomTo(1);
   if (wasClicked(0) || wasPressed('action')) act();
 }
 const SPEEDS = [0.5, 1, 2];
@@ -1424,7 +1431,7 @@ function instanced(geometry, material, count, colored = true) {
 
 function build() {
   sun.position.set(-14, 26, 14);
-  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 80 });
+  Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 31, bottom: -31, near: 1, far: 80 });
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GD), new THREE.MeshStandardMaterial({ map: paintGround(), roughness: 1 }));
@@ -1432,7 +1439,7 @@ function build() {
   const beyond = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }));
   beyond.rotation.x = -Math.PI / 2; beyond.position.y = -0.05; scene.add(beyond);
   const sea = new THREE.Mesh(new THREE.CircleGeometry(15, 56), new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: 0.35, metalness: 0.1 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(-31.5, 0.03, 10); sea.scale.set(0.85, 0.9, 1); sea.receiveShadow = true; scene.add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x, 0.03, SEA.z); sea.scale.set(0.85, 0.9, 1); sea.receiveShadow = true; scene.add(sea);
 
   // The low wall round your land, open where the roads come in.
   const wall = mat(COLORS.stone), posts = [];
@@ -1446,10 +1453,10 @@ function build() {
 
   // Woods and rocks, kept off roads, castles, sea and your land.
   let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, spots = [];
-  for (let i = 0; i < 2600 && spots.length < 380; i++) {
-    const p = { x: (rnd() - 0.5) * 78, z: (rnd() - 0.5) * 54 };
+  for (let i = 0; i < 3400 && spots.length < 460; i++) {
+    const p = { x: (rnd() - 0.5) * 88, z: (rnd() - 0.5) * 62 };
     const grove = Math.sin(p.x * 0.31 + 1) + Math.sin(p.z * 0.37) + Math.sin((p.x + p.z) * 0.17);
-    if (grove < 0.35 || (Math.abs(p.x) < LAND.x + 1.6 && Math.abs(p.z) < LAND.z + 1.6) || nearestRoad(p).d < 1.9 || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 6.6) || Math.hypot((p.x + 31.5) / 0.85, (p.z - 10) / 0.9) < 15.8) continue;
+    if (grove < 0.35 || (Math.abs(p.x) < LAND.x + 1.6 && Math.abs(p.z) < LAND.z + 1.6) || nearestRoad(p).d < 1.9 || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 6.6) || Math.hypot((p.x - SEA.x) / 0.85, (p.z - SEA.z) / 0.9) < 15.8) continue;
     spots.push(p);
   }
   const trunks = instanced(geo('Cylinder', 0.07, 0.1, 0.5, 5), mat(COLORS.wood), spots.length, false), low = instanced(geo('Cone', 0.62, 1.2, 6), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), spots.length), high = instanced(geo('Cone', 0.44, 1, 6), low.material, spots.length);
@@ -1498,14 +1505,72 @@ function build() {
   const canvas = renderer.domElement;
   canvas.addEventListener('pointermove', () => { _pointerMoved = true; });
   canvas.addEventListener('pointerdown', e => { pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); _pointerMoved = true; });
+  listenForView(canvas);
+}
+
+// The camera looks at (x, z) from `_fit` away, the distance that shows the whole map, divided by the zoom.
+// `view` glides toward `goal`. Dragging moves both at once, so the ground stays under the pointer.
+const TILT = 0.93, MAX_ZOOM = 3.5, view = { x: 0, z: 0, zoom: 1 }, goal = { x: 0, z: 0, zoom: 1 };
+let _fit = 60, _drag = null, _rightClick = false;
+function applyView() {
+  const d = _fit / view.zoom;
+  camera.position.set(view.x, d * Math.sin(TILT), view.z + d * Math.cos(TILT)); camera.lookAt(view.x, 0, view.z); camera.updateMatrixWorld();
+  scene.fog.near = d + 22; scene.fog.far = d + 75;
+  if (_hover && !cursorShown) _pointerMoved = true;      // the plot under a still pointer changed
+}
+function keepOnMap(v) {
+  const free = Math.min(1, (1 - 1 / v.zoom) * 1.8);          // enough to pull a corner out from behind the panels
+  v.x = THREE.MathUtils.clamp(v.x, -23 * free, 23 * free); v.z = THREE.MathUtils.clamp(v.z, -16 * free, 16 * free);
+}
+function zoomTo(zoom, at) {
+  const before = goal.zoom;
+  goal.zoom = THREE.MathUtils.clamp(zoom, 1, MAX_ZOOM);
+  if (at) { const k = before / goal.zoom; goal.x = at.x + (goal.x - at.x) * k; goal.z = at.z + (goal.z - at.z) * k; }
+  keepOnMap(goal);
+}
+function glideView(dt) {
+  const k = 1 - Math.exp(-dt * 14);
+  if (Math.abs(goal.x - view.x) + Math.abs(goal.z - view.z) + Math.abs(goal.zoom - view.zoom) < 1e-4) return;
+  for (const key of ['x', 'z', 'zoom']) view[key] = Math.abs(goal[key] - view[key]) < 1e-4 ? goal[key] : view[key] + (goal[key] - view[key]) * k;
+  applyView();
+}
+// The keyboard cursor pulls the view along when it nears the edge.
+function followCursor() {
+  const p = cellPos(cursor.c, cursor.r), w = 11 / goal.zoom, h = 7 / goal.zoom;
+  goal.x = THREE.MathUtils.clamp(goal.x, p.x - w, p.x + w); goal.z = THREE.MathUtils.clamp(goal.z, p.z - h, p.z + h);
+  keepOnMap(goal);
+}
+function listenForView(canvas) {
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (state !== 'playing') return;
+    const turn = THREE.MathUtils.clamp(e.deltaY * (e.deltaMode ? 16 : 1), -160, 160);
+    zoomTo(goal.zoom * Math.exp(-turn * 0.0018), pickPlane(0));
+  }, { passive: false });
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button === 0 || state !== 'playing') return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    _drag = { x: e.clientX, y: e.clientY, button: e.button, ground: pickPlane(0), moved: false };
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!_drag) return;
+    if (!_drag.moved && Math.hypot(e.clientX - _drag.x, e.clientY - _drag.y) < 6) return;
+    _drag.moved = true;
+    const p = pickPlane(0);
+    if (!p || !_drag.ground) return;
+    Object.assign(goal, { x: view.x + _drag.ground.x - p.x, z: view.z + _drag.ground.z - p.z, zoom: view.zoom });
+    keepOnMap(goal); Object.assign(view, goal); applyView();
+  });
+  canvas.addEventListener('pointerup', () => { if (_drag && !_drag.moved && _drag.button === 2) _rightClick = true; _drag = null; });
+  canvas.addEventListener('pointercancel', () => { _drag = null; });
 }
 
 // Fit the map into the part of the window the panels leave free.
 function resized() {
   const w = innerWidth, h = innerHeight, small = h <= 560 || w <= 1000, pad = small ? { l: 184, r: 8, t: 34, b: 66 } : { l: 270, r: 14, t: 74, b: 92 };
-  const uw = w - pad.l - pad.r, uh = h - pad.t - pad.b, tilt = 0.93, target = new THREE.Vector3(0, 0, 0);
+  const uw = w - pad.l - pad.r, uh = h - pad.t - pad.b, tilt = TILT, target = new THREE.Vector3(0, 0, 0);
   camera.clearViewOffset(); camera.fov = 32; camera.aspect = w / h; camera.updateProjectionMatrix();
-  const corners = [[-21.5, 0, 14], [21.5, 0, 14], [-22, 0, -14], [22, 0, -14], [-17, 5.4, -12], [17, 5.6, -14.5]].map(p => new THREE.Vector3(...p));
+  const corners = [[-24, 0, 16.2], [24, 0, 16.2], [-24.6, 0, -16.2], [24.6, 0, -16.2], [-20.2, 5.4, -14.3], [19.4, 5.6, -16.5]].map(p => new THREE.Vector3(...p));
   let near = 10, far = 400;
   for (let i = 0; i < 40; i++) {
     const d = (near + far) / 2;
@@ -1514,7 +1579,8 @@ function resized() {
     if (ok) far = d; else near = d;
   }
   camera.setViewOffset(w, h, -(pad.l + uw / 2 - w / 2), -(pad.t + uh / 2 - h / 2), w, h);
-  scene.fog.near = far + 22; scene.fog.far = far + 75; camera.far = far + 200; camera.updateProjectionMatrix();
+  camera.far = far + 200; camera.updateProjectionMatrix();
+  _fit = far; applyView();
   composer?.setSize(w, h);
 }
 
@@ -1524,6 +1590,7 @@ function renderScene() { if (composer) composer.render(); else renderer.render(s
 let _t = 0, _uiAt = 0;
 function draw(dt) {
   _t += dt;
+  glideView(dt);
   const moving = state === 'playing' && speed > 0 || state === 'title';
   document.body.classList.toggle('ingame', state !== 'title' && !(state === 'help' && _helpFrom === 'title'));
   if (moving) for (const cloth of flags) if (cloth.parent) { const p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 5 - _t * 6 + cloth.id) * 0.09 * (x + 0.6)); } p.needsUpdate = true; }
@@ -1816,7 +1883,7 @@ reset();
 chooseSide(side);
 restoreRound();
 renderer.setAnimationLoop(frame);
-if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
+if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, ARMS, CASTLES, blockedCells, view, goal, cellPos, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
 </script>
 </body>
 </html>

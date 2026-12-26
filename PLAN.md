@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Step 2d is built, waiting for Daniel to play it. Next: Step 3, colours**
+**Now: Steps 2e, 2f and 2g are built, waiting for Daniel to play them. Next: Step 3, colours**
 
 ## Round 1
 
@@ -18,19 +18,30 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
   - [x] Towers hurt big stacks as much as they should
   - [x] Soldiers of different barracks never stack
 - [x] **Step 2c: only the front 4k of a stack fight, size is life** (played: not enough, see Step 2d)
-- [x] **Step 2d: rebuild the fighting rules** (not playtested yet)
+- [x] **Step 2d: rebuild the fighting rules** (played: works)
   - [x] 1k is worth 1k on both sides, all war long; the war grows by numbers
   - [x] Equal numbers fight, so both sides lose troops
   - [x] Towers and guards help when raiders fight a house that is not hostile
   - [x] Raiders gather and leave together; houses send fewer, bigger columns with gaps
   - [x] War retuned, with fights and raids checked early, middle and late
   - [x] A war report to copy (R on the pause and end screens)
+- [x] **Step 2e: loot and report** (not playtested yet)
+  - [x] Castles run out of loot and refill slowly; a fallen house pays nothing
+  - [x] War report shows upgrades, moves, sales, flags and loot
+- [x] **Step 2f: gathering and flags** (not playtested yet)
+  - [x] Gathering is optional: how many (V) and where (B)
+  - [x] Only the selected barracks shows its flag
+- [x] **Step 2g: bigger map and camera** (not playtested yet)
+  - [x] Castles out of reach of every tower
+  - [x] Zoom and move around the map
 - [ ] **Step 3: colours** (strong house colours, a ring under each stack)
 - [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
+- [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
 - [ ] **Ravens** (after Step 4, details to settle first)
 
-## For review at the end
+## Optional, for review at the end
 
+- [ ] A more dangerous late war, so a defence that never changes starts to break
 - [ ] First blood: should fighting a neutral house's soldiers turn it hostile at once? (on hold, not built)
 
 ## Later
