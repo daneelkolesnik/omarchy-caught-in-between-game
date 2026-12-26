@@ -25,8 +25,9 @@ function buildInterface() {
   for (const el of $('speed').children) el.addEventListener('click', () => setSpeed(Number(el.dataset.s)));
   $('card').addEventListener('click', e => closeCard(Boolean(e.target.closest('#cardhold'))));
   $('logkey').addEventListener('click', () => { logOpen = !logOpen; });
+  $('flagkey').addEventListener('click', toggleFlags);
   $('again').addEventListener('click', () => startRound()); $('other').addEventListener('click', () => show('title'));
-  $('sel').lastElementChild.addEventListener('click', e => { const what = e.target.closest('button')?.dataset.do; if (what) command(what); });
+  $('sel').lastElementChild.addEventListener('click', e => { const { do: what, value } = e.target.closest('button')?.dataset ?? {}; if (what) command(what, value && Number(value)); });
   chooseSide(side);
 }
 
@@ -100,19 +101,21 @@ function drawInterface() {
   });
   $('gold').textContent = Math.floor(gold); $('rate').textContent = `+${income().toFixed(1)}/s`;
   $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
+  $('flagkey').classList.toggle('on', showFlags); $('flagkey').lastElementChild.textContent = showFlags ? 'Hide flags' : 'Show all flags';
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
   [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); el.classList.toggle('poor', gold < BUILDINGS[i].cost); });
   $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back' : speed === 0 ? 'Time is held. You can still build' : '';
   const panel = $('sel'), b = selected; panel.hidden = !b;
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind].join();
+  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
-  panel.children[0].textContent = b.type.name + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`);
+  panel.children[0].textContent = b.type.name + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
   const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.type.about + '.';
   panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
   panel.children[2].innerHTML = b === hall ? '' : factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
-  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + button('gather', 'V', 'Wait inside for', b.gather ? b.gather + 'k' : 'nobody') + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
+  const waits = b.type.id !== 'barracks' ? '' : `<span class="waits"><span><span class="key">V</span> Wait inside for (thousands)</span><span>${waitChoices(b).map(n => `<button data-do="gather" data-value="${n}" class="${n === b.gather ? 'on' : ''}" aria-pressed="${n === b.gather}" title="${n ? `Leave together once ${n}k are inside` : 'Everyone leaves at once'}">${n}</button>`).join('')}</span></span>`;
+  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
 }

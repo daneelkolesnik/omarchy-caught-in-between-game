@@ -67,10 +67,14 @@ body:not(.ingame) #hud { display: none; }
 #sel td { padding: 1px 0; } #sel td + td { text-align: right; white-space: nowrap; padding-left: 8px; } #sel .next { color: var(--green); font-weight: 600; }
 #sel div { display: flex; flex-direction: column; gap: 5px; }
 #sel button { text-align: left; display: flex; justify-content: space-between; }
+#sel .waits { display: grid; gap: 4px; padding: 2px 0; } #sel .waits > span + span { display: flex; gap: 4px; }
+#sel .waits button { flex: 1; justify-content: center; padding: 5px 0; } #sel .waits button.on { background: var(--accent); color: var(--background); border-color: var(--accent); }
 #sel button[disabled] { opacity: .45; cursor: default; }
 #tags span { position: absolute; left: 0; top: 0; padding: 0 5px; border: 1.5px solid; border-radius: 7px; background: var(--background); color: var(--foreground); font-weight: 700; font-size: 12px; line-height: 16px; will-change: transform; }
 #tags span[hidden] { display: none; }
 #tags .chosen { background: var(--green); color: var(--background); }
+#tags .number { min-width: 22px; padding: 0 4px; border-radius: 11px; text-align: center; font-size: 14px; line-height: 19px; color: var(--green); }
+#tags .number.chosen { color: var(--background); }
 #tags .size1 { font-size: 13px; } #tags .size2 { font-size: 15px; line-height: 19px; }
 .pop { position: absolute; left: 0; top: 0; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px var(--background), 0 0 2px var(--background); will-change: transform, opacity; }
 
@@ -87,7 +91,7 @@ body:not(.ingame) #hud { display: none; }
 #card .go { display: flex; gap: 8px; margin-top: 18px; opacity: .4; transition: opacity .2s; } #card.ready .go { opacity: 1; } #card .go button { padding: 8px 14px; }
 #cardlines { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; } #cardlines ul { list-style: none; margin: 0; padding: 0; } #cardlines li + li { margin-top: 3px; } #cardlines h2 { margin: 8px 0 1px; font: 600 13px/1.4 var(--ui); color: var(--soft); } #cardlines h2:first-child { margin-top: 0; }
 li.good { color: var(--green); } li.bad { color: var(--orange); }
-#logkey { margin-top: 6px; padding: 3px 9px; font-size: 13px; } #logkey.on { border-color: var(--accent); }
+#logkey, #flagkey { margin-top: 6px; padding: 3px 9px; font-size: 13px; } #logkey.on, #flagkey.on { border-color: var(--accent); }
 #log { width: 262px; max-height: 46vh; overflow: auto; margin-top: 8px; text-align: left; font-size: 13px; line-height: 1.4; }
 #log > div { padding: 7px 0; border-top: 1px solid var(--line); } #right #log b { font: 600 15px/1.2 var(--head); } #log ul { list-style: none; margin: 3px 0 0; padding: 0; } #log p { margin: 3px 0 0; } #log .soon b { font-style: italic; color: var(--accent); }
 #title > div { max-width: 1080px; width: calc(100vw - 32px); text-align: left; padding: 30px 38px 24px; }
@@ -104,7 +108,7 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 #sides button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 #title .foot { margin: 14px 0 0; font-size: 14px; }
 #help table { margin: 12px auto; border-spacing: 18px 5px; font-size: 15px; text-align: left; }
-@media (max-height: 800px), (max-width: 1000px) { #sel table { margin-bottom: 6px; } #sel td { padding: 0; } #sel div { display: grid; grid-template-columns: 1fr 1fr; } #sel button { padding: 5px 7px; font-size: 12px; } }
+@media (max-height: 800px), (max-width: 1000px) { #sel .waits { grid-column: 1 / -1; font-size: 12px; } #sel table { margin-bottom: 6px; } #sel td { padding: 0; } #sel div { display: grid; grid-template-columns: 1fr 1fr; } #sel button { padding: 5px 7px; font-size: 12px; } }
 @media (max-height: 560px), (max-width: 1000px) {
   #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px 1fr; gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
   #top { top: 6px; gap: 12px; padding: 4px 10px; font-size: 13px; } #top b { font-size: 15px; } #story { width: 80px; } #right { top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }

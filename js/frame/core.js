@@ -131,7 +131,7 @@ addEventListener('resize', () => {
 const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
-  flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], release: ['r'], log: ['l'],
+  flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], release: ['r'], log: ['l'], allflags: ['n'],
   zoomin: ['Equal', 'NumpadAdd'], zoomout: ['Minus', 'NumpadSubtract'], zoomfit: ['Digit0', 'Numpad0'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => ['n' + n, ['Digit' + n, 'Numpad' + n]])),
 };

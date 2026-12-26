@@ -24,6 +24,7 @@ function handleInput() {
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
   if (wasPressed('log')) logOpen = !logOpen;
+  if (wasPressed('allflags')) toggleFlags();
   if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
   if (wasPressed('faster')) setSpeed(speed ? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] : lastSpeed);
   if (_rightClick) { _rightClick = false; cancelMode(); }        // a right drag moves the map instead
@@ -74,15 +75,17 @@ function act() {
 }
 function refuse(p, text) { popAt(p.x, 1.2, p.z, text, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); }
 
+const waitChoices = b => RULES.gather.filter(n => n <= stat(b, 'keeps'));
 const upgradeCost = b => b.level < 2 ? Math.round(b.type.cost * UPGRADE[b.level]) : null;
-function command(what) {
+function command(what, value) {
   let b = selected;
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
   if (!b || b === hall) return;
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'gather' && b.type.id === 'barracks') {
-    const choices = RULES.gather.filter(n => n <= stat(b, 'keeps'));
-    b.gather = choices[(choices.indexOf(b.gather) + 1) % choices.length];
+    const choices = waitChoices(b);
+    b.gather = value ?? choices[(choices.indexOf(b.gather) + 1) % choices.length];
+    if (/ (waits for \d+k|sends everyone at once)$/.test(report.notes.at(-1)) && report.notes.at(-1).includes(` ${label(b)} `)) report.notes.pop();   // only the last word counts
     note(`${label(b)} ${b.gather ? `waits for ${b.gather}k` : 'sends everyone at once'}`); sound(620, 0.04, 'triangle', 700, 0.06);
   }
   if (what === 'release' && b.type.id === 'barracks') {

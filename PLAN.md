@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Steps 4b to 4d are built, waiting for Daniel to play them. Next: Step 5, HUD**
+**Now: Step 5 is built, waiting for Daniel to play it. Next: to choose, a more dangerous late war (suggested by Claude after playtest 7) or ravens**
 
 ## Round 1
 
@@ -55,7 +55,9 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
   - [x] A picture on every card, in the colours of the theme
 - [x] **Step 4c: the code in files** (page, styles, rules, looks and data apart; the war itself is unchanged)
 - [x] **Step 4d: Germania One for headlines, and a debug toolkit** (the ` key; B switches the font)
-- [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
+- [x] **Step 5: HUD** (not playtested yet)
+  - [x] N shows or hides all barracks flags, with matching numbers
+  - [x] One button for each waiting size, instead of stepping through with V
 - [ ] **Ravens** (after Step 4, details to settle first)
 
 ## Optional, for review at the end

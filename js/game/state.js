@@ -71,10 +71,16 @@ function addBuilding(type, c, r) {
   return b;
 }
 
-function placeFlag(b) {
-  if (b.target === null) b.flag.position.set(b.home.x, 0, b.home.z);
-  else { const gate = ARMS[b.target].at(-1); b.flag.position.set(gate.x + (gate.x > 0 ? -1.6 : 1.6), 0, gate.z + (gate.z > 0 ? -1.5 : 1.5)); }
+// `besides`: flags already standing. One that would cover another steps aside, for the eye only: soldiers go to the spot itself.
+function placeFlag(b, besides = []) {
+  const gate = b.target === null ? null : ARMS[b.target].at(-1), at = b.flag.position;
+  if (gate) at.set(gate.x + (gate.x > 0 ? -1.6 : 1.6), 0, gate.z + (gate.z > 0 ? -1.5 : 1.5)); else at.set(b.home.x, 0, b.home.z);
+  while (besides.some(o => Math.abs(o.flag.position.x - at.x) < 1.3 && Math.abs(o.flag.position.z - at.z) < 0.9)) at.x += at.x > 0 ? -0.35 : 0.35;
 }
+// Barracks are numbered from oldest to newest, and close the gap when one is lost.
+const allBarracks = () => buildings.filter(b => b.type.id === 'barracks');
+let showFlags = saved.get('all-flags', false);
+function toggleFlags() { showFlags = !showFlags; saved.set('all-flags', showFlags); }
 
 function setFlag(b, spot) {
   if (spot.house !== undefined) {

@@ -52,6 +52,13 @@ function draw(dt) {
   }
   dust.count = n; dust.instanceMatrix.needsUpdate = true; dust.instanceColor.needsUpdate = true;
 
+  // The flag of the selected barracks, or all of them.
+  const raised = [];
+  for (const b of allBarracks()) {
+    b.flag.visible = state !== 'title' && (showFlags || b === selected);
+    if (b.flag.visible) { placeFlag(b, raised); raised.push(b); }
+  }
+
   let bar = 0; _q.copy(camera.quaternion);
   for (const b of buildings) {
     const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, big = 1 + b.level * 0.13;
@@ -62,7 +69,6 @@ function draw(dt) {
     if (arm) arm.rotation.x = -0.35 + (b.kick ?? 0) * 1.5;
     if (glow) glow.scale.setScalar(1 + Math.sin(_t * 9 + b.id) * 0.12);
     if (b.flag && b.wave > 0) { b.wave = Math.max(0, b.wave - dt * 2.5); b.flag.scale.setScalar(1 + b.wave * 0.5); }
-    if (b.flag) b.flag.visible = b === selected;                // only the selected barracks shows its flag
     if ((b.hp < b.max - 0.5 || b.ready > 0) && bar < 90) {
       const y = b === hall ? 4.9 : 2.9 * big, w = b === hall ? 2.6 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
       bars.back.setMatrixAt(bar, _m.compose(_p.set(b.x, y, b.z), _q, _s.set(w, 1.2, 1))); bars.back.setColorAt(bar, _c.set(PALETTE.background));
@@ -139,19 +145,21 @@ function drawPops(dt) {
 const tags = [];
 function drawTags() {
   const waiting = buildings.filter(b => b.gather && b.ready <= 0);       // a barracks shows how full it is
-  [...units, ...waiting].forEach((u, i) => {
+  const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, { b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }]);
+  const all = [...units, ...waiting, ...numbers];
+  all.forEach((u, i) => {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
-    const inside = u.type !== undefined, size = inside ? 0 : sizeOf(u);
-    const text = inside ? `${u.held} / ${u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
+    const inside = u.type !== undefined, size = inside || u.number ? 0 : sizeOf(u);
+    const text = u.number ? String(u.number) : inside ? `${u.held} / ${u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
     if (tag.text !== text) tag.el.textContent = tag.text = text;
     if (tag.color !== color) tag.el.style.borderColor = tag.color = color;
-    const look = 'size' + size + (selected?.type.id === 'barracks' && (inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');
+    const look = (u.number ? 'number' : 'size' + size) + (selected?.type.id === 'barracks' && (u.number ? u.b === selected : inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');
     if (tag.look !== look) tag.el.className = tag.look = look;
     if (tag.hidden !== false) tag.el.hidden = tag.hidden = false;
-    _p.set(u.x, inside ? 2.3 : u.lead || size === 2 ? 2.55 : 1.35 + u.troops * 0.09, u.z).project(camera);
+    _p.set(u.x, u.number ? u.y : inside ? 2.3 : u.lead || size === 2 ? 2.55 : 1.35 + u.troops * 0.09, u.z).project(camera);
     tag.x = (_p.x + 1) / 2 * innerWidth; tag.y = (1 - _p.y) / 2 * innerHeight;
     for (let j = 0; j < i; j++) if (Math.abs(tags[j].x - tag.x) < 34 && Math.abs(tags[j].y - tag.y) < 19) { tag.y = tags[j].y - 20; j = -1; }     // stack up rather than cover
     tag.el.style.transform = `translate(${tag.x}px, ${tag.y}px) translate(-50%, -50%)`;
   });
-  for (let i = units.length + waiting.length; i < tags.length; i++) if (!tags[i].hidden) tags[i].el.hidden = tags[i].hidden = true;
+  for (let i = all.length; i < tags.length; i++) if (!tags[i].hidden) tags[i].el.hidden = tags[i].hidden = true;
 }

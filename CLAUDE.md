@@ -218,7 +218,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 ### Step 2f: gathering and flags (built, waiting for Daniel to play it)
 
 - Daniel's idea: gathering is the player's choice, per barracks. V cycles `RULES.gather`. Off by default. The gathering place on the road was replaced by Step 2h.
-- Only the selected barracks shows its flag.
+- Only the selected barracks shows its flag, unless N shows them all (Step 5).
 - `SAVE_VERSION` is 6.
 
 ### Step 2g: bigger map and camera (built, waiting for Daniel to play it)
@@ -279,9 +279,11 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Daniel picked Germania One over MedievalSharp and Skranji for the title, headlines, house and building names (`--head`). Story text and numbers keep their fonts. First choice was the Ukrainian Tsybulka, which is only given for a donation and may lack English letters.
 - The debug toolkit is Daniel's idea: a panel for trying things while playing, to grow with more tools. The ` key opens it. Tools are entries in `TOOLS`, and their keys work only while it is open. The first tool is B, which switches the headline font. `window.CIB` for tests lives in the same file.
 
-### Step 5: HUD
+### Step 5: HUD (built, waiting for Daniel to play it)
 
-- Daniel's idea: a switch to show or hide all barracks flags. When on, barracks are numbered from oldest to newest and their flags show the same number.
+- Daniel's idea: N shows or hides the flags of all barracks (`showFlags`, remembered, off at first). While on, barracks are numbered from oldest to newest, their flags show the same number, and the panel names it. Losing a barracks closes the gap, so later ones move down a number.
+- Flags at the same spot step aside so all can be seen (`placeFlag()`). Only the picture moves: soldiers still go to the spot itself.
+- The panel has a button for each waiting size the level can keep. V still cycles. 0 sends out everyone inside at once and keeps sending. The war report keeps only the last of several choices in a row.
 
 ## Proposed: ravens (Daniel's idea, suggested for after Step 4, details not settled)
 
