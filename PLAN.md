@@ -40,6 +40,10 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 2i: levels that say what they do** (not playtested yet)
   - [x] Barracks: a soldier limit and faster training per level
   - [x] Every panel shows what the next level changes
+- [x] **Step 2j: orders that arrive** (not playtested yet)
+  - [x] Soldiers no longer miss a new flag
+  - [x] Selecting a barracks highlights its soldiers
+  - [x] R sends everyone inside out at once
 - [x] **Step 3: colours** (Thornspire is greyish black, so the bottom castles no longer look alike)
 - [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)

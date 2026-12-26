@@ -117,6 +117,16 @@ Daniel won, sworn to Greymarch, renown 15,810. From his war report:
 
 Daniel wants the game to move forward with features now, not only balance. Loot and the report came first (Step 2e), a harder late war is on the optional list.
 
+## Playtest 6 (26 Dec 2026, after Step 3)
+
+Daniel won, sworn to Greymarch, renown 11,818, and called it a nice, smooth run. From his report and notes:
+
+- This time he did rearrange: moved towers, rebuilt the corner Thornspire kept breaking, re-aimed barracks. He ended with 1,122 gold.
+- News anger wore off too fast. The Black Harvest turned Saltreach hostile, and killing Thornspire's columns (about 20 relation a minute at that size) undid it almost at once. Fixed in Step 4.
+- Soldiers stood on his road and ignored a new flag. A real bug from Step 2h, fixed in Step 2j.
+- He could not tell which soldiers belong to which barracks, and wants to send soldiers out early in an emergency. Both in Step 2j.
+- Still easy at the end: no building lost after 8:27, hall at 100%. See the optional list.
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
@@ -210,6 +220,12 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Tower damage per level is as before, except Ballista III: part of its bolt was wasted, since a hit cannot take more than one soldier's health. It now kills 19k of a 24k column in one pass, was 15k.
 - Buildings gain strength as before. How fast they die is a separate question that Daniel wants to leave for now.
 - Bots that build and upgrade won 38 of 80 wars (47 of 80 before), those that also raid 62 of 80 (56 before). Their peak army fell from about 52k to 32k.
+
+### Step 2j: orders that arrive (built, waiting for Daniel to play it)
+
+- `follow()`: a barracks with its flag on a castle keeps sending its soldiers there. Before, the order was given once, and only to soldiers within half a unit of the player's land, so anyone chasing an enemy or guarding by the edge stayed behind for good.
+- Selecting a barracks rings all its soldiers and lights up their numbers (`belongs()`). The panel says how many guard and how many raid.
+- R sends everyone inside to the flag at once, without changing the V setting.
 
 ### Step 3: colours (done as far as Daniel wants for now)
 
