@@ -37,7 +37,7 @@ The question every change should serve: **when the news turns a house against yo
 - The hall. Losing it ends the round, since there was no other way to lose.
 - The sworn house never turns on you, but the story can make it collapse for a while.
 - Thanks for good deeds stop at `RULES.cheerLimit`, so the news still matters.
-- A war lasts 740 seconds of game time. Surviving it wins.
+- A war lasts 740 seconds of game time, about 17:37 at 1x. Surviving it wins.
 
 ## Names
 
@@ -52,6 +52,7 @@ The file follows the omarchy-make-game template. Leave the two parts marked THE 
 - `ARMS`, `CASTLES`, `ORE`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
+- `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape (Step 2 will). `restoreRound()` is called once at the very end of the file, a second deliberate frame edit.
 - `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es. `drawInterface()` updates the panels.
 
 Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. Balance was checked by running simple bots through full wars: ones that build but never adapt won about two in three, one that does nothing usually lost. Repeat that after changing combat numbers.
@@ -66,15 +67,24 @@ Daniel loved it and lasted 10:42 on his first try, almost certainly sworn to Gre
 - He missed most of the news because he was busy with the fighting.
 - Halvern seemed to switch sides at random, and that lost him the game.
 
+## Playtest 2 (26 Dec 2026, after Step 1)
+
+Daniel won, sworn to Greymarch. His notes:
+
+- The pace is right for now, with 0.5x and 2x used at times. Revisit as features land.
+- The news worked on him: he added towers by the hall when Saltreach switched, and moved barracks flags to cover the flank when Halvern was reborn.
+- No flaws seen in damage or resources.
+- Hostility grows too fast and nothing lowers it. Helping an ally by raiding is a one-way ticket to fighting three houses at once.
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
 
-### Step 1: saves and pace
+### Step 1: saves and pace (done, Daniel approved the pace)
 
-- Save the round with `saved.set('state', ...)` every few seconds and restore it on load, because each live reload restarts the war. Clear it when a round ends. Skip all of it when `FIXED_SEED` is true. Units point at each other and at their barracks, so save those links as ids.
-- Make 1x about 30% slower than now.
-- Speeds become Hold, 0.5x, 1x, 2x. Remove 3x. `update()` runs `simulate(dt)` a whole number of times, so 0.5x has to pass half the `dt`. Update the F key and its tooltips.
+- The round is saved every 3 seconds and when the page closes, and comes back paused. It is cleared when a round ends or the player gives up (N twice on the pause screen). `#seed` skips all of it.
+- `RULES.pace` is 0.7 game seconds per real second at 1x. All other times are in game seconds, so a 740 second war is about 17:37 at 1x.
+- Speeds are Hold, 0.5x, 1x, 2x.
 
 ### Step 2: troops merge into stacks
 
@@ -102,6 +112,16 @@ Proposed by Claude so the balance survives, not yet confirmed by Daniel:
 - Big news holds time and shows a card with what changed for the player ("Halvern: neutral to hostile") until Space or a click.
 - Rumours do not stop time, but they name the house and come 30 seconds ahead.
 - A small log of past news.
+
+## Proposed: ravens (Daniel's idea, not yet scheduled or settled)
+
+A way to repair relations, or gamble with them. The texts are examples, not final.
+
+- The player sends a raven to any house. Time stops and three random offers appear, each with a success chance: a marriage, a gift of pigs, a threat.
+- An offer can give or cost resources and move the relation either way. What a house wants keeps changing.
+- Friendly houses get better offers and odds, hostile ones worse.
+- Ravens are rare: a cap of 2 or 3, about 5 minutes to restock.
+- This is not the dropped tribute menu as long as the player always starts it. Houses never interrupt with requests.
 
 ## Later
 

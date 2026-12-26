@@ -115,7 +115,7 @@
   </div>
   <div id="right" class="panel">
     <div>Renown <b id="score">0</b> <span class="dim">best <span id="best">—</span></span></div>
-    <div id="speed"><button data-s="0" title="Hold time, you can still build (H)">Hold</button><button data-s="1">1×</button><button data-s="2" title="F">2×</button><button data-s="3" title="F">3×</button></div>
+    <div id="speed"><button data-s="0" title="Hold time, you can still build (H)">Hold</button><button data-s="0.5" title="Half speed (F)">0.5×</button><button data-s="1" title="Normal speed (F)">1×</button><button data-s="2" title="Double speed (F)">2×</button></div>
   </div>
   <div id="news" class="panel" role="status"><h2></h2><p></p></div>
   <div id="hint" class="panel"></div>
@@ -138,6 +138,8 @@
   <h1>Paused</h1>
   <p>Press <span class="key">Esc</span> to resume</p>
   <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+  <p id="giveup"></p>
+  <p class="dim">Your war is saved. It will wait here, paused, until you come back.</p>
 </div></div>
 
 <div id="over" class="screen"><div>
@@ -155,7 +157,7 @@
     <tr><td class="key">Click / Space</td><td>Build, select, confirm</td></tr>
     <tr><td class="key">T</td><td>Barracks: move the flag (then click a road or castle, or 1–4 for a castle)</td></tr>
     <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
-    <tr><td class="key">H · F</td><td>Hold time and keep building · speed</td></tr>
+    <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
     <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
     <tr><td class="key">M</td><td>Sound on or off</td></tr>
   </table>
@@ -378,6 +380,7 @@ let _helpFrom = 'title';
 // =============================================================================
 const RULES = {
   startGold: 170, hallIncome: 1.3, hallFood: 8, hallHp: 700,
+  pace: 0.7,                 // game seconds per real second at 1×; every other time here is in game seconds
   storyLength: 740,          // seconds until the war ends and you win
   rumourLead: 18,            // seconds a rumour runs ahead of its news
   friendlyAt: 30, hostileAt: -30, towersAt: -55, everythingAt: -80,   // where a relation changes behaviour
@@ -519,14 +522,14 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; gold = RULES.startGold; blight = 1; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; speed = 1; newsLeft = 0; rumour = null;
+  mode = null; selected = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null;
   houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 2 + i * 2.5, queue: 0 }));
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (houses[h].marches === side) relation[h] = -36;
   relation[houses[side].marches] = -42;
   relation[side] = 70;
-  beats = STORY.map(beat => ({ at: beat.at + (beat.steady ? 0 : (random() * 2 - 1) * 12), make: beat.ways[Math.floor(random() * beat.ways.length)] }));
-  hall = { type: { id: 'hall', name: 'Your hall', hp: RULES.hallHp }, x: HALL.x, z: HALL.z, hp: RULES.hallHp, max: RULES.hallHp, level: 0, ready: 0, calm: 99, size: 1.7, model: hallModel };
+  beats = STORY.map((beat, i) => ({ at: beat.at + (beat.steady ? 0 : (random() * 2 - 1) * 12), story: i, way: Math.floor(random() * beat.ways.length) }));
+  hall = { id: 0, type: { id: 'hall', name: 'Your hall', hp: RULES.hallHp }, x: HALL.x, z: HALL.z, hp: RULES.hallHp, max: RULES.hallHp, level: 0, ready: 0, calm: 99, size: 1.7, model: hallModel };
   hallModel.visible = true; scene.add(hallModel);
   buildings.push(hall);
   const first = addBuilding(TYPE.barracks, 7, 3); first.ready = 0;
@@ -807,7 +810,7 @@ function updateHouses(dt) {
 
 function updateStory() {
   if (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
-    rumour = { at: beats[0].at, beat: beats[0].make() };
+    rumour = { at: beats[0].at, beat: STORY[beats[0].story].ways[beats[0].way]() };
     rumour.push = outcome(rumour.beat);
     announce('rumour', 'A rumour reaches you', rumour.beat.rumour, 9);
     sound(300, 0.25, 'sine', 240, 0.12);
@@ -844,7 +847,11 @@ function announce(kind, head, body, seconds) {
 function update(dt) {
   handleInput();
   newsLeft -= dt;
-  for (let i = 0; i < speed && state === 'playing'; i++) simulate(dt);
+  // Fast speeds take more steps, slow ones take shorter steps, so no step is ever longer than at 1×.
+  const steps = Math.ceil(speed);
+  for (let i = 0; i < steps && state === 'playing'; i++) simulate(dt * RULES.pace * speed / steps);
+  if (state !== 'playing') dropSave();
+  else if ((_saveIn -= dt) <= 0) saveRound();
 }
 
 function simulate(dt) {
@@ -858,6 +865,81 @@ function simulate(dt) {
     endRound(true, { title: 'The war is over', detail: `The Crossing still stands, with ${kept} buildings and the friendship of ${friends}. Renown ${formatScore(score)}.` });
   }
 }
+
+// ---- The saved round ----------------------------------------------------------------------
+// Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
+// Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
+const SAVE_VERSION = 1, SAVE_EVERY = 3;
+let _saveIn = SAVE_EVERY;
+const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
+const roadPoint = code => ARMS[Math.floor(code / 1000)][code % 1000];
+
+function packRound() {
+  const unitId = u => u && !u.dead ? u.slot : null, news = $('news');
+  return {
+    v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, speed, lastSpeed, nextId: _nextId,
+    news: { kind: news.classList.contains('rumour') ? 'rumour' : 'news', head: news.children[0].textContent, body: news.children[1].textContent, left: newsLeft },
+    buildings: buildings.map(({ model, flag, type, ...b }) => ({ ...b, type: type.id })),
+    units: units.filter(u => !u.dead).map(u => ({
+      ...u, foe: unitId(u.foe), prey: u.prey?.hp > 0 ? u.prey.id : null, route: u.route && u.route.map(p => roadCodes.get(p)),
+      barracks: u.barracks && (u.barracks.id ?? { home: u.barracks.home }),      // an id, or just a place once its barracks is gone
+    })),
+    shots: shots.map(s => ({ ...s, target: unitId(s.target) })),
+  };
+}
+
+function unpackRound(data) {
+  chooseSide(data.side);
+  for (const b of buildings) { if (b !== hall) scene.remove(b.model); if (b.flag) scene.remove(b.flag); }
+  buildings = [hall];
+  ({ time, gold, blight, score, relation, houses, beats, rumour, speed, lastSpeed } = data);
+  if (beats.some(b => !STORY[b.story]?.ways[b.way])) throw new Error('the story has changed');
+  for (const { type, ...rest } of data.buildings) {
+    const b = type === 'hall' ? hall : addBuilding(TYPE[type], rest.c, rest.r);
+    Object.assign(b, rest);
+    if (b.flag) placeFlag(b);
+  }
+  const built = new Map(buildings.map(b => [b.id, b])), alive = new Map(data.units.map(u => [u.slot, u]));
+  units = data.units;
+  for (const u of units) {
+    u.foe = alive.get(u.foe) ?? null; u.prey = built.get(u.prey) ?? null; u.route = u.route && u.route.map(roadPoint);
+    if (typeof u.barracks === 'number') u.barracks = built.get(u.barracks);
+  }
+  shots = data.shots.map(s => ({ ...s, target: alive.get(s.target) ?? null }));
+  _nextId = data.nextId;
+  announce(data.news.kind, data.news.head, data.news.body, data.news.left);
+}
+
+function saveRound() { _saveIn = SAVE_EVERY; if (!FIXED_SEED) saved.set('state', packRound()); }
+function dropSave() { if (!FIXED_SEED) saved.remove('state'); }
+function restoreRound() {
+  const data = FIXED_SEED ? null : saved.get('state', null);
+  if (!data) return;
+  try {
+    if (data.v !== SAVE_VERSION) throw new Error('made by another version');
+    unpackRound(data);
+    show('paused');                    // never let the war run on while nobody is looking
+  } catch (error) {
+    console.warn('The saved round could not be used:', error.message);
+    dropSave(); reset();
+  }
+}
+addEventListener('pagehide', () => { if (inRound()) saveRound(); });
+
+// Giving up a war from the pause screen: N, then N again.
+let _giveUp = false;
+function askGiveUp(sure) {
+  _giveUp = sure;
+  $('giveup').innerHTML = sure ? 'Press <span class="key">N</span> again to give up this war for good' : 'Press <span class="key">N</span> to start a new war';
+}
+askGiveUp(false);
+addEventListener('keydown', event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  const n = state === 'paused' && event.key.toLowerCase() === 'n';
+  if (n && _giveUp) { dropSave(); show('title'); }
+  askGiveUp(n && !_giveUp);
+});
 
 // ---- Input ------------------------------------------------------------------------------
 let _pointerMoved = false, _hover = null;
@@ -881,10 +963,11 @@ function handleInput() {
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
   if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
-  if (wasPressed('faster')) setSpeed(speed % 3 + 1);
+  if (wasPressed('faster')) setSpeed(speed ? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] : lastSpeed);
   if (wasClicked(2)) cancelMode();
   if (wasClicked(0) || wasPressed('action')) act();
 }
+const SPEEDS = [0.5, 1, 2];
 function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
 function cancelMode() { if (!mode && !selected) return false; if (mode) mode = null; else selected = null; return true; }
 function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = null; }
@@ -1510,8 +1593,9 @@ build();
 if (typeof resized === 'function') resized();
 reset();
 chooseSide(side);
+restoreRound();
 renderer.setAnimationLoop(frame);
-if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
+if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
 </script>
 </body>
 </html>
