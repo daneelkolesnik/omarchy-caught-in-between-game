@@ -3,7 +3,7 @@
 // ---- Ravens ---------------------------------------------------------------------------
 // The player sends a raven to a house, it arrives, and only then three offers show up. All times are game seconds.
 const RAVENS = {
-  start: 3, most: 3, every: 210,       // ravens at the start, at most, and the time until a new one is trained. 3 is for testing
+  start: 3, most: 3, every: 84,        // ravens at the start, at most, and the time until a new one is trained. 3 is for testing
   flight: 9,
   wants: 150,                          // how long a house wants the same gift
   gold: [60, 60], pigs: [40, 50], grain: [4, 3], fast: 90,      // what gifts cost. Grain is food for thousands of soldiers, missing for `fast` seconds

@@ -164,6 +164,18 @@ Daniel won, sworn to Greymarch, renown 13,986. No building lost, hall at 100%.
 - Halvern and Greymarch ended as friends, so again two of the four biggest armies were harmless.
 - R was used on six barracks within 3 seconds (11:24 to 11:27), and on four again at 11:53. One order for all barracks would help.
 
+## Playtest 9 (26 Dec 2026, after Step 8)
+
+Daniel lost at 6:09, sworn to Greymarch, renown 3,704. From the war report:
+
+- The hall went from 100% at 6:00 to nothing at 6:09. Saltreach was at -85 (attacks everything) after The Grey Oath, and its column was 10k. At that time one stack does about 76 damage a second to a building, so the hall's 700 lasts about 9 game seconds (13 s at 1x). `siege` drives this.
+- The bottom left corner fell first: tar pit 5:54, archers 5:56, farm 5:59. No building went up between the news at 5:50 and the end.
+- From 5:35 all four barracks waited for 12k. The army was 41k, but the report does not say how many were inside. After the news two barracks were aimed at Saltreach's castle, none at the road by the hall.
+- 495 gold was unspent.
+- Three ravens went out in the first minute (one unanswered, a toll of 75 gold, a favour missed at 23k of 25k), then none, though one was back at about 3:49.
+
+Daniel's conclusions: ravens every 2 minutes, and the RTS side is missing. See "The next big change".
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
@@ -319,7 +331,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 Daniel's idea: a way to repair relations, or gamble with them. Houses never write first, which keeps this apart from the dropped tribute menu.
 
 - R in a castle's panel sends a raven. It is spent before the options are known. It flies `flight` game seconds, then time stops and a card shows three random offers with exact odds (Daniel wants numbers for now). Keys 1 to 3 or a click choose, Esc says nothing.
-- Three ravens at the start and at most, a new one every 210 game seconds (5 minutes at 1x). **Three is a test value: remind Daniel to settle it after playtests.**
+- Three ravens at the start and at most, a new one every 84 game seconds (2 minutes at 1x, Daniel's number after playtest 9, was 5 minutes). Revisit it when the pace changes. **Three is a test value: remind Daniel to settle it after playtests.**
 - Numbers and answers are in `js/data/ravens.js`, rules in `js/game/ravens.js`, the bird in `js/looks/ravens.js`.
 - Hostile and neutral houses: gifts, a marriage (once per house, annoys that house's enemies), a threat (hostile: no army for a while, neutral: a toll), a favour (kill so many of its enemy's soldiers in time). Friends and the sworn house: ask for gold, grain or an army right now, or a favour paid in gold.
 - The price is paid whatever the answer. The panel says which gift the house would like now. It changes every 150 game seconds, and in a famine everyone wants grain.
@@ -328,6 +340,10 @@ Daniel's idea: a way to repair relations, or gamble with them. Houses never writ
 - Times on raven cards and in the castle panel are real seconds at 1x (`realTime()`). The barracks panel still shows game seconds.
 - `SAVE_VERSION` is 11. Four seeded wars without ravens ended exactly as before. Nothing is known yet about how much easier ravens make the war.
 - Idea for later: an offer to sell a secret.
+
+## The next big change (Daniel's idea after playtest 9, on its own branch, not started)
+
+Slow the game down a lot and build up the RTS side, which Daniel misses. Named so far: town hall upgrades, more resources to gather, tower specializations, different kinds of troops. Settle the design with Daniel first. It changes the pace, so every time and price has to be looked at again, ravens included.
 
 ## Optional, for the end of the plan
 

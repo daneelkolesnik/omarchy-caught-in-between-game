@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Steps 7 and 8, castle panels and ravens, are built and waiting for Daniel to play them. Next: decide on the next big addition**
+**Now: round 1 is built. Next: design the slower game with more RTS, on its own branch**
 
 ## Round 1
 
@@ -63,8 +63,17 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
 - [x] **Step 8: ravens** (not playtested yet)
   - [x] R in a castle's panel sends one; three offers with their odds when it arrives
   - [x] Gifts, marriage, threats, favours, and asking friends for help
+  - [x] A new raven every 2 minutes at 1x, was 5 (playtest 9)
   - [ ] Settle how many ravens you get (3 for testing)
-- [ ] Then decide on the next big addition: kinds of troops, or commanding armies directly
+
+## Next big change: a slower game with more RTS (own branch, design first)
+
+- [ ] A much slower pace
+- [ ] Town hall upgrades
+- [ ] More resources to gather
+- [ ] Tower specializations
+- [ ] Different kinds of troops
+- [ ] Decide: commanding armies directly
 
 ## Optional, for review at the end
 
