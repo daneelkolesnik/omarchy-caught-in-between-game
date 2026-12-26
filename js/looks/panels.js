@@ -31,6 +31,7 @@ function buildInterface() {
     const offer = e.target.closest('[data-offer]');
     if (offer) chooseOffer(Number(offer.dataset.offer)); else if (e.target.closest('#cardquiet')) sayNothing();
   });
+  $('tasks').addEventListener('click', e => { const i = [...$('tasks').children].indexOf(e.target.closest('.task')); if (i >= 0 && state === 'playing') viewCastle(ravens.tasks[i].house); });
   $('ravenkey').addEventListener('click', () => { if (viewed !== null && state === 'playing') sendRaven(viewed); });
   $('logkey').addEventListener('click', () => { logOpen = !logOpen; });
   $('flagkey').addEventListener('click', toggleFlags);
@@ -66,13 +67,33 @@ function factsTable(b) {
   const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
   return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
 }
+// Favours you agreed to, under the list of houses. The rows are rebuilt only when a favour comes or goes, so hovering is steady.
+function drawTasks() {
+  const panel = $('tasks'), { tasks } = ravens, key = tasks.map(t => [t.house, t.foe, t.until]).join('|');
+  panel.hidden = !tasks.length;
+  if (panel.dataset.key !== key) {
+    panel.dataset.key = key;
+    panel.innerHTML = tasks.map(t => `<div class="task">${arms(t.house)}<b>Kill ${HOUSES[t.foe].name}</b><span class="left"></span><div class="bar"><i></i></div><span class="done"></span><div class="tip panel"><b>A favour for ${HOUSES[t.house].name}</b><p>Kill ${t.need}k soldiers of ${HOUSES[t.foe].name}. Only those your towers and soldiers kill count.</p><p class="good">In time: ${effectWords(t.reward, t.house)}</p><p class="bad">Too late: ${effectWords(t.fail, t.house) || 'nothing happens'}</p></div></div>`).join('');
+  }
+  if (!tasks.length) return;
+  tasks.forEach((t, i) => {
+    const [, , left, bar, done] = panel.children[i].children, rest = Math.max(0, t.until - time);
+    left.textContent = clockText(rest / RULES.pace); left.classList.toggle('late', rest < 40);
+    bar.firstElementChild.style.width = Math.min(100, t.done / t.need * 100) + '%';
+    done.textContent = `${Math.min(t.done, t.need)} / ${t.need}k`;
+  });
+  // Directly under the houses; one line each when the panel below needs the room.
+  const houses = $('houses'), below = [$('castle'), $('sel')].find(el => !el.hidden);
+  panel.style.top = houses.offsetTop + houses.offsetHeight + 8 + 'px';
+  panel.classList.remove('tight');
+  if (below && panel.offsetTop + panel.offsetHeight > below.offsetTop - 6) panel.classList.add('tight');
+}
 // The panel of a castle. A new fact about a house is one more row in castleFacts().
 const DEED_OF_FRIENDS = 'fights your enemies on your land';
 function castleFacts(h) {
   const house = houses[h];
   if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none']];
-  const task = taskFor(h);
-  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['Marches on', HOUSES[house.marches].name], ['Sends each time', columnOf(h) + 'k soldiers'], house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]]), ...(task ? [[`Favour: ${HOUSES[task.foe].name}`, `${task.done} / ${task.need}k`], ['Time left', realTime(task.until - time)]] : [])];
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['Marches on', HOUSES[house.marches].name], ['Sends each time', columnOf(h) + 'k soldiers'], house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
 }
 function drawCastle() {
   const panel = $('castle'), h = viewed;
@@ -132,7 +153,7 @@ function drawInterface() {
     setBar(el.fill, 0, r, color);
     el.st.textContent = moodOf(h) + (!friendly(h) && houses[h].might > 0 && forgiving(houses[h]) && !bitter(h) ? ', calming' : '');
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
-    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : taskFor(h) ? `Favour: ${taskFor(h).done} / ${taskFor(h).need}k of ${HOUSES[taskFor(h).foe].name}` : `Marching on ${HOUSES[houses[h].marches].name}`;
+    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Fights ${HOUSES[houses[h].marches].name}`;
     el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
@@ -147,6 +168,7 @@ function drawInterface() {
   $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? flagHint() : speed === 0 ? 'Time is held. You can still build' : '';
   drawCastle();
   const panel = $('sel'), b = selected; panel.hidden = !b;
+  drawTasks();
   if (!b) { panel.dataset.key = ''; return; }
   const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;

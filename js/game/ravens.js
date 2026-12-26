@@ -8,7 +8,7 @@ const mealsNow = () => ravens.meals.reduce((n, m) => n + m.food, 0);
 const taskFor = h => ravens.tasks.find(t => t.house === h);
 const wantedBy = h => blight < 1 ? 'grain' : WANTS[h][Math.floor(time / RAVENS.wants) % WANTS[h].length];
 const rulerOf = h => HOUSES[h].rulers[houses[h].ruler][0];
-const realTime = s => `${Math.round(s / RULES.pace)} s`;               // as the player's clock runs at 1×
+const realTime = s => { const n = Math.max(0, Math.round(s / RULES.pace)); return n < 90 ? `${n} s` : `${clockText(n)} min`; };               // as the player's clock runs at 1×
 const upTo5 = n => Math.round(n / 5) * 5;
 
 // Why no raven can fly there now, or null.
@@ -51,8 +51,8 @@ function offersFor(h) {
   }
   const prey = [0, 1, 2, 3].filter(k => k !== side && !friendly(k) && foes(h, k)).sort((a, b) => (houses[h].marches === b) - (houses[h].marches === a))[0];
   if (prey !== undefined && !taskFor(h)) {
-    const need = Math.max(4, Math.round(columnOf(prey) * (anger(prey) ? RAVENS.hunted : RAVENS.spared)));
-    pool.push({ kind: 'favour', title: `A favour: kill ${need}k of ${HOUSES[prey].name}`, odds: 100, yes: { task: { house: h, foe: prey, need, reward: friend ? { gold: upTo5(byDay(RAVENS.favourPays)) } : push(RAVENS.favourWins), fail: push(RAVENS.broken) } }, no: {} });
+    const need = Math.max(4, Math.round(columnOf(prey) * byDay(anger(prey) ? RAVENS.hunted : RAVENS.spared)));
+    pool.push({ kind: 'favour', title: `A favour: kill ${need}k of ${HOUSES[prey].name}`, odds: 100, yes: { task: { house: h, foe: prey, need, reward: friend ? { gold: upTo5(byDay(RAVENS.favourPays)) } : push(Math.round(byDay(RAVENS.favourWins))), fail: push(Math.round(byDay(RAVENS.broken))) } }, no: {} });
   }
   if (friend) pool.push(
     { kind: 'gold', title: 'Ask for gold', odds: odds(40 + r * 0.4), yes: { gold: upTo5(byDay(RAVENS.lend)) }, no: push(RAVENS.begging) },

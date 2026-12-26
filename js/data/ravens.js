@@ -10,8 +10,10 @@ const RAVENS = {
   wanted: 25, unwanted: 12,            // what a gift is worth to them
   dowry: [90, 90], wedding: 60, jilted: -20, jealous: -20,      // a marriage: its price, a yes, a no, and what their enemies think of it
   halt: 60, toll: [70, 60], insult: -20,                       // a threat: how long armies stay home, what a neutral house pays, the price of failing
-  favourTime: 120, favourWins: 35, favourPays: [100, 80], broken: -10,
-  hunted: 2.5, spared: 1.25,           // how many columns of its enemy a favour asks for: of a hostile house, of a peaceful one
+  // A favour: early ones ask little and pay little, late ones ask and pay more. In 3 game minutes a simple defence kills
+  // about 1.6 columns of a hostile house early in the war and 2.7 late, and a good player far more. So these are a real task, but a fair one.
+  favourTime: 180, favourWins: [20, 20], favourPays: [80, 120], broken: [-5, -10],
+  hunted: [1.6, 0.9], spared: [0.5, 0.5],           // how many columns of its enemy a favour asks for: of a hostile house, of a peaceful one
   lend: [90, 70], feast: 6, feastTime: 120, begging: -8,        // what friends give, and how they like being asked in vain
 };
 // What each house likes to get, in turns. Famine makes everyone want grain.

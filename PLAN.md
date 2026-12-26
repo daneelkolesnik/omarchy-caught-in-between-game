@@ -64,6 +64,8 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
   - [x] R in a castle's panel sends one; three offers with their odds when it arrives
   - [x] Gifts, marriage, threats, favours, and asking friends for help
   - [x] A new raven every 2 minutes at 1x, was 5 (playtest 9)
+  - [x] Favours that fit the stage of the war, with more time
+  - [x] A panel for running favours, under the list of houses
   - [ ] Settle how many ravens you get (3 for testing)
 
 ## Next big change: a slower game with more RTS (own branch, design first)

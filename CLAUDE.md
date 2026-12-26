@@ -341,6 +341,14 @@ Daniel's idea: a way to repair relations, or gamble with them. Houses never writ
 - `SAVE_VERSION` is 11. Four seeded wars without ravens ended exactly as before. Nothing is known yet about how much easier ravens make the war.
 - Idea for later: an offer to sell a secret.
 
+### Step 8b: fair favours and a task panel (built, waiting for Daniel to play it)
+
+- Daniel's notes: 25k in 2 game minutes was out of reach that early, with the ally killing most of them first, there was no clock to see, and the favour text in the list of houses stretched the relation bars.
+- A favour now lasts 180 game seconds (4:17 at 1x) and grows with the war (`byDay`): about 16k of a hostile house at 1:00, 80k at the end, a good deal less for a peaceful one. Rewards grow too: relation +20 to +40, gold 80 to 200. Failing costs 5 to 15.
+- Measured with bots that never upgrade: in 3 game minutes they kill about 1.6 columns of a hostile house early on and 2.7 late. When given favours without trying for them, they finished 5 of 13. Some early ones got 0 kills, because the ally killed everyone first. Watch that in playtests.
+- `drawTasks()`: a panel under the list of houses, only there while a favour runs, with count, bar and time left at 1x. Hover for the details, click for the castle. It shrinks to one line per favour when the panel below needs the room.
+- `realTime()` shows minutes from 90 s on.
+
 ## The next big change (Daniel's idea after playtest 9, on its own branch, not started)
 
 Slow the game down a lot and build up the RTS side, which Daniel misses. Named so far: town hall upgrades, more resources to gather, tower specializations, different kinds of troops. Settle the design with Daniel first. It changes the pace, so every time and price has to be looked at again, ravens included.
