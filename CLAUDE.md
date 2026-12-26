@@ -80,11 +80,20 @@ Daniel won, sworn to Greymarch. His notes:
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
 
+One commit per step, all on branch `round-1`, until Daniel says to push, switch or revert. Keep `PLAN.md` current as work moves: Daniel keeps it open beside the game.
+
 ### Step 1: saves and pace (done, Daniel approved the pace)
 
 - The round is saved every 3 seconds and when the page closes, and comes back paused. It is cleared when a round ends or the player gives up (N twice on the pause screen). `#seed` skips all of it.
 - `RULES.pace` is 0.7 game seconds per real second at 1x. All other times are in game seconds, so a 740 second war is about 17:37 at 1x.
 - Speeds are Hold, 0.5x, 1x, 2x.
+
+### Step 1b: gentler hostility (done, not playtested yet)
+
+- `raidAnger` went from 2.2 to 1.5 per soldier.
+- Anger from raids fades: 20 game seconds after the last raider lands, the house forgives 0.2 a second (`forgetAfter`, `forget`), until all raid anger is gone. Its panel says "calming". Each house keeps its unforgiven raid anger in `grudge`; see `updateGrudges()`.
+- Anger from the news never fades.
+- Bots that raid in bursts won 11 of 30 wars, against 8 of 32 before. Too few wars to call the win rate settled.
 
 ### Step 2: troops merge into stacks
 
@@ -113,7 +122,7 @@ Proposed by Claude so the balance survives, not yet confirmed by Daniel:
 - Rumours do not stop time, but they name the house and come 30 seconds ahead.
 - A small log of past news.
 
-## Proposed: ravens (Daniel's idea, not yet scheduled or settled)
+## Proposed: ravens (Daniel's idea, suggested for after Step 4, details not settled)
 
 A way to repair relations, or gamble with them. The texts are examples, not final.
 

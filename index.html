@@ -385,7 +385,8 @@ const RULES = {
   rumourLead: 18,            // seconds a rumour runs ahead of its news
   friendlyAt: 30, hostileAt: -30, towersAt: -55, everythingAt: -80,   // where a relation changes behaviour
   swornFloor: 40,            // the house you swore to never drops below this
-  raidGold: 7, raidAnger: 2.2, raidCheer: 0.4,   // per soldier that reaches a castle
+  raidGold: 7, raidAnger: 1.5, raidCheer: 0.4,   // per soldier that reaches a castle
+  forgetAfter: 20, forget: 0.2,   // this long after the last raid, a house forgives that much raid anger a second
   bounty: 2, killCheer: 0.2, // per hostile soldier you kill on your land
   cheerLimit: 50,            // thanks for your deeds stop here, so the news still matters
   soldierSpeed: 2.1, siegeSeconds: 15,
@@ -673,7 +674,9 @@ function arrive(u) {
   gold += RULES.raidGold; score += 15;
   popAt(u.x, 2.2, u.z, '+' + RULES.raidGold, PALETTE.yellow);
   sound(880, 0.07, 'triangle', 1250, 0.05);
+  const before = relation[u.raid], raided = houses[u.raid];
   shift(u.raid, -RULES.raidAnger);
+  raided.grudge = (raided.grudge ?? 0) + before - relation[u.raid]; raided.quiet = 0;
   for (let h = 0; h < 4; h++) if (h !== u.raid && foes(h, u.raid)) cheer(h, RULES.raidCheer);
 }
 
@@ -808,6 +811,18 @@ function updateHouses(dt) {
   });
 }
 
+// Anger from raids fades once the raids stop. Anger from the news never does.
+const forgiving = house => house.grudge > 0 && house.quiet > RULES.forgetAfter;
+function updateGrudges(dt) {
+  houses.forEach((house, h) => {
+    if (!(house.grudge > 0)) return;
+    house.quiet += dt;
+    if (!forgiving(house)) return;
+    const back = Math.min(house.grudge, RULES.forget * dt);
+    house.grudge -= back; shift(h, back);
+  });
+}
+
 function updateStory() {
   if (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
     rumour = { at: beats[0].at, beat: STORY[beats[0].story].ways[beats[0].way]() };
@@ -857,7 +872,7 @@ function update(dt) {
 function simulate(dt) {
   time += dt;
   gold += income() * dt;
-  updateStory(); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateShots(dt);
+  updateStory(); updateGrudges(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateShots(dt);
   if (state === 'playing' && time >= RULES.storyLength) {
     const kept = buildings.length - 1;
     score += 500 + kept * 40;
@@ -1487,7 +1502,7 @@ function drawInterface() {
     setBar(el.fill, 0, r, color);
     el.st.textContent = houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[mad];
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
-    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Marching on ${HOUSES[houses[h].marches].name}`;
+    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Marching on ${HOUSES[houses[h].marches].name}${forgiving(houses[h]) ? ' · calming' : ''}`;
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
   });
