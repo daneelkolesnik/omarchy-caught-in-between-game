@@ -26,6 +26,7 @@ The question every change should serve: **when the news turns a house against yo
 - Soldiers already sent out cannot be recalled.
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
 - One soldier stands for 1,000 troops.
+- A stack's size is its life, not its strength: only the front 4k fight at once (`RULES.front`).
 
 ## Decided earlier and dropped: do not bring back
 
@@ -87,7 +88,7 @@ Daniel lost at 11:05. His notes:
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
 
-One commit per step, all on branch `round-1`, until Daniel says to push, switch or revert. Keep `PLAN.md` current as work moves: Daniel keeps it open beside the game.
+One commit per step, all on branch `round-1`, until Daniel says to push, switch or revert. Commit messages give the context and the reasoning, not just what changed. Keep `PLAN.md` current as work moves: Daniel keeps it open beside the game.
 
 ### Step 1: saves and pace (done, Daniel approved the pace)
 
@@ -114,7 +115,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Models: under 5k one soldier, 5k to 10k a squad of 5, above 10k an army of 12 (`FORMATIONS`). `drawTags()` puts the number above each stack.
 - Bots: with `soldierHp` growth cut from 46 to 40, they won 49 of 157 wars, against 22 of 67 before stacks. Bots that only build do worse than before (about 1 in 5, was 18 of 41), bots that also raid do better (about 2 in 5, was 4 of 26). At most about 12 stacks are on the map at once, where there were 100 soldiers.
 
-### Step 2b: fair damage and barracks bands (built, waiting for Daniel to play it)
+### Step 2b: fair damage and barracks bands (done, archer part replaced by Step 2c)
 
 - A stack walks past a tower as one point, where a line of soldiers spent much longer under fire. Archers did 24% less damage to an 8k column and 45% less to 19k, ballistas 36% less to 19k. `crowd` in `BUILDINGS` now adds to `hits` for each thousand in the stack, and archers and ballistas are back near the numbers from before stacks. Mangonels hit somewhat harder than before, tar the same.
 - Guards do somewhat worse than before against an even-sized column, because a stack strikes with all its troops at once. Not changed.
@@ -122,6 +123,14 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Each soldier keeps the id of the barracks that trained it (`band`), as guard and as raider, even after that barracks is gone. Bands sharing a flag stand side by side (`post()`).
 - `SAVE_VERSION` is 3. `modernize()` converts older saves.
 - Bots won 52 of 136 wars, against 36 of 152 just before this fix. When checking balance, measure damage directly too: win rates alone hid this.
+
+### Step 2c: only the front ranks fight (built, waiting for Daniel to play it)
+
+- Daniel's idea: treat stack size as life, instead of making towers stronger. `strike()` counts at most `RULES.front` (4) thousands, against soldiers and buildings alike.
+- Damage from one soldier only was tried and dropped: bots won 73 of 75 wars, and four 1k stacks would hit four times harder than one 4k stack.
+- Archers lost their size bonus: an arrow hits 1k. Ballistas keep `crowd`, capped at `CROWD_LIMIT` (a bolt hits at most 4.5k). Mangonels stay at 6k, tar hits everything.
+- Three 4k stacks now do about as well as one 12k stack against a 12k column. Before, one big stack was far stronger.
+- Bots won 92 of 200 wars (45 of 104 building only, 47 of 96 also raiding), against 44 of 117 before.
 
 ### Step 3: colours
 
