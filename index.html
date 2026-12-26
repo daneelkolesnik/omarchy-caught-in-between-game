@@ -86,6 +86,14 @@
   .screen > div { padding: 28px 40px; border-radius: 14px; background: color-mix(in srgb, var(--background) 93%, transparent); border: 1px solid var(--line); max-width: 640px; text-align: center; }
   .screen h1 { margin: 0 0 12px; font: 600 46px/1.05 var(--serif); }
   .screen p { margin: 8px 0; font-size: 16px; }
+  #card > div { max-width: 560px; margin: 16px; text-align: left; border-color: var(--accent); }
+  #card h1 { font-size: 32px; margin: 0 0 8px; } #card p { font: 17px/1.5 var(--serif); }
+  #card .go { display: flex; gap: 8px; margin-top: 18px; opacity: .4; transition: opacity .2s; } #card.ready .go { opacity: 1; } #card .go button { padding: 8px 14px; }
+  #cardlines { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 15px; line-height: 1.6; }
+  li.good { color: var(--green); } li.bad { color: var(--orange); }
+  #logkey { margin-top: 6px; padding: 3px 9px; font-size: 13px; } #logkey.on { border-color: var(--accent); }
+  #log { width: 262px; max-height: 46vh; overflow: auto; margin-top: 8px; text-align: left; font-size: 13px; line-height: 1.4; }
+  #log > div { padding: 7px 0; border-top: 1px solid var(--line); } #right #log b { font: 600 15px/1.2 var(--serif); } #log ul { list-style: none; margin: 3px 0 0; padding: 0; } #log p { margin: 3px 0 0; } #log .soon b { font-style: italic; color: var(--accent); }
   #title > div { max-width: 1080px; width: calc(100vw - 32px); text-align: left; padding: 30px 38px 24px; }
   #title h1 { font-size: clamp(30px, 4.6vw, 58px); margin: 0; }
   #title h1 span { color: var(--accent); }
@@ -104,6 +112,7 @@
   @media (max-height: 560px), (max-width: 1000px) {
     #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px 1fr; gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
     #top { top: 6px; gap: 12px; padding: 4px 10px; font-size: 13px; } #top b { font-size: 15px; } #story { width: 80px; } #right { top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }
+    #log { width: 176px; font-size: 12px; }
     #news { top: 44px; padding: 7px 12px; } #news h2 { font-size: 16px; } #news p { font-size: 13px; line-height: 1.3; }
     #build { bottom: 6px; padding: 3px; gap: 2px; } #build button { width: 58px; padding: 4px 1px; font-size: 11px; } #build button svg { width: 18px; height: 18px; } #build .k { display: none; }
     #sel { left: 6px; bottom: 6px; width: 200px; padding: 8px 10px; } #sel p, #sel table { font-size: 12px; } #hint { bottom: 76px; font-size: 12px; }
@@ -126,6 +135,8 @@
   <div id="right" class="panel">
     <div>Renown <b id="score">0</b> <span class="dim">best <span id="best">—</span></span></div>
     <div id="speed"><button data-s="0" title="Hold time, you can still build (H)">Hold</button><button data-s="0.5" title="Half speed (F)">0.5×</button><button data-s="1" title="Normal speed (F)">1×</button><button data-s="2" title="Double speed (F)">2×</button></div>
+    <button id="logkey"><span class="key">L</span> News log</button>
+    <div id="log" hidden></div>
   </div>
   <div id="news" class="panel" role="status"><h2></h2><p></p></div>
   <div id="hint" class="panel"></div>
@@ -144,6 +155,12 @@
   <p class="foot"><span class="key">← →</span> pick the house you are sworn to · <span class="key">Space</span> begin · <span class="key">?</span> controls</p>
 </div></div>
 
+<div id="card" class="screen" role="dialog" aria-labelledby="cardhead"><div>
+  <h1 id="cardhead"></h1>
+  <p id="cardbody"></p>
+  <ul id="cardlines"></ul>
+  <div class="go"><button><span class="key">Space</span> Go on</button><button id="cardhold"><span class="key">H</span> Keep time held</button></div>
+</div></div>
 <div id="paused" class="screen"><div>
   <h1>Paused</h1>
   <p>Press <span class="key">Esc</span> to resume</p>
@@ -171,6 +188,7 @@
     <tr><td class="key">R</td><td>Barracks: send everyone inside to the flag now, full or not</td></tr>
     <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
     <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
+    <tr><td class="key">L</td><td>News log: the latest rumour, and what past news changed</td></tr>
     <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">0</span> shows the whole map</td></tr>
     <tr><td class="key">Right-drag</td><td>Move around the map when zoomed in (a right click still cancels)</td></tr>
     <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
@@ -313,7 +331,7 @@ addEventListener('resize', () => {
 const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
-  flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], release: ['r'],
+  flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], release: ['r'], log: ['l'],
   zoomin: ['Equal', 'NumpadAdd'], zoomout: ['Minus', 'NumpadSubtract'], zoomfit: ['Digit0', 'Numpad0'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => ['n' + n, ['Digit' + n, 'Numpad' + n]])),
 };
@@ -398,7 +416,8 @@ const RULES = {
   startGold: 170, hallIncome: 1.3, hallFood: 8, hallHp: 700,
   pace: 0.7,                 // game seconds per real second at 1×; every other time here is in game seconds
   storyLength: 740,          // seconds until the war ends and you win
-  rumourLead: 18,            // seconds a rumour runs ahead of its news
+  rumourLead: 30,            // seconds a rumour runs ahead of its news
+  grievance: 90,             // seconds after news angers a house in which nothing you do can calm it
   friendlyAt: 30, hostileAt: -30, towersAt: -55, everythingAt: -80,   // where a relation changes behaviour
   swornFloor: 40,            // the house you swore to never drops below this
   raidGold: 7, store: 140, refill: 0.6,   // gold one thousand raiders can carry off, what a castle holds, and what it regains a second
@@ -445,38 +464,39 @@ const HOUSES = [
 ];
 
 // Each beat has a time and one or two ways it can go; a round picks one, and shifts the time a little.
+//   rumours: what you hear beforehand, one is picked; always true, and always naming the house
 //   march: who sends its armies where · push: how far a relation moves · might: how large its armies are
 // Marching on your sworn house (or off it, or on its enemy) moves the relation by itself: see outcome().
 const other = (house, spare) => house === side ? spare : house;
 const STORY = [
   { at: 85, ways: [
-    () => ({ rumour: 'Saltreach ships are dressed in white, not in black.', head: 'The Salt Wedding', body: 'Halvern and Saltreach are one family now. The raiders turn their axes north, toward Greymarch.', march: { [SALT]: GREY }, push: side === CROWN ? { [SALT]: 45 } : {} }),
-    () => ({ rumour: 'The bride never arrived at Halvern.', head: 'The Broken Wedding', body: 'The bride drowned on the way and Saltreach calls it murder. Its armies march on Halvern.', march: { [SALT]: CROWN } }),
+    () => ({ rumours: [['A traitor in Saltreach talks', 'A captain sold us this for a horse: Saltreach is marrying into Halvern, and its raiders will turn on Greymarch.'], ['A seamstress remembers', 'She sewed a wedding dress in Saltreach, for a groom in Halvern. The raiders there already talk of plundering Greymarch.']], head: 'The Salt Wedding', body: 'Halvern and Saltreach are one family now. The raiders turn their axes north, toward Greymarch.', march: { [SALT]: GREY }, push: side === CROWN ? { [SALT]: 45 } : {} }),
+    () => ({ rumours: [['A fisherman’s find', 'A drowned bride was pulled from the bay, on her way to Halvern. Saltreach calls it murder and is sharpening its axes.'], ['A deserter from Saltreach', 'His captains have sworn to burn Halvern over a dead bride. He wants no part in it.']], head: 'The Broken Wedding', body: 'The bride drowned on the way and Saltreach calls it murder. Its armies march on Halvern.', march: { [SALT]: CROWN } }),
   ] },
   { at: 170, ways: [
-    () => { const h = other(GREY, SALT); return { rumour: `A grain convoy bound for ${HOUSES[h].name} is overdue.`, head: 'The Lost Convoy', body: `A winter of grain vanished on your road. ${HOUSES[h].name} is sure you ate it.`, push: { [h]: -45 } }; },
-    () => { const h = other(THORN, CROWN); return { rumour: `Sick men are riding home to ${HOUSES[h].name}.`, head: 'The Bad Well', body: `Soldiers of ${HOUSES[h].name} drank from your well and died. They blame you.`, push: { [h]: -45 } }; },
+    () => { const h = other(GREY, SALT); return { rumours: [['A carter asks around', `${HOUSES[h].name} is missing a whole grain convoy. Your road is the last place anyone saw it.`], ['Overheard at the inn', `Officers of ${HOUSES[h].name} are counting lost wagons and saying your name.`]], head: 'The Lost Convoy', body: `A winter of grain vanished on your road. ${HOUSES[h].name} is sure you ate it.`, push: { [h]: -45 } }; },
+    () => { const h = other(THORN, CROWN); return { rumours: [['A healer’s warning', `Soldiers of ${HOUSES[h].name} fell sick after drinking from your well. If they die, their lord will blame you.`], ['A gravedigger’s count', `${HOUSES[h].name} is burying men who stopped at your well. People there have begun to call it poison.`]], head: 'The Bad Well', body: `Soldiers of ${HOUSES[h].name} drank from your well and died. They blame you.`, push: { [h]: -45 } }; },
   ] },
   { at: 260, ways: [
-    () => ({ rumour: 'Foreign sails are gathering off Thornspire.', head: 'The Heir Comes Home', body: 'Thornspire has hired a foreign army and marches on Halvern. The heir pardons every small lord who stayed out of it.', might: { [THORN]: 1.6 }, march: { [THORN]: CROWN }, push: { [THORN]: 45 } }),
-    () => ({ rumour: 'Foreign sails are gathering off Thornspire.', head: 'The Heir Burns the Road', body: 'Thornspire has hired a foreign army and marches on Greymarch. It wants the Crossing cleared, with or without you.', might: { [THORN]: 1.6 }, march: { [THORN]: GREY }, push: { [THORN]: -40 } }),
+    () => ({ rumours: [['A traitor in Halvern', 'The regent’s own steward says Thornspire has bought a foreign army and will march on Halvern. Small lords who stayed out of it are to be spared.'], ['Foreign sails', 'Hired soldiers are landing at Thornspire. They ask the way to Halvern, and they pay for what they eat.']], head: 'The Heir Comes Home', body: 'Thornspire has hired a foreign army and marches on Halvern. The heir pardons every small lord who stayed out of it.', might: { [THORN]: 1.6 }, march: { [THORN]: CROWN }, push: { [THORN]: 45 } }),
+    () => ({ rumours: [['Fleeing farmers', 'Thornspire is drafting every villager who can hold a spear, to march on Greymarch. It burns the farms along the way, and yours are next.'], ['A deserter from Thornspire', 'A hired army is leaving Thornspire for Greymarch. Its orders are to clear the Crossing first, with everyone in it.']], head: 'The Heir Burns the Road', body: 'Thornspire has hired a foreign army and marches on Greymarch. It wants the Crossing cleared, with or without you.', might: { [THORN]: 1.6 }, march: { [THORN]: GREY }, push: { [THORN]: -40 } }),
   ] },
   { at: 350, ways: [
-    () => ({ rumour: 'Envoys met by night, and only some of them left.', head: 'The Knife Council', body: 'Halvern makes peace with the heir and turns on Saltreach. Thornspire marches on Greymarch.', march: { [CROWN]: SALT, [SALT]: CROWN, [THORN]: GREY, [GREY]: THORN } }),
-    () => ({ rumour: 'Greymarch riders were seen at the heir’s table.', head: 'The Grey Oath', body: 'Greymarch kneels to the heir. Together they march on Halvern and its friends by the sea.', march: { [GREY]: SALT, [THORN]: CROWN, [CROWN]: THORN, [SALT]: GREY } }),
+    () => ({ rumours: [['A servant who listened', 'Halvern and Thornspire shared a table last night. Halvern will turn on Saltreach, and Thornspire on Greymarch.'], ['A traitor in Halvern', 'The regent is making peace with the heir. Her armies are packing for Saltreach, and Thornspire’s for Greymarch.']], head: 'The Knife Council', body: 'Halvern makes peace with the heir and turns on Saltreach. Thornspire marches on Greymarch.', march: { [CROWN]: SALT, [SALT]: CROWN, [THORN]: GREY, [GREY]: THORN } }),
+    () => ({ rumours: [['A rider from Greymarch', 'Greymarch will kneel to Thornspire. Its armies are to turn on Saltreach, and the heir’s on Halvern.'], ['A drunk knight', 'He toasted the new friendship of Greymarch and Thornspire, then the end of Halvern and Saltreach.']], head: 'The Grey Oath', body: 'Greymarch kneels to the heir. Together they march on Halvern and its friends by the sea.', march: { [GREY]: SALT, [THORN]: CROWN, [CROWN]: THORN, [SALT]: GREY } }),
   ] },
   { at: 440, ways: [
-    () => { const h = other(SALT, CROWN); return { rumour: 'The wheat has turned black in three valleys.', head: 'The Black Harvest', body: `Your farms feed a quarter fewer soldiers. ${HOUSES[h].name} is starving and takes what it finds.`, blight: 0.75, push: { [h]: -50 } }; },
+    () => { const h = other(SALT, CROWN); return { rumours: [['Starving travellers', `The wheat has turned black in three valleys. Hunger may force ${HOUSES[h].name} to take food wherever it finds it, and your own fields look ill.`], ['A miller’s warning', `The blight will reach your farms soon. ${HOUSES[h].name} has nothing left to eat, and it knows that you do.`]], head: 'The Black Harvest', body: `Your farms feed a quarter fewer soldiers. ${HOUSES[h].name} is starving and takes what it finds.`, blight: 0.75, push: { [h]: -50 } }; },
   ] },
   { at: 525, ways: [
-    () => ({ rumour: 'The bells of Halvern rang once, then stopped.', head: 'Murder at Halvern', body: 'The queen regent is dead at her own table. Halvern’s armies desert and nobody holds the city.', might: { [CROWN]: 0 }, push: side === CROWN ? { [GREY]: -20, [THORN]: -20, [SALT]: -20 } : {} }),
+    () => ({ rumours: [['A cook from Halvern', 'Someone paid her to leave the kitchen for a night. The regent of Halvern may not live through supper.'], ['A traitor in Halvern', 'The guards were paid to look away. Once the regent is dead, Halvern’s soldiers will simply go home.']], head: 'Murder at Halvern', body: 'The queen regent is dead at her own table. Halvern’s armies desert and nobody holds the city.', might: { [CROWN]: 0 }, push: side === CROWN ? { [GREY]: -20, [THORN]: -20, [SALT]: -20 } : {} }),
   ] },
   { at: 590, steady: true, ways: [
-    () => ({ rumour: 'Lights are burning in Halvern again.', head: 'The Cousin’s Crown', body: 'A cousin has taken Halvern back, and he remembers who left it in peace. He marches on Thornspire.', might: { [CROWN]: 1.5 }, march: { [CROWN]: THORN }, push: { [CROWN]: 50 } }),
-    () => ({ rumour: 'Lights are burning in Halvern again.', head: 'The Cousin’s List', body: 'A cousin has taken Halvern back with a list of traitors. Your name is on it.', might: { [CROWN]: 1.5 }, march: { [CROWN]: GREY }, push: { [CROWN]: -50 } }),
+    () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He speaks well of you, and badly of Thornspire.'], ['A herald’s secret', 'Halvern will soon have a lord again, and he wants Thornspire. He asked who had left his city in peace.']], head: 'The Cousin’s Crown', body: 'A cousin has taken Halvern back, and he remembers who left it in peace. He marches on Thornspire.', might: { [CROWN]: 1.5 }, march: { [CROWN]: THORN }, push: { [CROWN]: 50 } }),
+    () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He means to march on Greymarch, and he asks about you.'], ['A scribe from Halvern', 'She copied the new lord’s list of traitors. Greymarch is at the top, and your name is on it.']], head: 'The Cousin’s List', body: 'A cousin has taken Halvern back with a list of traitors. Your name is on it.', might: { [CROWN]: 1.5 }, march: { [CROWN]: GREY }, push: { [CROWN]: -50 } }),
   ] },
   { at: 650, steady: true, ways: [
-    () => ({ rumour: 'Every forge in the realm is lit.', head: 'The Last March', body: 'All four houses empty their halls. Whoever stands when this is over writes the peace. Hold on.', might: { 0: 1.5, 1: 1.5, 2: 1.6, 3: 1.5 }, blight: 1, push: Object.fromEntries([0, 1, 2, 3].map(h => [h, foes(h, side) || relation[h] < 0 ? -30 : 0])) }),
+    () => ({ rumours: [['Fleeing farmers', 'Halvern, Greymarch, Thornspire and Saltreach are all drafting villagers, with no limit on age. One last march is coming.'], ['A smith who has not slept', 'Every forge is lit, from Halvern to Saltreach. All four houses are arming for one last march.']], head: 'The Last March', body: 'All four houses empty their halls. Whoever stands when this is over writes the peace. Hold on.', might: { 0: 1.5, 1: 1.5, 2: 1.6, 3: 1.5 }, blight: 1, push: Object.fromEntries([0, 1, 2, 3].map(h => [h, foes(h, side) || relation[h] < 0 ? -30 : 0])) }),
   ] },
 ];
 
@@ -530,7 +550,8 @@ const income = () => RULES.hallIncome + buildings.reduce((n, b) => n + (b.type.i
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
 const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (type.id === 'mine') === oreCells.has(k); };
 
-const cheer = (house, amount) => { if (relation[house] < RULES.cheerLimit) shift(house, Math.min(amount, RULES.cheerLimit - relation[house])); };
+const bitter = house => houses[house].bitter > time;       // the news turned it against you not long ago
+const cheer = (house, amount) => { if (!bitter(house) && relation[house] < RULES.cheerLimit) shift(house, Math.min(amount, RULES.cheerLimit - relation[house])); };
 function shift(house, amount) {
   relation[house] = THREE.MathUtils.clamp(relation[house] + amount, house === side ? RULES.swornFloor : -100, 100);
 }
@@ -553,7 +574,7 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; gold = RULES.startGold; blight = 1; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null;
+  mode = null; selected = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = [];
   houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 3 + i * 7, store: RULES.store }));
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (houses[h].marches === side) relation[h] = -36;
@@ -925,7 +946,7 @@ function updateGrudges(dt) {
   houses.forEach((house, h) => {
     if (!(house.grudge > 0)) return;
     house.quiet += dt;
-    if (!forgiving(house)) return;
+    if (!forgiving(house) || bitter(h)) return;
     const back = Math.min(house.grudge, RULES.forget * dt);
     house.grudge -= back; shift(h, back);
   });
@@ -935,15 +956,19 @@ function updateStory() {
   if (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
     rumour = { at: beats[0].at, beat: STORY[beats[0].story].ways[beats[0].way]() };
     rumour.push = outcome(rumour.beat);
-    announce('rumour', 'A rumour reaches you', rumour.beat.rumour, 9);
+    rumour.tale = rumour.beat.rumours[Math.floor(random() * rumour.beat.rumours.length)];
+    announce('rumour', ...rumour.tale, 14);
     sound(300, 0.25, 'sine', 240, 0.12);
   }
   if (rumour && time >= rumour.at) {
-    const { beat } = rumour, push = outcome(beat);
+    const { beat } = rumour, push = outcome(beat), was = standing();
     rumour = null; beats.shift();
     for (const [h, m] of Object.entries(beat.might ?? {})) {
       houses[h].might = m;
-      if (m === 0) for (const u of units) if (u.house === Number(h)) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
+      if (m === 0) {
+        houses[h].grudge = 0;                // whoever rules next does not remember your raids
+        for (const u of units) if (u.house === Number(h)) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
+      }
     }
     for (const [h, target] of Object.entries(beat.march ?? {})) {
       houses[h].marches = target;
@@ -952,11 +977,51 @@ function updateStory() {
       }
     }
     if (beat.blight) blight = beat.blight;
-    push.forEach((v, h) => v && shift(h, v));
-    announce('news', beat.head, beat.body, 12); note(`news: ${beat.head}${push.some(Boolean) ? ` (${push.map((v, h) => v ? `${HOUSES[h].name} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')})` : ''}`);
+    push.forEach((v, h) => { if (!v) return; shift(h, v); houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
+    const lines = changes(was, push);
+    chronicle.unshift({ t: time, head: beat.head, lines });
+    card = { head: beat.head, body: beat.body, lines }; cardAge = 0; newsLeft = 0;
+    note(`news: ${beat.head}${push.some(Boolean) ? ` (${push.map((v, h) => v ? `${HOUSES[h].name} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')})` : ''}`);
     sound(196, 0.5, 'triangle', 196, 0.16); sound(294, 0.7, 'triangle', 294, 0.12);
     shake = Math.max(shake, 0.12);
   }
+}
+
+// What a news beat changed for you, as [good, bad or plain, text]. The card and the news log show it.
+const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
+const DEEDS = ['passes through', 'fights your soldiers on the road', 'attacks soldiers and towers along the road', 'leaves the road for any building, even your hall'];
+const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
+const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
+const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight });
+function changes(was, push) {
+  const lines = [];
+  houses.forEach((house, h) => {
+    const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h];
+    if (house.might <= 0) { if (was.might[h] > 0) lines.push(['plain', `${name} has fallen: no armies and no loot`]); return; }
+    if (h === side) { if (old === 'Fallen') lines.push(['good', `${name} is back in the field`]); return; }
+    if (old === 'Fallen') lines.push([anger(h) ? 'bad' : friendly(h) ? 'good' : 'plain', `${name} is back: ${mood}. It ${friendly(h) ? 'fights your enemies on your land' : DEEDS[anger(h)]}`]);
+    else if (old !== mood) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: ${old} → ${mood}. It ${friendly(h) ? 'fights your enemies on your land' : DEEDS[anger(h)]}`]);
+    else if (push[h]) lines.push([push[h] < 0 ? 'bad' : 'good', `${name}: still ${mood.toLowerCase()}, but ${push[h] < 0 ? 'angrier' : 'warmer'}`]);
+  });
+  const angry = push.map((v, h) => v < 0 && houses[h].might > 0 ? HOUSES[h].name : '').filter(Boolean);
+  if (angry.length) lines.push(['bad', `Nothing you do can calm ${list(angry, 'or')} for a while`]);
+  houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `${HOUSES[h].name} now marches on ${HOUSES[house.marches].name}`]); });
+  const bigger = houses.map((house, h) => was.might[h] > 0 && house.might > was.might[h] ? HOUSES[h].name : '').filter(Boolean);
+  if (bigger.length) lines.push(['bad', bigger.length === 4 ? 'Every house sends bigger armies' : `${list(bigger, 'and')} ${bigger.length > 1 ? 'send' : 'sends'} bigger armies`]);
+  if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Food for ${armyLimit()}k soldiers, was ${was.food}k`]);
+  for (const b of buildings) if (b.type.id === 'barracks' && b.target !== null && friendly(b.target)) lines.push(['plain', `The barracks raiding ${HOUSES[b.target].name} gets its flag back home`]);
+  return lines;
+}
+
+// The card holds time until the player has read it. It ignores the first moment, so a click meant for the
+// battle does not close it. Closing it with `hold` leaves time held, to rebuild in peace.
+const CARD_GUARD = 0.7;
+let card = null, cardAge = 0, chronicle = [], logOpen = false;
+function closeCard(hold) {
+  if (!card || cardAge < CARD_GUARD) return;
+  card = null; drawCard();
+  if (hold) setSpeed(0);
+  sound(520, 0.06, 'triangle', 600, 0.06);
 }
 
 function announce(kind, head, body, seconds) {
@@ -968,6 +1033,12 @@ function announce(kind, head, body, seconds) {
 
 // ---- One step -------------------------------------------------------------------------
 function update(dt) {
+  if (card) {
+    cardAge += dt;
+    if (wasPressed('hold')) closeCard(true);
+    else if (wasPressed('action')) closeCard(false);
+    return;
+  }
   handleInput();
   newsLeft -= dt;
   // Fast speeds take more steps, slow ones take shorter steps, so no step is ever longer than at 1×.
@@ -1036,7 +1107,7 @@ for (const el of document.querySelectorAll('.report')) el.addEventListener('clic
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 7, SAVE_EVERY = 3;
+const SAVE_VERSION = 8, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -1045,7 +1116,7 @@ const roadPoint = code => ARMS[Math.floor(code / 1000)][code % 1000];
 function packRound() {
   const unitId = u => living(u)?.slot ?? null, news = $('news');
   return {
-    v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, speed, lastSpeed, report, nextId: _nextId,
+    v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, speed, lastSpeed, report, nextId: _nextId,
     news: { kind: news.classList.contains('rumour') ? 'rumour' : 'news', head: news.children[0].textContent, body: news.children[1].textContent, left: newsLeft },
     buildings: buildings.map(({ model, flag, type, ...b }) => ({ ...b, type: type.id })),
     units: units.filter(u => !u.dead).map(u => ({
@@ -1085,6 +1156,10 @@ function modernize(data) {
     }
     data = { ...data, v: 7, units: data.units.filter(u => !u.inside) };
   }
+  if (data.v === 7) {          // no news card or log yet, and every rumour had the same title
+    if (data.rumour) data.rumour.tale = ['A rumour reaches you', data.rumour.beat.rumour];
+    data = { ...data, v: 8, card: null, chronicle: [] };
+  }
   return data;
 }
 
@@ -1092,7 +1167,7 @@ function unpackRound(data) {
   chooseSide(data.side);
   for (const b of buildings) { if (b !== hall) scene.remove(b.model); if (b.flag) scene.remove(b.flag); }
   buildings = [hall];
-  ({ time, gold, blight, score, relation, houses, beats, rumour, speed, lastSpeed, report } = data);
+  ({ time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, speed, lastSpeed, report } = data);
   if (beats.some(b => !STORY[b.story]?.ways[b.way])) throw new Error('the story has changed');
   for (const { type, ...rest } of data.buildings) {
     const b = type === 'hall' ? hall : addBuilding(TYPE[type], rest.c, rest.r);
@@ -1165,6 +1240,7 @@ function handleInput() {
   if (wasPressed('upgrade')) command('upgrade');
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
+  if (wasPressed('log')) logOpen = !logOpen;
   if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
   if (wasPressed('faster')) setSpeed(speed ? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] : lastSpeed);
   if (_rightClick) { _rightClick = false; cancelMode(); }        // a right drag moves the map instead
@@ -1175,7 +1251,7 @@ function handleInput() {
 }
 const SPEEDS = [0.5, 1, 2];
 function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
-function cancelMode() { if (!mode && !selected) return false; if (mode) mode = null; else selected = null; return true; }
+function cancelMode() { if (card) { closeCard(false); return true; } if (!mode && !selected) return false; if (mode) mode = null; else selected = null; return true; }
 function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = null; }
 
 const hovering = () => _hover ?? cellPos(cursor.c, cursor.r);
@@ -1793,6 +1869,8 @@ function buildInterface() {
   $('sides').innerHTML = HOUSES.map((h, i) => `<button>${arms(i)}<b>${h.name}</b><span>${h.card}</span></button>`).join('');
   [...$('sides').children].forEach((el, i) => el.addEventListener('click', () => { chooseSide(i); _unlockSound(); startRound(); }));
   for (const el of $('speed').children) el.addEventListener('click', () => setSpeed(Number(el.dataset.s)));
+  $('card').addEventListener('click', e => closeCard(Boolean(e.target.closest('#cardhold'))));
+  $('logkey').addEventListener('click', () => { logOpen = !logOpen; });
   $('again').addEventListener('click', () => startRound()); $('other').addEventListener('click', () => show('title'));
   $('sel').lastElementChild.addEventListener('click', e => { const what = e.target.closest('button')?.dataset.do; if (what) command(what); });
   chooseSide(side);
@@ -1825,15 +1903,30 @@ function factsTable(b) {
   const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
   return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
 }
-const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
+const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
+function drawCard() {
+  const on = Boolean(card) && state === 'playing', el = $('card');
+  if (on && el.dataset.head !== card.head) { el.dataset.head = card.head; $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = newsLines(card.lines); }
+  el.classList.toggle('show', on); el.classList.toggle('ready', cardAge >= CARD_GUARD);
+  if (!card) el.dataset.head = '';
+}
+function drawLog() {
+  const el = $('log'), key = [logOpen, chronicle.length, chronicle[0]?.t, rumour?.at].join();
+  el.hidden = !logOpen; $('logkey').classList.toggle('on', logOpen);
+  if (!logOpen || el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.innerHTML = (rumour ? `<div class="soon"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p></div>` : '') + chronicle.map(n => `<div><b>${n.head}</b> <span class="dim">${clockText(n.t)}</span><ul>${newsLines(n.lines)}</ul></div>`).join('') || '<p>No news yet.</p>';
+}
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
 function drawInterface() {
+  drawCard();
   if (state === 'title') return;
+  drawLog();
   const news = $('news'); if (newsLeft <= 0) news.classList.remove('on');
   relation.forEach((r, h) => {
     const el = _houseEls[h], mad = anger(h), color = r < 0 ? 'var(--orange)' : 'var(--green)';
     setBar(el.fill, 0, r, color);
-    el.st.textContent = houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[mad] + (forgiving(houses[h]) ? ', calming' : '');
+    el.st.textContent = moodOf(h) + (!friendly(h) && houses[h].might > 0 && forgiving(houses[h]) && !bitter(h) ? ', calming' : '');
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
     el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Marching on ${HOUSES[houses[h].marches].name}`;
     el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
@@ -1945,7 +2038,7 @@ reset();
 chooseSide(side);
 restoreRound();
 renderer.setAnimationLoop(frame);
-if (launchParam('debug') !== null) window.CIB = { get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, ARMS, CASTLES, blockedCells, view, goal, cellPos, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
+if (launchParam('debug') !== null) window.CIB = { get card() { return card; }, get chronicle() { return chronicle; }, get beats() { return beats; }, moodOf, update, STORY, get s() { return { time, gold, relation, houses, units, buildings, hall, score, state, rumour, side }; }, simulate, packRound, unpackRound, modernize, addUnit, hitStack, reportText, RULES, ARMS, CASTLES, blockedCells, view, goal, cellPos, frame, addBuilding, TYPE, BUILDINGS, canBuild, setFlag, chooseSide, startRound, command, set gold(v) { gold = v; }, set selected(b) { selected = b; }, set mode(m) { mode = m; }, shift, renderer };
 </script>
 </body>
 </html>

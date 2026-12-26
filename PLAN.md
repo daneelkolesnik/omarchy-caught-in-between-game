@@ -2,7 +2,7 @@
 
 Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit per step, on branch `round-1`.
 
-**Now: Steps 2e to 3 are built, waiting for Daniel to play them. Next: Step 4, news you cannot miss**
+**Now: Steps 2j and 4 are built, waiting for Daniel to play them. Next: Step 5, HUD**
 
 ## Round 1
 
@@ -45,7 +45,11 @@ Kept up to date by Claude as work moves. Details live in CLAUDE.md. One commit p
   - [x] Selecting a barracks highlights its soldiers
   - [x] R sends everyone inside out at once
 - [x] **Step 3: colours** (Thornspire is greyish black, so the bottom castles no longer look alike)
-- [ ] **Step 4: news you cannot miss** (cards that hold time, earlier rumours, a log)
+- [x] **Step 4: news you cannot miss** (not playtested yet)
+  - [x] News cards that hold time and say what changed
+  - [x] Earlier rumours, always true, from different people
+  - [x] News log (L)
+  - [x] News anger lasts 90 game seconds (to try, may change)
 - [ ] **Step 5: HUD** (show or hide all barracks flags, with matching numbers)
 - [ ] **Ravens** (after Step 4, details to settle first)
 

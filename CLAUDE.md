@@ -232,11 +232,14 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - After a few rounds the only real mix-up was the bottom two castles, both rose. Thornspire, bottom right, is now greyish black (`SOOT`, from the theme's background or foreground).
 - Dropped for now: stronger colours for every house, and a ring under each stack (orange hostile, none neutral, green mine or friendly). Bring them back only if Daniel asks.
 
-### Step 4: news you cannot miss
+### Step 4: news you cannot miss (built, waiting for Daniel to play it)
 
-- Big news holds time and shows a card with what changed for the player ("Halvern: neutral to hostile") until Space or a click.
-- Rumours do not stop time, but they name the house and come 30 seconds ahead.
-- A small log of past news.
+- Every news beat holds time and shows a card: the story, then what changed for the player (`changes()`). Space, Esc or a click goes on, H closes it with time still held. It ignores input for the first 0.7 seconds (`CARD_GUARD`).
+- Rumours come 30 game seconds ahead (`rumourLead`, about 43 s at 1x) and do not stop time. Daniel's rules: always true, always naming the house, told by different people. Each way of a beat has its own `rumours`, and one is picked.
+- L opens the news log: the current rumour, then past news with what changed (`chronicle`).
+- After news angers a house, thanks and fading raid anger do not move it for `grievance` (90) game seconds (`bitter`). Daniel wants to try 90 first and may rethink it. A house that falls forgets the player's raids.
+- `SAVE_VERSION` is 8.
+- Bots won 32 of 80 wars by building only (38 before), 49 of 80 also raiding (62 before). So lasting anger makes the war harder, as expected.
 
 ### Step 5: HUD
 
