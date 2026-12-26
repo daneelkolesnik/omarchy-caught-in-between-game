@@ -163,6 +163,7 @@
     <tr><td class="key">1 – 8</td><td>Pick what to build</td></tr>
     <tr><td class="key">Click / Space</td><td>Build, select, confirm</td></tr>
     <tr><td class="key">T</td><td>Barracks: move the flag (then click a road or castle, or 1–4 for a castle)</td></tr>
+    <tr><td class="key">V · B</td><td>Barracks: how many gather before a raid · where they gather</td></tr>
     <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
     <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
     <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
@@ -305,7 +306,7 @@ addEventListener('resize', () => {
 const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
-  flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'],
+  flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], place: ['b'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => ['n' + n, ['Digit' + n, 'Numpad' + n]])),
 };
 const keyBinding = event => {
@@ -405,7 +406,7 @@ const RULES = {
   soldierHp: 12, soldierDmg: 2.2,   // one thousand, whoever they serve: 1k is worth 1k all war long
   // The other houses' columns on day one, and how much is added by the last day. The war grows by numbers alone.
   column: [8, 24], every: [30, -4],
-  muster: 8, musterWait: 8,  // raiders leave once this many thousand gathered, or this long after the last recruit
+  gather: [0, 4, 8, 12, 16, 24],   // how many thousand a barracks can wait for before a raid; 0 sends everyone at once
 };
 
 // hits: thousands of a stack one shot lands on
@@ -564,7 +565,7 @@ function addBuilding(type, c, r) {
   scene.add(b.model);
   if (type.id === 'barracks') {
     const spot = nearestRoad(b, true);
-    b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5;
+    b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.gather = 0; b.gathered = 0;
     b.flag = makeFlag(COLORS.you); scene.add(b.flag); placeFlag(b);
   }
   buildings.push(b);
@@ -580,21 +581,21 @@ function setFlag(b, spot) {
   if (spot.house !== undefined) {
     if (friendly(spot.house)) { popAt(b.x, 2, b.z, 'They are friends', PALETTE.orange); return false; }
     b.target = spot.house;
-    const party = units.filter(u => u.barracks === b && u.raid === null && inLand(u.x, u.z));
-    for (const u of party) sendRaid(u, spot.house);
+    if (!b.gather) for (const u of units) if (u.barracks === b && u.raid === null && inLand(u.x, u.z)) sendRaid(u, spot.house);
   } else { b.target = null; b.home = { x: spot.x, z: spot.z }; }
   placeFlag(b); b.wave = 1;
   note(`flag of ${label(b)} to ${b.target === null ? 'your road' : HOUSES[b.target].name}`);
   sound(520, 0.12, 'triangle', 780, 0.12);
   return true;
 }
-// Soldiers trained under a raiding flag gather by the barracks' road first, then march as one.
-function muster(b, dt, full) {
+// Under a raiding flag, soldiers leave as they come, or gather at the barracks' place until enough are there.
+function muster(b) {
   const party = units.filter(u => u.band === b.id && u.barracks === b && u.raid === null && !u.dead);
-  const size = party.reduce((n, u) => n + u.troops, 0);
-  b.waited = size && size === b.mustered ? (b.waited ?? 0) + dt : 0; b.mustered = size;
-  if (!size || party.some(u => u.foe) || !(size >= RULES.muster || (full && b.waited > RULES.musterWait))) return;
-  for (const u of party) sendRaid(u, b.target);
+  const ready = b.gather ? party.filter(u => dist(u, b.home) < 2.4) : party.filter(u => !u.foe);
+  b.gathered = ready.reduce((n, u) => n + u.troops, 0);
+  if (!b.gathered || b.gathered < b.gather || ready.some(u => u.foe)) return;
+  for (const u of ready) sendRaid(u, b.target);
+  b.gathered = 0;
 }
 function sendRaid(u, house) { report.row.sent[house] += u.troops; u.raid = house; u.route = routeTo(u, house); u.step = 0; }
 
@@ -818,7 +819,7 @@ function updateBuildings(dt) {
         const u = addUnit(YOU, b.x, b.z + 0.9, [1, 1.45, 2][b.level]);
         u.barracks = b; u.band = b.id;
       }
-      if (b.target !== null) muster(b, dt, army >= limit);
+      if (b.target !== null) muster(b);
     }
     if (!b.type.tower) continue;
     const range = towerRange(b), power = POWER[b.level];
@@ -1007,7 +1008,7 @@ for (const el of document.querySelectorAll('.report')) el.addEventListener('clic
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 5, SAVE_EVERY = 3;
+const SAVE_VERSION = 6, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -1044,6 +1045,10 @@ function modernize(data) {
   if (data.v === 4) {          // castles had endless loot, and the report counted less
     for (const h of data.houses) h.store = RULES.store;
     data = { ...data, v: 5, report: newReport(data.time) };
+  }
+  if (data.v === 5) {          // every barracks used to gather 8k
+    for (const b of data.buildings) if (b.type === 'barracks') { b.gather = 8; b.gathered = 0; }
+    data = { ...data, v: 6 };
   }
   return data;
 }
@@ -1120,6 +1125,8 @@ function handleInput() {
     else chooseBuild(i);
   }
   if (wasPressed('flag')) command('flag');
+  if (wasPressed('gather')) command('gather');
+  if (wasPressed('place')) command('place');
   if (wasPressed('upgrade')) command('upgrade');
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
@@ -1144,6 +1151,13 @@ function flagSpot() {
 function act() {
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
   if (mode?.kind === 'flag') { const spot = flagSpot(); if (spot && setFlag(mode.b, spot)) mode = null; return; }
+  if (mode?.kind === 'place') {
+    const spot = flagSpot();
+    if (!spot || spot.house !== undefined) return refuse(p, 'On your own road');
+    mode.b.home = { x: spot.x, z: spot.z }; placeFlag(mode.b); mode = null;
+    sound(520, 0.12, 'triangle', 780, 0.12);
+    return;
+  }
   if (mode?.kind === 'build') {
     if (!cell || !canBuild(mode.type, cell.c, cell.r)) return refuse(p, mode.type.id === 'mine' ? 'Mines need ore' : 'Not here');
     if (gold < mode.type.cost) return refuse(p, 'Not enough gold');
@@ -1176,6 +1190,12 @@ function command(what) {
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
   if (!b || b === hall) return;
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
+  if (what === 'gather' && b.type.id === 'barracks') {
+    b.gather = RULES.gather[(RULES.gather.indexOf(b.gather) + 1) % RULES.gather.length];
+    if (!b.gather && mode?.kind === 'place') mode = null;
+    note(`${label(b)} gathers ${b.gather ? b.gather + 'k' : 'nobody'} before raids`); sound(620, 0.04, 'triangle', 700, 0.06);
+  }
+  if (what === 'place' && b.type.id === 'barracks' && b.gather && b.target !== null) mode = { kind: 'place', b };
   if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
   if (what === 'sell') { note(`sold ${label(b)}`); gold += Math.round(b.spent * RULES.sellBack); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
   if (what === 'upgrade') {
@@ -1388,7 +1408,7 @@ function paintGround() {
   return tex;
 }
 
-let hallModel, soldiers, bars, darts, dust, ghost, rangeRing, cellMark, roadGlow, castleRings = [], composer, castles = [];
+let gatherFlag, hallModel, soldiers, bars, darts, dust, ghost, rangeRing, cellMark, roadGlow, castleRings = [], composer, castles = [];
 const MAX_FIGURES = 900, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 let _dust = 0;
 function burst(x, y, z, color, n, power) {
@@ -1442,6 +1462,7 @@ function build() {
 
   for (const [c, r] of ORE) { const p = cellPos(c, r), g = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i * 1.26; put(g, geo('Dodecahedron', 0.2 + (i % 3) * 0.08, 0), mat(COLORS.shade), Math.cos(a) * 0.5, 0.08, Math.sin(a) * 0.5, a); put(g, geo('Octahedron', 0.13), mat(PALETTE.yellow, dark ? 0.8 : 0.15), Math.cos(a + 0.5) * 0.35, 0.16, Math.sin(a + 0.5) * 0.35); } g.position.set(p.x, 0, p.z); scene.add(g); }
 
+  gatherFlag = makeFlag(PALETTE.accent); gatherFlag.scale.setScalar(0.8); scene.add(gatherFlag);
   hallModel = buildHall(); scene.add(hallModel);
   castles = [0, 1, 2, 3].map(h => { const g = buildCastle(h); scene.add(g); return g; });
 
@@ -1550,6 +1571,9 @@ function draw(dt) {
   }
   dust.count = n; dust.instanceMatrix.needsUpdate = true; dust.instanceColor.needsUpdate = true;
 
+  // Only the selected barracks shows its flag, and its gathering place when that is somewhere else.
+  gatherFlag.visible = gathersApart(selected);
+  if (gatherFlag.visible) gatherFlag.position.set(selected.home.x, 0, selected.home.z);
   let bar = 0; _q.copy(camera.quaternion);
   for (const b of buildings) {
     const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, big = 1 + b.level * 0.13;
@@ -1560,7 +1584,7 @@ function draw(dt) {
     if (arm) arm.rotation.x = -0.35 + (b.kick ?? 0) * 1.5;
     if (glow) glow.scale.setScalar(1 + Math.sin(_t * 9 + b.id) * 0.12);
     if (b.flag && b.wave > 0) { b.wave = Math.max(0, b.wave - dt * 2.5); b.flag.scale.setScalar(1 + b.wave * 0.5); }
-    if (b.flag) b.flag.userData.cloth.material.emissiveIntensity = b === selected ? 1 : dark ? 0.45 : 0.1;
+    if (b.flag) b.flag.visible = b === selected;
     if ((b.hp < b.max - 0.5 || b.ready > 0) && bar < 90) {
       const y = b === hall ? 4.9 : 2.9 * big, w = b === hall ? 2.6 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
       bars.back.setMatrixAt(bar, _m.compose(_p.set(b.x, y, b.z), _q, _s.set(w, 1.2, 1))); bars.back.setColorAt(bar, _c.set(PALETTE.background));
@@ -1574,6 +1598,7 @@ function draw(dt) {
   drawPops(dt);
   if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; _uiState = state; drawInterface(); }
 }
+const gathersApart = b => Boolean(b?.flag && b.gather && b.target !== null);
 const WHITE = new THREE.Color('#ffffff');
 // Where each figure of a stack stands: [to the side, behind the front].
 const FORMATIONS = [
@@ -1587,7 +1612,8 @@ function drawPointer() {
   for (const g of Object.values(ghost)) g.visible = false;
   rangeRing.visible = cellMark.visible = false;
   const playing = state === 'playing', flagging = playing && mode?.kind === 'flag';
-  roadGlow.visible = flagging;
+  const placing = playing && mode?.kind === 'place';
+  roadGlow.visible = flagging || placing;
   castleRings.forEach((r, h) => { r.visible = flagging && !friendly(h); if (r.visible) r.material.opacity = 0.5 + Math.sin(_t * 5) * 0.3; });
   if (!playing) return;
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
@@ -1598,9 +1624,9 @@ function drawPointer() {
     cellMark.visible = true; cellMark.position.set(at.x, 0.07, at.z); cellMark.material.color.set(ok ? PALETTE.accent : PALETTE.red);
     ghost[type.id].visible = ok; ghost[type.id].position.set(at.x, 0, at.z);
     if (type.range && ok) ring(at.x, at.z, mode.b ? towerRange(mode.b) : type.range);
-  } else if (flagging) {
+  } else if (flagging || placing) {
     const spot = flagSpot();
-    if (spot) { cellMark.visible = true; cellMark.position.set(spot.x, 0.07, spot.z); cellMark.material.color.set(spot.house !== undefined ? PALETTE.orange : COLORS.you); }
+    if (spot && !(placing && spot.house !== undefined)) { cellMark.visible = true; cellMark.position.set(spot.x, 0.07, spot.z); cellMark.material.color.set(spot.house !== undefined ? PALETTE.orange : COLORS.you); }
   } else if (cursorShown || (cell && buildingAt(cell.c, cell.r))) {
     const at = cellPos(cursor.c, cursor.r);
     cellMark.visible = true; cellMark.position.set(at.x, 0.07, at.z); cellMark.material.color.set(PALETTE.foreground);
@@ -1691,17 +1717,17 @@ function drawInterface() {
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
   [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); el.classList.toggle('poor', gold < BUILDINGS[i].cost); });
-  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back' : speed === 0 ? 'Time is held. You can still build' : '';
+  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back' : mode?.kind === 'place' ? 'Click your road: soldiers gather there before the raid' : speed === 0 ? 'Time is held. You can still build' : '';
   const panel = $('sel'), b = selected; panel.hidden = !b;
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = b === hall ? null : upgradeCost(b), key = [b.id, b.level, b.target, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind].join();
+  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.gathered, full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
   panel.children[0].textContent = b.type.name + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`);
-  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'farm' ? `Feeds ${Math.floor(4 * POWER[b.level])}k soldiers.` : b.type.id === 'mine' ? `Brings ${(1.15 * POWER[b.level]).toFixed(1)} gold a second.` : b.type.id === 'barracks' ? (b.target === null ? 'Flag on your road: soldiers gather there and guard.' : `Flag on ${HOUSES[b.target].name}: new soldiers gather to ${RULES.muster}k, then march.`) : b.type.about + '.';
+  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'farm' ? `Feeds ${Math.floor(4 * POWER[b.level])}k soldiers.` : b.type.id === 'mine' ? `Brings ${(1.15 * POWER[b.level]).toFixed(1)} gold a second.` : b.type.id === 'barracks' ? (b.target === null ? 'Flag on your road: soldiers gather there and guard.' : !b.gather ? `Flag on ${HOUSES[b.target].name}: every new soldier goes raiding at once.` : `Raiding ${HOUSES[b.target].name}. Gathered ${b.gathered}k of ${b.gather}k.${full && b.gathered < b.gather ? ' Food limit reached: build farms or gather fewer.' : ''}`) : b.type.about + '.';
   panel.children[1].textContent = `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.`;
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
-  panel.children[2].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
+  panel.children[2].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + button('gather', 'V', 'Gather before raids', b.gather ? b.gather + 'k' : 'off') + (gathersApart(b) ? button('place', 'B', 'Gathering place') : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
 }
 
 // =============================================================================
