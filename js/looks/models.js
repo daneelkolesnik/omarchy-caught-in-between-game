@@ -196,7 +196,8 @@ function buildCottage(h) {
   return g;
 }
 
-function buildHall() {
+models.hall = buildHall;
+function buildHall(level = 0) {
   const g = new THREE.Group(), s = mat(COLORS.stone), r = mat(COLORS.you);
   box(g, mat(COLORS.shade), 3.1, 0.3, 3.1, 0, 0, 0);
   box(g, s, 1.7, 1.5, 1.5, -0.2, 0.3, -0.2); roof(g, r, 1.35, 1.1, -0.2, 1.8, -0.2, 4, Math.PI / 4);

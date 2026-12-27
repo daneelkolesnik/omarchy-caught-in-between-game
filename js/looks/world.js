@@ -28,7 +28,7 @@ function paintGround() {
   return tex;
 }
 
-let hallModel, soldiers, bars, darts, dust, ghost, gateModels = [], watchModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
+let soldiers, bars, darts, dust, ghost, gateModels = [], watchModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
 const MAX_FIGURES = 900, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 let _dust = 0;
 function burst(x, y, z, color, n, power) {
@@ -128,7 +128,6 @@ function build() {
     return g;
   });
 
-  hallModel = buildHall(); scene.add(hallModel);
   castles = [0, 1, 2, 3].map(h => { const g = buildCastle(h); scene.add(g); return g; });
 
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0 }), steel = mat(mix(PALETTE.foreground, dark ? '#ffffff' : PALETTE.background, 0.35)), skin = mat(COLORS.shade);

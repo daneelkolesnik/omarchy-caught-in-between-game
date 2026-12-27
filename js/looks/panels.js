@@ -71,6 +71,7 @@ const FACTS = {
   mine: b => [['Gold a minute', perMinute(stat(b, 'brings'))]],
   lumber: b => [['Wood a minute', perMinute(stat(b, 'brings'))]],
   quarry: b => [['Stone a minute', perMinute(stat(b, 'brings'))]],
+  hall: b => [['Feeds', stat(b, 'feeds') + 'k'], ['Highest level in town', ['I', 'II', 'III'][b.level]]],
   gate: b => [['Heals in peace, a minute', perMinute(stat(b, 'hp') * stat(b, 'heals'))]],
   barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', (stat(b, 'trains') / RULES.pace).toFixed(1) + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
 };
@@ -187,16 +188,16 @@ function drawInterface() {
   const panel = $('sel'), b = selected; panel.hidden = !b;
   drawTasks();
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && ['wood', 'stone'].map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
+  const cost = upgradeCost(b), locked = needsHall(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && ['wood', 'stone'].map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
-  panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name) + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
-  const facts = b === hall ? 'Lose it and the round is over. Traders here sell goods for gold: each lot makes the next one dearer for a while.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? 'Broken: anyone can enter. It is rebuilt once no enemy stands near it.' : b.type.about + '.';
+  panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name) + ` ${['I', 'II', 'III'][b.level]}` + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
+  const facts = b === hall ? (b.ready > 0 ? 'Under construction. The next level opens once it is done.' : 'Lose it and the round is over. Its level is the highest anything in town can reach. Traders here sell goods for gold.') : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? 'Broken: anyone can enter. It is rebuilt once no enemy stands near it.' : b.type.about + '.';
   panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
-  panel.children[2].innerHTML = b === hall ? '' : factsTable(b);
+  panel.children[2].innerHTML = factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
   const waits = b.type.id !== 'barracks' ? '' : `<span class="waits"><span><span class="key">V</span> Wait inside for (thousands)</span><span>${waitChoices(b).map(n => `<button data-do="gather" data-value="${n}" class="${n === b.gather ? 'on' : ''}" aria-pressed="${n === b.gather}" title="${n ? `Leave together once ${n}k are inside` : 'Everyone leaves at once'}">${n}</button>`).join('')}</span></span>`;
   const mend = repairPrice(b), mending = mend ? button('repair', 'E', underBlows(b) ? 'Repair, once it is quiet' : 'Repair at once', priceTag({ gold: mend }), underBlows(b) || gold < mend) : '';
   const lot = (what, k, does) => button(does, k, `Buy ${RULES.trade.lot} ${what}`, priceTag({ gold: lotPrice(what) }), gold < lotPrice(what));
-  panel.children[3].innerHTML = mending + (b === hall ? lot('wood', 'V', 'gather') + lot('stone', 'R', 'release') : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken)) + (b.type.tower ? button('move', 'G', 'Move', priceTag(moveFee(b), true)) : '') + (b.type === GATE_TYPE ? '' : button('sell', 'X', 'Sell', priceTag(sellGain(b), true))));
+  panel.children[3].innerHTML = mending + (b === hall ? lot('wood', 'V', 'gather') + lot('stone', 'R', 'release') : '') + (b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : locked ? button('upgrade', 'U', `Needs town hall ${['I', 'II', 'III'][b.level + 1]}`, '', true) : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken || b.ready > 0)) + (b.type.tower ? button('move', 'G', 'Move', priceTag(moveFee(b), true)) : '') + (b.type === GATE_TYPE || b === hall ? '' : button('sell', 'X', 'Sell', priceTag(sellGain(b), true))));
 }

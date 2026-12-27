@@ -16,7 +16,7 @@ function destroy(b, by) {
   removeBuilding(b);
   note(`lost ${b === hall ? 'the hall' : label(b)}`);
   if (b === hall) {
-    hallModel.visible = false;
+    scene.remove(hall.model);
     const minutes = Math.floor(time / 60), seconds = String(Math.floor(time % 60)).padStart(2, '0');
     endRound(false, { title: 'Your hall has fallen', detail: `You held the Crossing for ${minutes}:${seconds}. The war goes on without you, as wars do.` });
   }
@@ -162,7 +162,7 @@ function buyLot(what) {
 }
 // Mending is at once, but never under blows: gold buys time between two attacks, not a gate that cannot fall.
 function repairPrice(b) {
-  const all = b === hall ? RULES.repair.hall : b.type === GATE_TYPE ? RULES.repair.gate[b.level] : RESOURCES.reduce((n, r) => n + (b.spent[r] ?? 0), 0) * RULES.repair.worth;
+  const all = b === hall ? RULES.repair.hall[b.level] : b.type === GATE_TYPE ? RULES.repair.gate[b.level] : RESOURCES.reduce((n, r) => n + (b.spent[r] ?? 0), 0) * RULES.repair.worth;
   return b.hp >= b.max - 0.5 || b.ready > 0 ? 0 : Math.max(1, Math.ceil(all * (1 - b.hp / b.max)));
 }
 const underBlows = b => b.calm < RULES.repair.calm;
@@ -176,6 +176,12 @@ function repair(b) {
   note(`repaired ${b === hall ? 'the hall' : label(b)} for ${price} gold`);
 }
 
+function hallDone() {
+  const tier = ['I', 'II', 'III'][hall.level];
+  note(`town hall ${tier} is ready`); sound(523, 0.3, 'triangle', 784, 0.12);
+  announce('news', `Town hall ${tier} is ready`, `Everything you own can now be upgraded to level ${tier}.`, 7);
+}
+
 const inReach = (b, u, range) => isThreat(u) && dist(b, u) <= range;
 
 function updateBuildings(dt) {
@@ -183,7 +189,7 @@ function updateBuildings(dt) {
   let army = armySize();
   for (const b of [...buildings]) {
     b.calm += dt; b.shaken = Math.max(0, (b.shaken ?? 0) - dt);
-    if (b.ready > 0) { b.ready -= dt; if (b.ready <= 0) sound(330, 0.09, 'triangle', 500, 0.08); continue; }
+    if (b.ready > 0) { b.ready -= dt; if (b.ready <= 0) { sound(330, 0.09, 'triangle', 500, 0.08); if (b === hall) hallDone(); } continue; }
     if (b.calm > 9 && b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * 0.012 * dt);
     if (b.type.id === 'barracks') {
       if (b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, 'Flag back home', PALETTE.green); }

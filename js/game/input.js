@@ -84,6 +84,7 @@ function act() {
 function refuse(p, text) { popAt(p.x, 1.2, p.z, text, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); }
 
 const waitChoices = b => RULES.gather.filter(n => n <= stat(b, 'keeps'));
+const needsHall = b => b !== hall && b.level >= hallTier();
 const upgradeCost = b => b.type.cost?.[b.level + 1] ?? null, moveFee = b => partOf(b.spent, RULES.moveCost), sellGain = b => partOf(b.spent, RULES.sellBack);
 const notEnough = cost => 'Not enough ' + list(lacking(cost), 'and');
 function command(what, value) {
@@ -92,7 +93,7 @@ function command(what, value) {
   if (b) viewed = null;
   if (!b) return;
   if (what === 'repair') return repair(b);
-  if (b === hall) { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); return; }
+  if (b === hall && what !== 'upgrade') { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); return; }
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'gather' && b.type.id === 'barracks') {
     const choices = waitChoices(b);
@@ -109,9 +110,10 @@ function command(what, value) {
   if (what === 'upgrade') {
     const cost = upgradeCost(b);
     if (cost === null || b.ready > 0 || b.broken) return;
+    if (needsHall(b)) return refuse(b, `Needs town hall ${['I', 'II', 'III'][b.level + 1]}`);
     if (!canPay(cost)) return refuse(b, notEnough(cost));
     pay(cost); b.spent = sumOf(b.spent, cost); b.level++; if (b.model) dress(b); note(`upgraded ${label(b)} to ${['I', 'II', 'III'][b.level]}`);
-    const max = stat(b, 'hp'); b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = 1.2;
+    const max = stat(b, 'hp'); b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = b.type.builds ?? 1.2;
     sound(440, 0.15, 'triangle', 880, 0.12);
   }
 }

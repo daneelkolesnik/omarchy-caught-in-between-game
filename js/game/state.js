@@ -20,7 +20,7 @@ const friendly = h => relation[h] >= RULES.friendlyAt;
 const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
 const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
 const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside eat too
-const armyLimit = () => Math.max(0, Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight) + mealsNow());
+const armyLimit = () => Math.max(0, Math.floor((stat(hall, 'feeds') + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight) + mealsNow());
 const income = what => RULES.hallBrings[what] + buildings.reduce((n, b) => n + (b.type.from === what && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
 // Prices are bundles like { wood: 40, gold: 5 }.
 const stockOf = what => what === 'wood' ? wood : what === 'stone' ? stone : gold;
@@ -65,8 +65,8 @@ function reset() {
   relation[HOUSES[side].rival] = -42;
   relation[side] = 70;
   beats = STORY.map((beat, i) => ({ at: beat.at + (beat.steady ? 0 : (random() * 2 - 1) * 12), story: i, way: Math.floor(random() * beat.ways.length) }));
-  hall = { id: 0, type: { id: 'hall', name: 'Your hall', hp: RULES.hallHp }, x: HALL.x, z: HALL.z, hp: RULES.hallHp, max: RULES.hallHp, level: 0, ready: 0, calm: 99, size: 1.7, model: hallModel };
-  hallModel.visible = true; scene.add(hallModel);
+  hall = { id: 0, type: HALL_TYPE, x: HALL.x, z: HALL.z, hp: HALL_TYPE.hp[0], max: HALL_TYPE.hp[0], level: 0, ready: 0, readyFrom: 1, calm: 99, size: 1.7, spent: {} };
+  dress(hall);
   buildings.push(hall);
   gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: stat({ type: GATE_TYPE, level: 0 }, 'hp'), max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
   watch = WATCHTOWERS.map(({ h, x, z }, i) => ({ id: 'watch' + i, h, x, z, type: WATCH_TYPE, level: 0, hp: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), max: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), broken: false, back: 0, cool: 0, calm: 99, size: 0.95, ready: 0, readyFrom: 1 }));
@@ -99,6 +99,9 @@ function addBuilding(type, c, r) {
   buildings.push(b);
   return b;
 }
+
+// The highest level anything in town may reach. A hall under construction does not count yet.
+const hallTier = () => hall.ready > 0 ? hall.level - 1 : hall.level;
 
 // Timber at level I, stone at II, stone trimmed with gold at III.
 function dress(b) {

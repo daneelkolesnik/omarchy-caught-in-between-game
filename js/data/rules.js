@@ -5,7 +5,7 @@
 // Tune the war in RULES, BUILDINGS and STORY; everything below them follows.
 // =============================================================================
 const RULES = {
-  start: { wood: 150, stone: 30, gold: 60 }, hallBrings: { wood: 0.5, stone: 0.15, gold: 0.6 }, hallFood: 8, hallHp: 700,
+  start: { wood: 150, stone: 30, gold: 60 }, hallBrings: { wood: 0.5, stone: 0.15, gold: 0.6 },
   pace: 0.45,                // game seconds per real second at 1×; every other time here is in game seconds
   storyLength: 740,          // seconds until the war ends and you win
   rumourLead: 30,            // seconds a rumour runs ahead of its news
@@ -30,7 +30,7 @@ const RULES = {
   sally: 0.5,                // a house at peace has its army at home: this share of a column comes out against whoever storms the castle, as often as columns leave in a war
   // What gold buys. Goods come in lots at the hall; every lot raises the price by `dearer`, and one step fades every `calmsIn` seconds.
   trade: { lot: 40, wood: 45, stone: 55, dearer: 0.25, calmsIn: 30 },
-  repair: { gate: [60, 110, 180], hall: 200, worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
+  repair: { gate: [60, 110, 180], hall: [200, 300, 420], worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
   firstMarch: 38,            // seconds of quiet before the first armies leave
   siegeSeconds: 10, siegeMore: 1,   // how long a stack keeps attacking buildings, and how much longer per thousand
   moveCost: 0.2, sellBack: 0.6,
@@ -45,10 +45,10 @@ const RULES = {
 // hits: thousands of a stack one shot lands on · boost, heal: a beacon's help · keeps: thousands of its soldiers alive
 // at once · trains: seconds for one thousand · skill: how tough they are · brings: goods a second, `from` a plot in NODES
 const BUILDINGS = [
-  { id: 'archer',   name: 'Archers',  cost: [{ wood: 40, gold: 5 }, { wood: 20, stone: 35, gold: 20 }, { stone: 65, gold: 50 }],                hp: [180, 400, 900],  range: 4.7, dmg: 2.5, every: [0.55, 0.34, 0.23], hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
-  { id: 'ballista', name: 'Ballista', cost: [{ wood: 75, gold: 15 }, { wood: 35, stone: 50, gold: 35 }, { stone: 95, gold: 80 }],              hp: [165, 370, 830],  range: 7.6, dmg: 6.5, every: 1.9,  hits: [3, 5, 7], tower: true, about: 'Long reach, pierces every army in line' },
-  { id: 'mangonel', name: 'Mangonel', cost: [{ wood: 75, stone: 25, gold: 10 }, { wood: 40, stone: 70, gold: 35 }, { stone: 115, gold: 90 }], hp: [165, 370, 830],  range: 6.2, dmg: [3.5, 5.6, 8.4], every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
-  { id: 'tar',      name: 'Tar pit',  cost: [{ wood: 40, stone: 20 }, { wood: 20, stone: 40, gold: 20 }, { stone: 60, gold: 55 }],             hp: [200, 440, 1000],  range: 3.5, dmg: [0.25, 0.4, 0.6], every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
+  { id: 'archer',   name: 'Archers',  cost: [{ wood: 40, gold: 5 }, { wood: 20, stone: 35, gold: 20 }, { stone: 65, gold: 50 }],                hp: [180, 400, 900],  range: 4.7, dmg: 2.2, every: [0.55, 0.34, 0.23], hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
+  { id: 'ballista', name: 'Ballista', cost: [{ wood: 75, gold: 15 }, { wood: 35, stone: 50, gold: 35 }, { stone: 95, gold: 80 }],              hp: [165, 370, 830],  range: 7.6, dmg: 5.7, every: 1.9,  hits: [3, 5, 7], tower: true, about: 'Long reach, pierces every army in line' },
+  { id: 'mangonel', name: 'Mangonel', cost: [{ wood: 75, stone: 25, gold: 10 }, { wood: 40, stone: 70, gold: 35 }, { stone: 115, gold: 90 }], hp: [165, 370, 830],  range: 6.2, dmg: [3.1, 4.9, 7.4], every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
+  { id: 'tar',      name: 'Tar pit',  cost: [{ wood: 40, stone: 20 }, { wood: 20, stone: 40, gold: 20 }, { stone: 60, gold: 55 }],             hp: [200, 440, 1000],  range: 3.5, dmg: [0.22, 0.35, 0.53], every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
   { id: 'beacon',   name: 'Beacon',   cost: [{ wood: 60, stone: 10, gold: 5 }, { wood: 30, stone: 45, gold: 30 }, { stone: 70, gold: 70 }],     hp: [150, 340, 760],  range: 4.6, boost: [1.35, 1.5, 1.65], heal: [1, 1.6, 2.4], tower: true, about: 'Towers near it shoot faster, everyone and every gate heals' },
   { id: 'farm',     name: 'Farm',     cost: [{ wood: 45 }, { wood: 45, stone: 20, gold: 10 }, { wood: 40, stone: 50, gold: 35 }],               hp: 60,  feeds: [4, 7, 10], about: 'Food for more soldiers' },
   { id: 'mine',     name: 'Gold mine', cost: [{ wood: 65, stone: 10 }, { wood: 45, stone: 50 }, { wood: 40, stone: 95 }],                      hp: 70,  brings: [0.8, 1.3, 2], from: 'gold', about: 'Steady gold, only on glowing ore' },
@@ -56,6 +56,9 @@ const BUILDINGS = [
   { id: 'lumber',   name: 'Lumber camp', cost: [{ wood: 35 }, { wood: 40, stone: 25, gold: 5 }, { stone: 55, gold: 35 }],                      hp: 60,  brings: [0.9, 1.45, 2.2], from: 'wood', about: 'Steady wood, only in a forest' },
   { id: 'quarry',   name: 'Quarry',   cost: [{ wood: 60 }, { wood: 50, stone: 30, gold: 10 }, { wood: 30, stone: 65, gold: 45 }],               hp: 75,  brings: [0.7, 1.15, 1.75], from: 'stone', about: 'Steady stone, only on grey rock' },
 ];
+// The town hall stands from the start. Nothing can be upgraded past its level, so it opens each tier for the whole town.
+// builds: seconds an upgrade takes, and only then the new tier opens
+const HALL_TYPE = { id: 'hall', name: 'Town hall', cost: [null, { wood: 90, stone: 50, gold: 50 }, { wood: 120, stone: 190, gold: 200 }], hp: [700, 1500, 3000], feeds: [8, 11, 15], builds: 10, about: 'Opens the next level for everything you own' };
 // Your four gates stand from the start. They cannot be built, sold or moved, only strengthened.
 const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [null, { wood: 60, stone: 80, gold: 15 }, { stone: 170, gold: 90 }], hp: [600, 1250, 2400], heals: [0.012, 0.015, 0.018], about: 'Lets friends and neutrals through and holds everyone hostile' };
 // The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders. They grow a level
