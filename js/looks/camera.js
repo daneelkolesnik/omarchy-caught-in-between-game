@@ -12,7 +12,7 @@ let _fit = 60, _drag = null, _rightClick = false;
 function applyView() {
   const d = _fit / view.zoom;
   camera.position.set(view.x, d * Math.sin(TILT), view.z + d * Math.cos(TILT)); camera.lookAt(view.x, 0, view.z); camera.updateMatrixWorld();
-  scene.fog.near = d + 40; scene.fog.far = d + 130;
+  setFog();
   const s = THREE.MathUtils.clamp(80 / view.zoom, 20, 80), c = sun.shadow.camera;
   sun.target.position.set(view.x, 0, view.z); sun.position.set(view.x - 28, 52, view.z + 28);
   Object.assign(c, { left: -s, right: s, top: s * 0.85, bottom: -s * 0.85, near: 1, far: 150 }); c.updateProjectionMatrix();
@@ -84,4 +84,39 @@ function resized() {
   composer?.setSize(w, h);
 }
 
-function renderScene() { if (composer) composer.render(); else renderer.render(scene, camera); }
+// Smooths the edges in the finished picture (FXAA). Drawing every pixel four times looks a little better, but takes a third of the
+// time of a frame on a weak graphics chip, so only high quality does that.
+function smoothEdges() {
+  const uniforms = { shown: { value: null }, texel: { value: new THREE.Vector2() } };
+  const material = new THREE.ShaderMaterial({
+    uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D shown; uniform vec2 texel; varying vec2 vAt;
+      float light(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+      void main() {
+        vec3 here = texture2D(shown, vAt).rgb; float m = light(here), nw = light(texture2D(shown, vAt - texel).rgb), se = light(texture2D(shown, vAt + texel).rgb), ne = light(texture2D(shown, vAt + vec2(texel.x, -texel.y)).rgb), sw = light(texture2D(shown, vAt + vec2(-texel.x, texel.y)).rgb);
+        float low = min(m, min(min(nw, ne), min(sw, se))), high = max(m, max(max(nw, ne), max(sw, se)));
+        if (high - low < max(0.03, high * 0.1)) { gl_FragColor = vec4(here, 1.0); return; }
+        vec2 way = vec2(sw + se - nw - ne, nw + sw - ne - se);
+        way = clamp(way / (min(abs(way.x), abs(way.y)) + max((nw + ne + sw + se) * 0.03, 0.008)), -8.0, 8.0) * texel;
+        vec3 a = 0.5 * (texture2D(shown, vAt - way / 6.0).rgb + texture2D(shown, vAt + way / 6.0).rgb), b = a * 0.5 + 0.25 * (texture2D(shown, vAt - way * 0.5).rgb + texture2D(shown, vAt + way * 0.5).rgb);
+        float l = light(b); gl_FragColor = vec4(l < low || l > high ? a : b, 1.0);
+      }`,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), stage = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; stage.add(quad);
+  // What the composer expects of a pass.
+  return {
+    enabled: true, needsSwap: true, clear: false, renderToScreen: true, setSize: () => {}, dispose: () => {},
+    render(renderer, write, read) { uniforms.shown.value = read.texture; uniforms.texel.value.set(1 / read.width, 1 / read.height); renderer.setRenderTarget(this.renderToScreen ? null : write); renderer.render(stage, eye); },
+  };
+}
+
+// Shadows are drawn anew every other frame, or at once when the view has moved, since they follow it.
+let _shadowTurn = false, _shadowsAt = '', _still = 0;
+function renderScene() {
+  if (state !== 'paused') _still = 0; else if (_still++ % 6) return;      // nothing moves in a pause, so spare the fan
+  const at = [view.x, view.z, view.zoom].join();
+  renderer.shadowMap.autoUpdate = false; _shadowTurn = !_shadowTurn;
+  if (_shadowTurn || at !== _shadowsAt) renderer.shadowMap.needsUpdate = true;
+  _shadowsAt = at;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}

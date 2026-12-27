@@ -63,6 +63,7 @@ function draw(dt) {
   drawPaving();
   if (moving) drawWeeds(dt * (state === 'title' ? 1 : speed));
   if (moving) ripples.offset.x -= dt * 0.13 * (state === 'title' ? 1 : speed);
+  { const flow = moving ? dt * (state === 'title' ? 1 : speed) : 0; drawNature(flow); drawAnimals(flow); }
   drawGates(dt);
   drawWatch();
   drawKeeps();
@@ -100,7 +101,7 @@ function draw(dt) {
   drawCarts();
   drawTags();
   drawPops(dt);
-  if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; if (state !== _uiState && (state === 'won' || state === 'over')) { _endedAt = performance.now(); drawEnd(); } _uiState = state; drawInterface(); }
+  if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; if (state !== _uiState && (state === 'won' || state === 'over')) { _endedAt = performance.now(); drawEnd(); } _uiState = state; if (state === 'paused' || state === 'title') showSettings(); drawInterface(); }
 }
 function drawWatch() {
   watch.forEach((w, i) => {

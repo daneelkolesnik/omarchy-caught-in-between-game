@@ -149,7 +149,7 @@ function buildRidge() {
     const far = Math.min(1, Math.max(0, Math.abs(p.z) - 13.5) / 9), n = 2 + Math.round(far * 2);
     for (let i = 0; i < n; i++) rocks.push({ x: p.x + (rnd() - 0.5) * (0.55 + far * 2.6), z: p.z + (rnd() - 0.5) * 0.7, k: (0.42 + rnd() * 0.3) * (1 + far * 1.1), tall: 0.95 + rnd() * 0.75 });
   }
-  const mesh = instanced(geo('Dodecahedron', 1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), rocks.length); mesh.receiveShadow = true;
+  const mesh = instanced(geo('Dodecahedron', 1, 0), matte({ roughness: 1, flatShading: true }), rocks.length); mesh.receiveShadow = true;
   rocks.forEach((r, i) => { _e.set(rnd() * 0.5, rnd() * 6, rnd() * 0.5); mesh.setMatrixAt(i, _m.compose(_p.set(r.x, r.k * 0.3, r.z), _q.setFromEuler(_e), _s.set(r.k, r.k * r.tall, r.k))); mesh.setColorAt(i, ridgeColor(r).lerp(rnd() < 0.3 && biomeAt(r.x, r.z)[GREY] < 0.2 ? COLORS.tree : COLORS.shade, 0.1 + rnd() * 0.45)); });
   mesh.count = rocks.length;
 }
@@ -199,16 +199,17 @@ function build() {
   scene.add(sun.target);                               // light and shadow follow the view, see applyView()
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GD), new THREE.MeshStandardMaterial({ map: paintGround(), roughness: 1 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GD), matte({ map: paintGround(), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(600, 460), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(paintBiomes(600, 460, 0.5)), roughness: 1 }));
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(600, 460), matte({ map: new THREE.CanvasTexture(paintBiomes(600, 460, 0.5)), roughness: 1 }));
   beyond.material.map.colorSpace = THREE.SRGBColorSpace;
   beyond.rotation.x = -Math.PI / 2; beyond.position.y = -0.05; scene.add(beyond);
-  const water = new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: 0.35, metalness: 0.1 });
+  ground.renderOrder = 1; beyond.renderOrder = 2;       // last, so nothing is painted that something else covers
+  const water = livelyWater(new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: 0.35, metalness: 0.1 }));
   for (const [x, z, w, d] of SEA) { const sea = new THREE.Mesh(new THREE.CircleGeometry(1, 72), water); sea.rotation.x = -Math.PI / 2; sea.position.set(x, 0.03, z); sea.scale.set(w, d, 1); sea.receiveShadow = true; scene.add(sea); }
   buildRiver(water);
   buildRidge();
-  paving = new THREE.Mesh(new THREE.PlaneGeometry(PAVED.w, PAVED.d), new THREE.MeshStandardMaterial({ roughness: 1, transparent: true })); paving.rotation.x = -Math.PI / 2; paving.position.y = 0.025; paving.receiveShadow = true; paving.visible = false; scene.add(paving);
+  paving = new THREE.Mesh(new THREE.PlaneGeometry(PAVED.w, PAVED.d), matte({ roughness: 1, transparent: true })); paving.rotation.x = -Math.PI / 2; paving.position.y = 0.025; paving.receiveShadow = true; paving.visible = false; scene.add(paving);
 
   // The wall round the town, open where the gates stand.
   const wall = mat(COLORS.stone), posts = [];
@@ -236,6 +237,7 @@ function build() {
     const m = buildCottage(h); m.position.set(p.x, 0, p.z); m.rotation.y = rnd() * 6; scene.add(m); cottages.push(p); n++;
   }
   buildWilds(rnd, cottages);
+  buildGrass(); buildNature(); buildAnimals();
 
   // What each gathering plot holds, seen until something is built on it.
   nodeModels = [...nodeCells].map(([key, id]) => {
@@ -252,7 +254,7 @@ function build() {
 
   castles = [0, 1, 2, 3].map(h => { const g = buildCastle(h); scene.add(g); return g; });
 
-  const cloth = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0 }), steel = mat(mix(PALETTE.foreground, dark ? '#ffffff' : PALETTE.background, 0.35)), skin = mat(COLORS.shade);
+  const cloth = matte({ roughness: 0.8, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0 }), steel = mat(mix(PALETTE.foreground, dark ? '#ffffff' : PALETTE.background, 0.35)), skin = mat(COLORS.shade);
   soldiers = {
     body: instanced(geo('Cylinder', 0.13, 0.22, 0.46, 6), cloth, MAX_FIGURES), head: instanced(geo('Sphere', 0.13, 7, 5), steel, MAX_FIGURES, false),
     shield: instanced(geo('Box', 0.26, 0.32, 0.06), cloth, MAX_FIGURES), spear: instanced(geo('Box', 0.035, 0.035, 0.95), steel, MAX_FIGURES, false),
@@ -278,10 +280,13 @@ function build() {
   ghost = Object.fromEntries([...BUILDINGS, ...BRANCHES].map(b => { const g = seeThrough(models[b.id]()); g.visible = false; scene.add(g); return [b.id, g]; }));
 
   if (dark && launchParam('bloom') !== '0') {
-    composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+    composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: DETAIL === 2 ? 4 : 0 }));
     composer.addPass(new THREE.RenderPass(scene, camera));
-    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.32, 0.5, 0.82));
+    const glow = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.32, 0.5, 0.82), sized = glow.setSize;
+    glow.setSize = (w, h) => sized.call(glow, w / 2, h / 2);      // a glow is soft anyway, and this is four times less work
+    composer.addPass(glow);
     composer.addPass(new THREE.OutputPass());
+    if (DETAIL < 2) composer.addPass(smoothEdges());
   }
   buildInterface();
   const canvas = renderer.domElement;

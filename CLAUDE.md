@@ -27,6 +27,18 @@ Asked for by Daniel, for himself and his brother, who gets the game as an archiv
 - `tools/package.py` makes the archive: three.js inside, Ukrainian first, no Game Vibes. It opens from `file://` in Chrome.
 - Checked: four seeded wars end exactly as before, seven bot wars in Ukrainian showed no English and no errors.
 
+## Graphics, weather and the pause menu (28 Dec 2026, branch `graphics`, not played yet)
+
+Asked for by Daniel: more polygons and life on the map, every piece of it switchable, nothing that burns an old laptop. All of it is looks: seeded wars end exactly as before.
+
+- `js/looks/quality.js`: low, medium (the default) and high. Low is the plain look from before, medium has rounder shapes (`finer()`), grass and moving water, high more of each and 4x smoothing. It is also a preset: low turns the `EXTRAS` off, the others turn them on, and each can then be switched alone. A new quality saves the war and loads the page again, extras change at once.
+- `js/looks/nature.js`: river mist, snow fog, meadow wind, sandstorms and weather. Two kinds of things do nearly all of it, `puffs()` (soft flat clouds) and `flecks()` (rain, sand, snow, petals), each one draw call moved by its shader. `SKIES` and `TURNS` say what the weather can be and what follows it. Snow falls in the north east while it rains elsewhere, and no rain falls in the desert.
+- `js/looks/animals.js`: `KINDS` (rabbits, hares, deer, sheep, goats, lizards, rats in the town) and `FLOCKS` of birds. They run from soldiers and keep off roads, water and the player's plots.
+- Nothing here may use `random()`, only `Math.random()`, or a seeded war would depend on the weather.
+- **It was slow before**: 84 ms a frame at 1920x1080 on Daniel's Intel UHD 630, which his browser uses. Now 43 on low, 48 on medium with everything on, about 85 on high. What helped: `matte()` instead of MeshStandardMaterial (use it for everything but water), a lighter picture buffer, `smoothEdges()` instead of 4x smoothing below high, a smaller glow, shadows every other frame, the ground drawn last, and a sixth of the frames in a pause. Measure like this: `frame()`, then `gl.readPixels()`, and take the middle of 24.
+- The pause menu has buttons in three groups: this war, settings, leave. All keys work as before. `giveUp()` in `save.js`.
+- `antialias` in `core.js` is off when bloom is on, a deliberate frame edit.
+
 ## The country (Daniel's redesign, 27 Dec 2026, branch `territories`)
 
 Decided by Daniel:
@@ -266,7 +278,7 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
 - `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `trade.js` (carts and prices), `lastwar.js` (fighting on after the end), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
-- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `carts.js`, `history.js` (the timeline).
+- `js/looks/`: no rules. `quality.js` (how much to draw), `models.js` (soldiers and shared shapes), `nature.js` (mist, wind, weather), `animals.js`, `settings.js`, `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `carts.js`, `history.js` (the timeline).
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
 

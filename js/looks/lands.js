@@ -90,7 +90,7 @@ function wildShapes() {
     .concat([[blob, moss, x + Math.sin(seed + 6) * r * 0.13, h + 0.02, z, r * 0.92, r * 0.5, r * 0.88], [ball, leaf(0.3), x + r * 0.3, h + r * 0.42, z, r * 0.4, r * 0.42, r * 0.4], [ball, moss, x + r * 0.8, h * 0.52, z + r * 0.35, r * 0.34, r * 0.24, r * 0.34], [ball, leaf(0.25), x - r * 0.72, h * 0.77, z + r * 0.42, r * 0.3, r * 0.22, r * 0.3], [ball, moss, x - r * 0.8, h * 0.05, z + r * 0.7, r * 0.6, r * 0.4, r * 0.6]]);
   const peak = (x, z, r, h, turn) => [[geo('Cone', 1, 1, 5), cliff, x, h / 2 - 0.2, z, r, h, r, 0, turn], [geo('Cone', 1, 1, 5), snow, x, h * 0.78 - 0.14, z, r * 0.47, h * 0.47, r * 0.47, 0, turn], [geo('Cone', 1, 1, 5), mix(cliff, snow, 0.5), x + r * 0.3, h * 0.24, z + r * 0.35, r * 0.62, h * 0.5, r * 0.62, 0, turn + 0.7]];
   return {
-    pine: [[rod, wood, 0, 0.25, 0, 0.08, 0.5, 0.08], [cone, COLORS.tree, 0, 1, 0, 0.62, 1.2, 0.62], [cone, leaf(0.1), 0, 1.6, 0, 0.44, 1, 0.44, 0, 0.5]],
+    pine: [[rod, wood, 0, 0.25, 0, 0.08, 0.5, 0.08], [cone, COLORS.tree, 0, 1, 0, 0.62, 1.2, 0.62], [cone, leaf(0.1), 0, 1.6, 0, 0.44, 1, 0.44, 0, 0.5], ...(DETAIL ? [[cone, leaf(0.17), 0, 2.05, 0, 0.28, 0.75, 0.28]] : [])],
     leafy: [[rod, wood, 0, 0.35, 0, 0.08, 0.7, 0.08], [blob, leaf(0.14), 0, 1.1, 0, 0.62, 0.6, 0.62], [ball, leaf(0.24), 0.3, 1.4, 0.12, 0.38]],
     snowy: [[rod, wood, 0, 0.25, 0, 0.08, 0.5, 0.08], [cone, fir, 0, 0.9, 0, 0.62, 1.1, 0.62], [cone, snow, 0, 1.2, 0, 0.42, 0.62, 0.42, 0, 0.5], [cone, fir, 0, 1.5, 0, 0.42, 0.8, 0.42, 0, 0.5], [cone, snow, 0, 1.82, 0, 0.26, 0.6, 0.26]],
     cypress: [[rod, wood, 0, 0.15, 0, 0.07, 0.3, 0.07], [blob, leaf(0.03), 0, 1.15, 0, 0.27, 1, 0.27], [cone, leaf(0.08), 0, 1.85, 0, 0.17, 0.9, 0.17]],
@@ -113,9 +113,12 @@ const WILD = [                                         // what grows where, and 
   [['cypress', 0.3], ['olive', 0.28], ['pale', 0.1]],
   [['pine', 0.62], ['leafy', 0.38]],
 ];
+// Whether a small thing may stand at p without covering a road, water, a building or a mountain. Set by buildWilds().
+let wildFree = null;
 function buildWilds(rnd, cottages) {
   const spots = {}, big = [];
   const free = (p, r) => !(nearestRoad(p).d < r + 1.3 || nearAny(RIVER, p) < r + 1.4 || nearAny(RIDGE, p) < r + 1.6 || WATCHTOWERS.some(w => dist(w, p) < r + 1.1) || cottages.some(q => dist(q, p) < r + 1.1) || borderDots.some(q => dist(q, p) < r + 0.3) || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < r + 7) || inSea(p, r + 0.8));
+  wildFree = (p, r) => free(p, r) && !big.some(q => dist(p, q) < q.r + r);
   const add = (kind, p, k) => (spots[kind] ??= []).push({ ...p, k, turn: rnd() * 6 });
   // Mountains and rock pillars first. The view is from the south, so a tall one hides what lies north of it.
   for (const [b, kinds, tries, most] of [[GREY, ['peak', 'peaks'], 1600, 26], [THORN, ['pillar', 'pillars'], 1600, 46]]) for (let i = 0, n = 0; i < tries && n < most; i++) {
@@ -137,9 +140,9 @@ function buildWilds(rnd, cottages) {
     if (!free(p, r) || big.some(o => dist(p, o) < o.r + r)) continue;
     add(kind, p, k); n++;
   }
-  const shapes = wildShapes(), plain = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true });
+  const shapes = wildShapes(), plain = matte({ roughness: 1, flatShading: true, vertexColors: true });
   for (const [kind, list] of Object.entries(spots)) {
-    const mesh = instanced(moulded(shapes[kind]), plain, list.length); mesh.receiveShadow = kind === 'dune';
+    const mesh = instanced(moulded(shapes[kind]), kind === 'leafy' ? bendable(plain.clone(), 0.035) : plain, list.length); mesh.receiveShadow = kind === 'dune';
     if (kind === 'dune') mesh.castShadow = false;
     list.forEach((p, i) => { _e.set(0, kind === 'dune' ? (p.turn - 3) * 0.12 : p.turn, 0); mesh.setMatrixAt(i, _m.compose(_p.set(p.x, 0, p.z), _q.setFromEuler(_e), _s.setScalar(p.k))); mesh.setColorAt(i, _c.setScalar(0.78 + rnd() * 0.3)); });
     mesh.count = list.length;
@@ -153,7 +156,7 @@ const WEEDS = [[14.8, 1.5], [16.2, 1.1], [31.5, 1.7], [35, 1.3], [39, 1.9], [42.
 function buildWeeds() {
   const twig = mix(COLORS.wood, PALETTE.yellow, 0.4), rings = [];
   for (let i = 0; i < 7; i++) rings.push([geo('Torus', 1, 0.07, 4, 11), i % 2 ? twig : COLORS.wood, 0, 0, 0, 0.75 + (i % 3) * 0.12, undefined, undefined, i * 1.3, i * 0.9, i * 2.1]);
-  weedMesh = instanced(moulded(rings), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true }), WEEDS.length, false);
+  weedMesh = instanced(moulded(rings), matte({ roughness: 1, flatShading: true, vertexColors: true }), WEEDS.length, false);
   drawWeeds(0);
 }
 function drawWeeds(dt) {

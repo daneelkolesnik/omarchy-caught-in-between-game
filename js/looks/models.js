@@ -17,14 +17,16 @@ const COLORS = {
   you: mix(PALETTE.green, dark ? '#ffffff' : '#000000', dark ? 0.25 : 0.12),
 };
 COLORS.youHex = '#' + COLORS.you.getHexString(); COLORS.stoneHex = '#' + COLORS.stone.getHexString(); COLORS.roadHex = '#' + COLORS.road.getHexString();
+// Plain shapes need no shine, and this kind of material takes far less of a weak graphics chip than MeshStandardMaterial.
+const matte = ({ roughness, ...rest } = {}) => new THREE.MeshLambertMaterial(rest);
 const _mats = new Map();
 function mat(color, glow = 0) {
   const c = new THREE.Color(color), key = c.getHexString() + glow;
-  if (!_mats.has(key)) _mats.set(key, new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true, emissive: glow ? c : '#000000', emissiveIntensity: glow }));
+  if (!_mats.has(key)) _mats.set(key, matte({ color: c, roughness: 0.85, flatShading: true, emissive: glow ? c : '#000000', emissiveIntensity: glow }));
   return _mats.get(key);
 }
 const _geos = new Map();
-const geo = (kind, ...a) => { const k = kind + a.join(); if (!_geos.has(k)) _geos.set(k, new THREE[kind + 'Geometry'](...a)); return _geos.get(k); };
+const geo = (kind, ...a) => { const k = kind + a.join(); if (!_geos.has(k)) _geos.set(k, new THREE[kind + 'Geometry'](...finer(kind, a))); return _geos.get(k); };
 function put(parent, geometry, material, x = 0, y = 0, z = 0, ry = 0) {
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true;
@@ -39,7 +41,7 @@ const windows = () => mat(PALETTE.yellow, dark ? 1.3 : 0.2);
 function makeFlag(color) {
   const g = new THREE.Group();
   put(g, geo('Cylinder', 0.05, 0.06, 2.5, 6), mat(COLORS.wood), 0, 1.25, 0);
-  const cloth = put(g, new THREE.PlaneGeometry(1.15, 0.72, 8, 1), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, emissive: color, emissiveIntensity: dark ? 0.45 : 0.1 }), 0.6, 2.1, 0);
+  const cloth = put(g, new THREE.PlaneGeometry(1.15, 0.72, 8, 1), matte({ color, side: THREE.DoubleSide, emissive: color, emissiveIntensity: dark ? 0.45 : 0.1 }), 0.6, 2.1, 0);
   g.userData.cloth = cloth;
   put(g, geo('Torus', 0.62, 0.05, 5, 24), mat(COLORS.you, 0.5), 0, 0.06, 0).rotation.x = Math.PI / 2;
   flags.push(cloth);
@@ -48,7 +50,7 @@ function makeFlag(color) {
 const flags = [];
 function banner(p, color, x, y, z, size = 1) {
   drum(p, mat(COLORS.wood), 0.04 * size, 0.05 * size, 1.5 * size, x, y, z, 5);
-  const cloth = put(p, new THREE.PlaneGeometry(0.95 * size, 0.55 * size, 6, 1), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, emissive: color, emissiveIntensity: dark ? 0.35 : 0.05 }), x + 0.5 * size, y + 1.2 * size, z);
+  const cloth = put(p, new THREE.PlaneGeometry(0.95 * size, 0.55 * size, 6, 1), matte({ color, side: THREE.DoubleSide, emissive: color, emissiveIntensity: dark ? 0.35 : 0.05 }), x + 0.5 * size, y + 1.2 * size, z);
   flags.push(cloth);
 }
 function crenels(p, m, w, d, x, y, z, n) { for (let i = 0; i < n; i++) box(p, m, w / n * 0.55, 0.32, d, x - w / 2 + (i + 0.5) * w / n, y, z); }

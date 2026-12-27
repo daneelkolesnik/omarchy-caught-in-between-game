@@ -1,9 +1,11 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after playtest 16. Newest at the top. Details live in CLAUDE.md.*
+*Updated 28 Dec 2026, after the night of three branches. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] Graphics: Low, Medium or High, and which extras do you like? Is it smoother than before?
+- [ ] The new pause menu
 - [ ] Ukrainian: do any lines sound wrong? Language is on the start screen and in the pause menu
 - [ ] The archive for your brother: does it start on Windows in Chrome?
 

@@ -68,11 +68,13 @@
 </div></div>
 <div id="paused" class="screen"><div>
   <h1>Paused</h1>
-  <p class="resume">Press <span class="key">Esc</span> to resume</p>
-  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
-  <p id="giveup"></p>
-  <p><button class="report"><span class="key">R</span> <span>Copy war report</span></button></p>
+  <button id="resume"><span class="key">Esc</span> <span>Back to the war</span></button>
+  <h2>This war</h2>
+  <div class="row"><button class="report"><span class="key">R</span> <span>Copy war report</span></button><button id="controls"><span class="key">?</span> <span>Controls</span></button></div>
+  <h2>Settings</h2>
   <div class="settings"></div>
+  <h2>Leave</h2>
+  <div class="row"><button id="giveup"><span class="key">N</span> <span></span></button><button id="quit" class="leave"><span class="key">Q</span> <span>Back to Game Vibes</span></button></div>
   <p class="dim kept">Your war is saved. It will wait here, paused, until you come back.</p>
 </div></div>
 
@@ -131,9 +133,12 @@
 <script src="js/game/report.js"></script>
 <script src="js/game/save.js"></script>
 <script src="js/game/input.js"></script>
+<script src="js/looks/quality.js"></script>
 <script src="js/looks/models.js"></script>
 <script src="js/looks/town.js"></script>
 <script src="js/looks/lands.js"></script>
+<script src="js/looks/nature.js"></script>
+<script src="js/looks/animals.js"></script>
 <script src="js/looks/world.js"></script>
 <script src="js/looks/camera.js"></script>
 <script src="js/looks/draw.js"></script>

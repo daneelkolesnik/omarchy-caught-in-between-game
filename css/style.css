@@ -175,7 +175,16 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 /* Settings, the same on the start screen and in the pause menu. */
 .settings { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .setting { display: flex; align-items: center; gap: 12px; font-size: 14px; } .setting > span { color: var(--soft); }
-.choice { display: flex; gap: 4px; } .choice button { min-width: 92px; padding: 5px 12px; } .choice button.on { background: var(--accent); color: var(--background); border-color: var(--accent); }
+.choice { display: flex; gap: 4px; } .choice button { min-width: 78px; padding: 5px 10px; white-space: nowrap; } .choice button.on { background: var(--accent); color: var(--background); border-color: var(--accent); }
+.setting.extras { flex-basis: 100%; } .setting.extras .choice { flex-wrap: wrap; } .setting.extras .choice button.on { background: color-mix(in srgb, var(--accent) 24%, transparent); color: inherit; }
+#paused > div { width: min(620px, calc(100vw - 32px)); padding: 24px 32px 20px; text-align: left; } #paused h1 { text-align: center; margin: 0 0 14px; }
+#paused h2 { font: 400 15px/1 var(--ui); color: var(--soft); margin: 18px 0 8px; }
+#paused .row, #paused .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+#resume, #paused .row button { padding: 10px 14px; width: 100%; display: flex; gap: 10px; justify-content: center; align-items: center; } #paused .row button[hidden] { display: none; }
+#resume { background: var(--accent); color: var(--background); border-color: var(--accent); } #resume .key { color: inherit; } #giveup.sure { border-color: var(--orange); color: var(--orange); }
+#paused .settings { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; } #paused .setting { display: grid; grid-template-columns: 82px 1fr; gap: 12px; } #paused .choice button { min-width: 0; }
+#paused .extras { align-items: start; } #paused .extras > span { padding-top: 6px; } #paused .extras .choice { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+#paused .kept { margin: 16px 0 0; text-align: center; font-size: 13px; }
 :root:lang(uk) :is(#build button, .house b, .task > b, .event b, .event .date, #rumour b) { font-family: var(--serif); font-weight: 700; }
 :root:lang(uk) #build button .k, :root:lang(uk) #build .cost { font-family: var(--ui); font-weight: 400; }
 :root:lang(uk) #sel .path .price { gap: 4px; } :root:lang(uk) #sel button.path { gap: 1px 5px; padding-left: 7px; padding-right: 7px; font-size: 13px; }

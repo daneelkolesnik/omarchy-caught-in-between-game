@@ -76,13 +76,21 @@ addEventListener('pagehide', () => { if (inRound()) saveRound(); });
 let _giveUp = false;
 function askGiveUp(sure) {
   _giveUp = sure;
-  $('giveup').innerHTML = sure ? T('Press <span class="key">N</span> again to give up this war for good', 'Натисни <span class="key">N</span> ще раз, щоб назавжди покинути цю війну') : T('Press <span class="key">N</span> to start a new war', 'Натисни <span class="key">N</span>, щоб почати нову війну');
+  $('giveup').lastElementChild.textContent = sure ? T('Sure? Press again', 'Точно? Натисни ще раз') : T('Start a new war', 'Почати нову війну');
+  $('giveup').classList.toggle('sure', sure);
+}
+function giveUp() {
+  if (_giveUp) { dropSave(); show('title'); }
+  askGiveUp(!_giveUp);
 }
 askGiveUp(false);
 addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (keyBinding(event) === 'r' && ['paused', 'over', 'won'].includes(state)) copyReport();
-  const n = state === 'paused' && keyBinding(event) === 'n';
-  if (n && _giveUp) { dropSave(); show('title'); }
-  askGiveUp(n && !_giveUp);
+  if (state === 'paused' && keyBinding(event) === 'n') giveUp(); else askGiveUp(false);
 });
+// The pause menu works with the mouse too.
+$('resume').addEventListener('click', () => { askGiveUp(false); show('playing'); });
+$('controls').addEventListener('click', () => { askGiveUp(false); _helpFrom = 'paused'; show('help'); });
+$('giveup').addEventListener('click', giveUp);
+$('quit').addEventListener('click', () => { if (canLeave()) history.back(); });

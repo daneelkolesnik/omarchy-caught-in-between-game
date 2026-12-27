@@ -64,7 +64,7 @@ function ship(g, x, z, turn, k, color, { y = 0, tilt = 0, sail = true } = {}) {
   for (const s of [-1, 1]) { const p = drum(o, w, 0.07, 0.17, 1.6, 0, 0.2, s * 1.85, 5); p.rotation.x = s * 0.35; put(o, geo('Dodecahedron', 0.17, 0), w, 0, 1.75, s * 2.15); }
   for (let i = -2; i < 3; i++) for (const s of [-1, 1]) { const d = drum(o, mat(i % 2 ? color : LINEN), 0.22, 0.22, 0.06, s * 0.76, 0.35, i * 0.55, 9); d.rotation.z = Math.PI / 2; }
   drum(o, w, 0.06, 0.08, 3.4, 0, 0.3, 0, 6);
-  if (sail) { box(o, w, 2.3, 0.08, 0.08, 0, 3.25, 0); const s = put(o, geo('Cylinder', 2.2, 2.2, 1.9, 8, 1, true, -0.5, 1), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.9, flatShading: true }), 0, 2.25, -1.9); s.castShadow = true; }
+  if (sail) { box(o, w, 2.3, 0.08, 0.08, 0, 3.25, 0); const s = put(o, geo('Cylinder', 2.2, 2.2, 1.9, 8, 1, true, -0.5, 1), matte({ color, side: THREE.DoubleSide, roughness: 0.9, flatShading: true }), 0, 2.25, -1.9); s.castShadow = true; }
   return o;
 }
 function wagon(g, x, z, turn, load = WOOD, broken = false) {
@@ -92,7 +92,7 @@ function room(g, z = -2.2, window = true) {      // a stone wall with a window, 
 function hang(g, h, x, y, z, k = 1) { box(g, mat(houseColor(h)), 0.85 * k, 1.7 * k, 0.05, x, y, z); const t = put(g, geo('Cylinder', 0.6 * k, 0.6 * k, 0.05, 3), mat(houseColor(h)), x, y, z); t.rotation.set(Math.PI / 2, 0, 0); t.scale.set(0.82, 1, 0.6); box(g, mat(PALETTE.yellow), 0.95 * k, 0.07, 0.09, x, y + 1.7 * k, z); }
 function pole(g, h, x, z, k = 1) { drum(g, mat(WOOD), 0.035, 0.05, 2 * k, x, 0, z, 5); banner(g, houseColor(h), x, 2 * k - 0.95, z, 0.75); }
 function pine(g, x, z, k = 1, dead = false) { drum(g, mat(WOOD), 0.09 * k, 0.14 * k, (dead ? 2 : 0.7) * k, x, 0, z, 5); if (dead) for (let i = 0; i < 4; i++) { const b = drum(g, mat(WOOD), 0.03 * k, 0.06 * k, 0.9 * k, x + (i % 2 ? 0.25 : -0.25) * k, (0.9 + i * 0.28) * k, z, 4); b.rotation.z = i % 2 ? -0.85 : 0.85; } else for (let i = 0; i < 3; i++) roof(g, mat(mix(INK, PALETTE.green, 0.36 + i * 0.05)), (0.85 - i * 0.2) * k, 1.15 * k, x, (0.55 + i * 0.6) * k, z, 7); }
-function water(g, z = -30, depth = 56, y = 0.02) { const m = put(g, new THREE.PlaneGeometry(80, depth), new THREE.MeshStandardMaterial({ color: SEA_BLUE, roughness: 0.3 }), 0, y, z); m.rotation.x = -Math.PI / 2; for (let i = 0; i < 34; i++) box(g, mat(mix(SEA_BLUE, '#ffffff', 0.3)), 0.5 + (i % 4) * 0.25, 0.02, 0.05, Math.sin(i * 2.4) * (2 + i * 0.25), y, z + depth / 2 - 0.6 - i * 0.55); }
+function water(g, z = -30, depth = 56, y = 0.02) { const m = put(g, new THREE.PlaneGeometry(80, depth), matte({ color: SEA_BLUE, roughness: 0.3 }), 0, y, z); m.rotation.x = -Math.PI / 2; for (let i = 0; i < 34; i++) box(g, mat(mix(SEA_BLUE, '#ffffff', 0.3)), 0.5 + (i % 4) * 0.25, 0.02, 0.05, Math.sin(i * 2.4) * (2 + i * 0.25), y, z + depth / 2 - 0.6 - i * 0.55); }
 function troop(g, h, x, z, turn, rows, cols = 3, gap = 0.75) { const o = at(g, x, z, turn); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) person(o, houseColor(h), (c - (cols - 1) / 2) * gap + (r % 2) * 0.12, -r * 0.85, { helmet: true, spear: true, k: 0.92 }); return o; }
 function keep(g, h, x, z, k, turn = 0) { const c = buildCastle(h), o = at(g, x, z, turn, k); c.position.set(0, 0, 0); c.rotation.y = [1.05, -0.5, 1.1, -1.1][h]; c.scale.setScalar(1.05); o.add(c); return o; }
 function road(g, w = 1.7, turn = 0) { const m = put(g, new THREE.PlaneGeometry(w, 40), mat(mix(INK, PALETTE.yellow, 0.34)), 0, 0.015, -10); m.rotation.set(-Math.PI / 2, 0, turn); }
@@ -216,7 +216,7 @@ const PICTURES = {
   },
   shore(g) {
     water(g, -30.4); const b = ship(g, -0.7, -1.9, 0.9, 0.75, WOOD, { sail: false }); b.position.y = 0.05;
-    person(g, SEA_BLUE, 0.55, 0.6, { turn: -0.5, hair: ROCK, arms: [1.2, 1.2] }); const net = put(g, geo('Icosahedron', 0.4, 1), new THREE.MeshStandardMaterial({ color: GRAIN, wireframe: true }), -0.65, 0.2, 1.4); net.scale.set(1.3, 0.5, 1);
+    person(g, SEA_BLUE, 0.55, 0.6, { turn: -0.5, hair: ROCK, arms: [1.2, 1.2] }); const net = put(g, geo('Icosahedron', 0.4, 1), matte({ color: GRAIN, wireframe: true }), -0.65, 0.2, 1.4); net.scale.set(1.3, 0.5, 1);
     const veil = roof(g, mat(LINEN), 0.34, 0.75, 0.32, 0.45, 1.12, 8); veil.rotation.x = 0.2; ship(g, 2.4, -14, 0.8, 1, houseColor(SALT));
     return { sky: 'dusk' };
   },
@@ -297,7 +297,7 @@ function paintCard(picture) {
     key.position.set(-5, 8, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = 0.03; key.shadow.bias = -0.001;
     Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     const points = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 14, 1.6));
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), matte({ roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     s.add(hemi, key, floor, ...points); s.fog = new THREE.Fog('#000000', 9, 34);
     const paper = document.createElement('canvas'); paper.width = 2; paper.height = 256;
     s.background = new THREE.CanvasTexture(paper); s.background.colorSpace = THREE.SRGBColorSpace;
