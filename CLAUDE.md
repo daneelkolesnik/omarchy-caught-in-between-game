@@ -43,7 +43,7 @@ Filled in by Claude, open to change:
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
 
-### Slower, and gold with a purpose (after playtest 10, waiting for Daniel to play it)
+### Slower, and gold with a purpose (after playtest 10, played in playtest 11)
 
 Daniel: playtest 10 was "really sweaty", he needs time to react. Slow down first, then more uses for gold, and watchtowers that can be destroyed and grow in tiers as his do.
 
@@ -55,7 +55,7 @@ Daniel: playtest 10 was "really sweaty", he needs time to react. Slow down first
 - Upgrading bots: 19 of 24 wars without these, 18 with repairs, 20 with both at today's prices. With a cheap trader (30 and 36 gold) they won 24 of 24, so do not make goods cheap.
 - `SAVE_VERSION` is 13.
 
-### Castles that fall (after the slower step, waiting for Daniel to play it)
+### Castles that fall (after the slower step, played in playtest 11)
 
 Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself, and that is how a house falls. The script brings it back later. Towers are rebuilt from the castle outwards, one layer at a time, with a visible timer on the one being rebuilt. The castle should be "relatively hard but doable" to destroy, so it is not free money.
 
@@ -65,7 +65,7 @@ Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself,
 - A house at peace has its army at home, so half a column comes out against stormers as often as columns leave in a war (`defendCastle()`, `sally`). Without it one basic barracks could break any peaceful house.
 - `fellKeep()`: might 0, `felled: 'you'` (the story sets `'story'`), plunder, thanks from its enemies, a favour against it counts as done, flags on it go home and the survivors walk back.
 - `planComeback()` puts `{ at, back: h }` into `beats`, 120 game seconds later (4:27 at 1x) and `newsGap` from other news. The text is in `COMEBACKS`. The house returns with a whole castle, no towers, and `comebackAnger` that only a raven soothes. After about 640 it stays gone. The castle has no timer, since Daniel was not sure about one: the rumour announces the return.
-- The story copes with missing houses: `needs` and `gone` in a beat. If a beat cannot happen, its other way is tried, then it is skipped. A rumour that became impossible is dropped, and the log says so. Breaking Halvern before the Murder skips both the Murder and the Cousin.
+- The story copes with missing houses: `needs` and `gone` in a beat. If a beat cannot happen, its other way is tried, then it is skipped. A rumour that became impossible is dropped, and the log says so. Beats about everyone (`everyone`: the burial, the Last March) are worked out again when they happen, so they never revive a house that fell after the rumour. Breaking Halvern before the Murder skips both the Murder and the Cousin.
 - What it takes, 6 tries each, all barracks arriving together. Peace: 12k never, 2 level II barracks (36k) always until mid war, 2 at level III late. War: 36k of level II 4 of 6 times early, 2 level III barracks (48k) mid war, 3 late. At mid war three waves of 36k did it 4 of 6 times.
 - Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
 - `SAVE_VERSION` is 14.
@@ -251,6 +251,17 @@ Daniel's conclusions: ravens every 2 minutes, and the RTS side is missing. See "
 - Favours fit: two done (35k and 56k), one called off when Halvern fell.
 - Thornspire gave the same three offers to three ravens in a row. A hostile house at peace had only three to give. Fixed: it can now also ask for a favour against its rival.
 - After 10:46 only flags moved. The last march brought 73k columns, and nothing was lost. Two of the four houses were on his side again.
+
+## Playtest 11 (27 Dec 2026, castles that fall, from the war report only)
+
+Daniel won, sworn to Greymarch, renown 7,692, and asked for a check for odd balance. Nothing was tuned yet, the numbers below are for Daniel to decide on.
+
+- A bug: Saltreach's castle broke at 10:37 and The Last March, whose rumour was older, brought it back at 10:50 with 66k. Five buildings in the south west fell at 11:11 to 11:16. Fixed, it would now return at 11:50. A rumour delayed by other news now also keeps its full 30 seconds.
+- A castle at peace is too easy to grind down. After the Murder nobody was at war with Saltreach. In tests with its towers already down and food to spare, one level II barracks that sends everyone straight away broke a mid war castle in 3 of 4 tries (about 210 game seconds), one at level III in 4 of 4 (64 seconds). The earlier siege tests used single marches and missed this. Raiders near the innermost tower also keep its clock paused.
+- Only Saltreach was hostile from 5:48 on. Towers killed 5k from 6:00 to 11:00, no gate broke after 2:04, the hall stayed at 100%.
+- Food was the brake, not gold: 12k until 6:00, 26k at most, with never more than 3 farms. At the end 1,007 wood, 463 stone and 1,358 gold were unspent.
+- Gold for raids: 221 loot, 150 from three watchtowers, 250 for the castle (plus wood and stone).
+- The south west gate was lost at 2:04 and mended for 58 gold. In tests a level I gate held a 66k column for about 36 seconds late in the war, whatever stood behind it.
 
 ## Next: round 1
 

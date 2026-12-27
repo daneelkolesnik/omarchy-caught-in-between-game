@@ -1,19 +1,15 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, castles that fall. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 11. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: waiting for you to play (branch `territories`)
+## Now: to decide after playtest 11
 
-- [ ] **Castles can fall**: tear down the three watchtowers, then storm the castle. Bring about 36k together, more in a war or late
-- [ ] **A broken house comes back** through the news after about 4 and a half minutes, angry at you
-- [ ] **Towers are rebuilt one at a time**, from the castle outwards, with a timer on the one being rebuilt (about 3 minutes each)
-- [ ] **A slower war**: 27 minutes at 1x, was under 18. Is there time to react now?
-- [ ] **Watchtowers can fall**: raiders tear them down for wood, stone and gold. They grow to level II and III
-- [ ] **Gold buys more**: wood and stone at the hall, and repairs at once (E) when nobody is hitting the building
+- [x] Fixed: The Last March brought Saltreach back 13 seconds after you broke it
+- [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. Make that harder?
+- [ ] Only one house was hostile for the second half of the war. Should the Last March turn more of them?
+- [ ] Goods pile up at the end while food holds the army back. What should they buy?
 
 ## Parked: for you to rethink
-
-After your test game Claude lists these again.
 
 - [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
 - [ ] Gates: no gate broke in playtest 10. Weaker, or fine as they are?
@@ -87,3 +83,4 @@ We settle the design before any code.
 | 8 | Won, 13,986 | First blood |
 | 9 | Lost at 6:09 | Faster ravens, fair favours, task panel, the slower RTS plan |
 | 10 | Won, 5,602, first of the country | More variety in raven offers; gold, gates and life outside the wall to settle |
+| 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; castles at peace, late danger and unspent goods to settle |

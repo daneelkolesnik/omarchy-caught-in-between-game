@@ -84,7 +84,7 @@ function updateStory() {
   while (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
     const beat = tell(beats[0]);
     if (!beat) { beats.shift(); continue; }
-    rumour = { at: beats[0].at, beat };
+    rumour = { at: Math.max(beats[0].at, time + RULES.rumourLead), beat };      // a rumour held up by other news still leaves the full time to prepare
     rumour.push = outcome(rumour.beat);
     rumour.tale = rumour.beat.rumours[Math.floor(random() * rumour.beat.rumours.length)];
     rumour.lines = forecast(rumour.beat, rumour.push);
@@ -97,7 +97,7 @@ function updateStory() {
     rumour = null; beats.shift();
   }
   if (rumour && time >= rumour.at) {
-    const { beat } = rumour, push = outcome(beat), was = standing();
+    const told = STORY[beats[0].story], beat = told?.everyone ? told.ways[0]() : rumour.beat, push = outcome(beat), was = standing();
     rumour = null; beats.shift();
     turnTables(beat, push);
     for (const [h, m] of Object.entries(beat.might ?? {}).map(([h, m]) => [Number(h), m])) {

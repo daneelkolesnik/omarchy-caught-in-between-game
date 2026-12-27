@@ -5,6 +5,7 @@
 //   picture: a scene from PICTURES and its houses; each rumour ends with one too
 //   march: who sends its armies where · push: how far a relation moves · might: how large its armies are
 //   truce: for how many seconds nobody marches
+//   everyone: it is about whoever still stands, so it is worked out again when it happens: a house may fall after the rumour
 //   needs: houses that must stand for it · gone: houses that must have fallen, and to whom ('story' or 'you')
 //   ruler: who takes over a castle, counted in its `rulers`
 // Marching on your sworn house (or off it, or on its enemy) moves the relation by itself: see outcome().
@@ -32,8 +33,8 @@ const STORY = [
   { at: 440, ways: [
     () => { const h = other(SALT, CROWN, THORN); return { rumours: [['Starving travellers', `The wheat has turned black in three valleys. Hunger may force ${HOUSES[h].name} to take food wherever it finds it, and your own fields look ill.`, ['refugees']], ['A miller’s warning', `The blight will reach your farms soon. ${HOUSES[h].name} has nothing left to eat, and it knows that you do.`, ['mill']]], needs: [h], head: 'The Black Harvest', picture: ['harvest'], body: `Your farms feed a quarter fewer soldiers. ${HOUSES[h].name} is starving and takes what it finds.`, blight: 0.75, push: { [h]: -50 } }; },
   ] },
-  { at: 482, steady: true, ways: [
-    () => ({ rumours: [['A bell-founder’s order', `The old king will finally be buried. Black cloth is on its way to ${namesOf(upright())}, and nobody will march while he lies in state.`, ['castle', upright()[0] ?? CROWN]], ['A priest on foot', `He carries the same letter to ${namesOf(upright())}: bury the king first, fight later. Everyone has said yes.`, ['rider', upright().at(-1) ?? GREY]]], needs: upright(), head: 'The King’s Burial', picture: ['graves', CROWN], body: 'The old king goes into the ground at last. For a few days nobody marches, and every army goes home. Use the quiet.', truce: 34 }),
+  { at: 482, steady: true, everyone: true, ways: [
+    () => ({ rumours: [['A bell-founder’s order', `The old king will finally be buried. Black cloth is on its way to ${namesOf(upright())}, and nobody will march while he lies in state.`, ['castle', upright()[0] ?? CROWN]], ['A priest on foot', `He carries the same letter to ${namesOf(upright())}: bury the king first, fight later. Everyone has said yes.`, ['rider', upright().at(-1) ?? GREY]]], head: 'The King’s Burial', picture: ['graves', CROWN], body: 'The old king goes into the ground at last. For a few days nobody marches, and every army goes home. Use the quiet.', truce: 34 }),
   ] },
   { at: 525, ways: [
     () => ({ rumours: [['A cook from Halvern', 'Someone paid her to leave the kitchen for a night. The regent of Halvern may not live through supper.', ['whisper', CROWN]], ['A traitor in Halvern', 'The guards were paid to look away. Once the regent is dead, Halvern’s soldiers will simply go home.', ['whisper', CROWN]]], needs: [CROWN], head: 'Murder at Halvern', picture: ['murder'], body: 'The queen regent is dead at her own table. Halvern’s armies desert and nobody holds the city.', might: { [CROWN]: 0 }, push: side === CROWN ? { [GREY]: -20, [THORN]: -20, [SALT]: -20 } : {} }),
@@ -42,7 +43,7 @@ const STORY = [
     () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He speaks well of you, and badly of Thornspire.', ['castle', CROWN]], ['A herald’s secret', 'Halvern will soon have a lord again, and he wants Thornspire. He asked who had left his city in peace.', ['rider', CROWN]]], gone: { [CROWN]: 'story' }, head: 'The Cousin’s Crown', picture: ['crown'], body: 'A cousin has taken Halvern back, and he remembers who left it in peace. He marches on Thornspire.', might: { [CROWN]: 1.5 }, ruler: { [CROWN]: 1 }, march: { [CROWN]: THORN }, push: { [CROWN]: 50 } }),
     () => ({ rumours: [['Lights in Halvern', 'A cousin of the dead regent is gathering her army again in Halvern. He means to march on Greymarch, and he asks about you.', ['castle', CROWN]], ['A scribe from Halvern', 'She copied the new lord’s list of traitors. Greymarch is at the top, and your name is on it.', ['scroll', CROWN]]], gone: { [CROWN]: 'story' }, head: 'The Cousin’s List', picture: ['scroll', CROWN], body: 'A cousin has taken Halvern back with a list of traitors. Your name is on it.', might: { [CROWN]: 1.5 }, ruler: { [CROWN]: 1 }, march: { [CROWN]: GREY }, push: { [CROWN]: -50 } }),
   ] },
-  { at: 650, steady: true, ways: [
+  { at: 650, steady: true, everyone: true, ways: [
     () => ({ rumours: [['Fleeing farmers', `They come from ${namesOf(upright())}, where villagers are drafted with no limit on age. One last march is coming.`, ['refugees']], ['A smith who has not slept', `Every forge is lit in ${namesOf(upright())}, all for one last march.`, ['forge']]], head: 'The Last March', picture: ['march'], body: `${NUMBERS[upright().length]} still standing: every hall is emptied. Whoever stands when this is over writes the peace. Hold on.`, might: Object.fromEntries(upright().map(h => [h, h === THORN ? 1.6 : 1.5])), blight: 1, push: Object.fromEntries(upright().map(h => [h, foes(h, side) || relation[h] < 0 ? -30 : 0])) }),
   ] },
 ];
