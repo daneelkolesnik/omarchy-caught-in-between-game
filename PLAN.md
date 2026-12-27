@@ -1,30 +1,22 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after playtest 12, with five different lands. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 13. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
-- [ ] Five lands: snow, meadows with rock pillars, desert, warm coast, and your green forest in the middle
-- [ ] Halvern now comes from the bottom left, Saltreach from the top left
-- [ ] Streets and square are one shape, with no seam
-- [ ] A river and a ridge split your land into four zones, one for each house. The town is the only way between them, for your soldiers too
-- [ ] Hostile armies always use their own passage
-- [ ] Streets and the square: dirt, then rough stones with hall II, fine cobbles with hall III
-- [ ] No gates at the start. Click a passage in the wall to build one, or leave it open
-- [ ] A gate that falls is gone, and a new one starts at level I
-- [ ] A market square where the roads meet, with your hall beside it
-- [ ] Straight streets inside the wall, so buildings fit in clean blocks
+Nothing new. Pick the next step below.
 
 ## To decide
 
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
-- [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. Make that harder?
-- [ ] Goods pile up at the end. See if the town hall uses them up
+- [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. In playtest 13 two did it in 73 game seconds. Make that harder?
+- [ ] Goods pile up at the end, even with the town hall: 1,397 gold left in playtest 13
+- [ ] Two houses can ask for the same kills, and each kill counts for both. Keep that?
 
 ## Parked: for you to rethink
 
 - [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
-- [ ] Should a waiting barracks march once food runs out, even if it is not full?
+- [ ] Should a waiting barracks march once food runs out, even if it is not full? You sent soldiers out by hand 22 times in playtest 13
 
 ## Next: life outside the wall
 
@@ -62,6 +54,7 @@ We settle the design before any code.
 
 ## Done in the country (branch `territories`)
 
+- [x] **After playtest 12** (played once): gates you build yourself, a market square with the hall beside it, straight streets, a river and a ridge between the zones, paving that grows with the hall, five different lands, Halvern and Saltreach swapped
 - [x] **After playtest 11** (played once): armies break the towers they pass, sturdier towers, town hall levels, rumour countdown, relations between houses, a model per level, flags anywhere on your land, a ring round the selected building
 - [x] **A country**: territories with borders and no man's land, walls and gates, watchtowers, armies that march only in a war, wood and stone (played once)
 - [x] **From the first game**: favours that fit the stage of the war, the task panel, a raven every 2 minutes (played once)
@@ -97,3 +90,4 @@ We settle the design before any code.
 | 10 | Won, 5,602, first of the country | More variety in raven offers; gold, gates and life outside the wall to settle |
 | 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; sturdier towers, town hall levels, rumour countdown, relations between houses, models per level, free flags |
 | 12 | Won, 9,516 | Gates you build yourself, a market square with the hall beside it, straight streets in town |
+| 13 | Won, 7,490, broke Saltreach | Loved the five lands. Fixed favours that could not be finished before the war ends |

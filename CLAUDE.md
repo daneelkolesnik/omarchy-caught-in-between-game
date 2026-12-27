@@ -70,7 +70,7 @@ Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself,
 - Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
 - `SAVE_VERSION` is 14.
 
-### Five lands, and houses that swapped corners (waiting for Daniel to play it)
+### Five lands, and houses that swapped corners (played in playtest 13: "I love the terrain update!!!")
 
 Decided by Daniel, who wants to see it in action and may rethink parts: each corner looks different, his own land in the middle is green forest, and Halvern and Saltreach swapped places so the lands fit together. The square had to meet the streets without a seam.
 
@@ -83,7 +83,7 @@ Decided by Daniel, who wants to see it in action and may rethink parts: each cor
 - Bots, 168 wars on each map with the same seeds: 116 won, 129 on the map before. On 96 of them it was 73 against 76, so probably chance, but watch it. No army left its zone.
 - `SAVE_VERSION` is 18, older saves are dropped.
 
-### The river, the ridge and paved streets (Daniel's answer to the open passages, waiting for him to play it)
+### The river, the ridge and paved streets (Daniel's answer to the open passages, played in playtest 13)
 
 Decided by Daniel: a hostile army always uses the passage of its own road, never another one that happens to be open. Natural obstacles split his land into one zone per house, so no army can be lured from its road to another passage. His example was a river from the east, under the town, into Saltreach's sea, flowing right to left. The streets and the square are dirt at first and get rough stones with hall II, fine cobbles with hall III.
 
@@ -96,7 +96,7 @@ Decided by Daniel: a hostile army always uses the passage of its own road, never
 - Bots, 72 wars: 53 won, about as many as before (24 of 32). No army changed zones outside the town (67 times in 32 wars before), nobody got stuck.
 - `SAVE_VERSION` is 17, older saves are dropped, since plots have moved.
 
-### The market square and gates you build (after playtest 12, waiting for Daniel to play it)
+### The market square and gates you build (after playtest 12, played in playtest 13)
 
 Daniel's ideas: no gates at the start, build them where he wants to block a passage, a fallen one starts again at level I. Roads inside the wall that waste no plots, and a square like a Ukrainian rynok in the middle of the crossroads with the hall beside it, so there is room to fight.
 
@@ -330,6 +330,21 @@ Daniel won, sworn to Greymarch, renown 7,692, and asked for a check for odd bala
 - He could not break Saltreach's castle. All three of its towers were down at 7:55 (one his, two Halvern's), and the King's Burial at 8:02 sent the armies home, so it was open until about 9:15. But he had one level II barracks (18k at most), 14k arrived, and the flag went home at 8:36. Tests at mid war needed 36k of level II. The second barracks came at 8:48.
 - Hall level III was ready at 6:05, so its price is fine.
 - 98 and 140 gold were his only loot. At the end 765 wood, 449 stone and 801 gold were unspent.
+
+## Playtest 13 (27 Dec 2026, five lands, gates you build, zones)
+
+"I love the terrain update!!!" Daniel won, sworn to Greymarch, renown 7,490. The rest is from the war report:
+
+- The news made him rearrange. Within 21 s of The Heir Burns the Road (4:13) he had a south east gate, two archers and a ballista there and the flag moved, and towers killed 60k of Thornspire by 7:00. He sold that gate at 6:13, after The Grey Oath had calmed Thornspire. No tower was moved.
+- He built only two gates, south west and south east, neither upgraded, and neither fell. The north west passage stayed open although Saltreach was at -100 from 5:52. The hall stayed at 100%, since his raiders met Saltreach on its own road.
+- Five buildings were lost, all from 4:41 to 6:06, none after.
+- He broke Saltreach's castle at 11:13 with two level II barracks (26k to 30k alive). The last tower fell at 10:00, so it took 73 game seconds of small waves (36k sent, 24k arrived), late in the war and with the house sending no columns. Tests with single marches needed two at level III. So a castle at peace can be ground down in a real war too.
+- "Sends out early" was pressed 22 times. Each barracks waited for 18k, 36k together, with food for 33k at most and often less, so the waits could hardly ever fill. The same as in playtest 10.
+- All ten ravens got a yes. Thornspire went from -85 to 52 with five gifts. Three of them were grain, which costs only food for a while.
+- Early he took the same favour, 23k of Halvern, from two houses at once, so every kill counted twice. Both failed at 6k, since Greymarch killed most of Halvern first.
+- The flag stood on Halvern for 3 s during the burial (8:19 to 8:22). Soldiers already on the way could not turn back and drew first blood at 8:31: 3 to -40.
+- The hall stayed at level II, though he could pay for III. At the end 311 wood, 527 stone and 1,397 gold were unspent.
+- Fixed: at 11:30 Thornspire asked for a favour that takes 180 game seconds with 50 left. Favours are no longer offered when the war ends first.
 
 ## Next: round 1
 
