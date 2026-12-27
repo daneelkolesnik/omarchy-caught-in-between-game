@@ -176,6 +176,18 @@ function buildRuin(h) {
   for (const [x, z, r] of [[-0.5, -0.6, 0.6], [0.7, -0.1, -0.7]]) box(g, w, 1, 0.09, 0.14, x, 0.05, z, r);
   return g;
 }
+// What lies around a castle you broke. The castle itself is only pressed flat, see drawKeeps().
+function buildRubble(h) {
+  const g = new THREE.Group(), s = mat(mix(COLORS.stone, HOUSES[h].color, 0.13)), w = mat(COLORS.wood);
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 2.6 + (i % 4) * 0.8, k = 0.35 + (i % 3) * 0.2; put(g, geo('Dodecahedron', k, 0), s, Math.cos(a) * d, k * 0.4, Math.sin(a) * d, i); }
+  const soot = mat(mix(COLORS.shade, '#000000', 0.45)), ember = mat(PALETTE.orange, 1.1);
+  for (let i = 0; i < 20; i++) { const a = i * 2.4, d = 0.4 + (i % 5) * 0.62, k = 0.5 + (i % 4) * 0.2; put(g, geo('Dodecahedron', k, 0), i % 3 ? soot : s, Math.cos(a) * d, 1.35 - d * 0.28, Math.sin(a) * d, i); }
+  for (let i = 0; i < 7; i++) { const a = i * 0.9, b = box(g, soot, 0.16, 2.3, 0.16, Math.cos(a) * (1 + i % 3), 0.7, Math.sin(a) * (1 + i % 3)); b.rotation.set(Math.sin(i * 2) * 0.7, 0, Math.cos(i * 3) * 0.7); }
+  for (let i = 0; i < 6; i++) put(g, geo('Octahedron', 0.2), ember, Math.cos(i * 1.05 + 0.4) * 2.1, 1.15, Math.sin(i * 1.05 + 0.4) * 2.1, i);
+  for (let i = 0; i < 6; i++) box(g, w, 1.8, 0.12, 0.18, Math.cos(i * 1.9) * 3, 0.1, Math.sin(i * 1.9) * 3, i);
+  g.position.set(CASTLES[h][0], 0, CASTLES[h][1]);
+  return g;
+}
 function buildCottage(h) {
   const g = new THREE.Group();
   box(g, mat(mix(COLORS.stone, HOUSES[h].color, 0.1)), 0.95, 0.55, 0.75, 0, 0, 0);

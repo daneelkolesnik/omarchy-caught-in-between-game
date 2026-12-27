@@ -95,6 +95,7 @@ body.pointing canvas { cursor: pointer; }
 #tags .chosen { background: var(--green); color: var(--background); }
 #tags .number { min-width: 22px; padding: 0 4px; border-radius: 11px; text-align: center; font-size: 14px; line-height: 19px; color: var(--green); }
 #tags .number.chosen { color: var(--background); }
+#tags .clock { font-weight: 600; font-variant-numeric: tabular-nums; border-style: dashed; white-space: nowrap; }
 #tags .size1 { font-size: 13px; } #tags .size2 { font-size: 15px; line-height: 19px; }
 .pop { position: absolute; left: 0; top: 0; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px var(--background), 0 0 2px var(--background); will-change: transform, opacity; }
 

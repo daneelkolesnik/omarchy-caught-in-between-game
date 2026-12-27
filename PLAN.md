@@ -1,14 +1,19 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, the country redesign. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, castles that fall. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play (branch `territories`)
 
+- [ ] **Castles can fall**: tear down the three watchtowers, then storm the castle. Bring about 36k together, more in a war or late
+- [ ] **A broken house comes back** through the news after about 4 and a half minutes, angry at you
+- [ ] **Towers are rebuilt one at a time**, from the castle outwards, with a timer on the one being rebuilt (about 3 minutes each)
 - [ ] **A slower war**: 27 minutes at 1x, was under 18. Is there time to react now?
-- [ ] **Watchtowers can fall**: raiders tear them down for wood, stone and gold. They grow to level II and III, and are rebuilt after about 4 minutes
+- [ ] **Watchtowers can fall**: raiders tear them down for wood, stone and gold. They grow to level II and III
 - [ ] **Gold buys more**: wood and stone at the hall, and repairs at once (E) when nobody is hitting the building
 
 ## Parked: for you to rethink
+
+After your test game Claude lists these again.
 
 - [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
 - [ ] Gates: no gate broke in playtest 10. Weaker, or fine as they are?

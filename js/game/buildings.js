@@ -10,6 +10,7 @@ function hurtBuilding(b, amount) {
 function destroy(b) {
   if (b.type === GATE_TYPE) return breakGate(b);
   if (b.type === WATCH_TYPE) return fellWatch(b);
+  if (b.type === KEEP_TYPE) return fellKeep(b);
   burst(b.x, 0.8, b.z, COLORS.stoneHex, 26, 4.5); burst(b.x, 0.8, b.z, PALETTE.orange, 12, 4);
   noise(0.6, 0.35, 500); shake = Math.max(shake, b === hall ? 0.8 : 0.3);
   removeBuilding(b);
@@ -53,12 +54,13 @@ function updateGates(dt) {
 }
 
 // ---- The watchtowers of the houses ------------------------------------------------------
-// Your raiders can tear them down for the spoils. The house rebuilds them after a while. Nobody mans them once it has fallen.
+// Your raiders can tear them down for the spoils. The house rebuilds them one at a time, from the castle outwards. Nobody
+// mans or rebuilds them once it has fallen.
 const watchHates = (h, u) => u.house === YOU ? u.raid === h && !friendly(h) : u.house !== h && !atTruce() && foes(h, u.house);
 const watchTier = i => Math.max(0, Math.min(2, Math.floor((time - i % 3 * 12) / RULES.storyLength * 3)));
 function fellWatch(w) {
   const { name } = HOUSES[w.h], spoils = WATCH_TYPE.spoils[w.level], before = relation[w.h];
-  w.hp = 0; w.broken = true; w.back = time + RULES.watchRebuild;
+  w.hp = 0; w.broken = true; w.back = 0;
   gain(spoils); score += 60 * (w.level + 1);
   for (const [i, r] of RESOURCES.filter(r => spoils[r]).entries()) popAt(w.x, 2 + i * 0.9, w.z, `+${spoils[r]} ${r}`, PALETTE.yellow);
   sound(523, 0.2, 'triangle', 784, 0.12);
@@ -67,13 +69,24 @@ function fellWatch(w) {
   note(`tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${costWords(spoils)}`);
 }
 function raiseWatch(w, level) { const was = w.max; w.level = level; w.max = stat(w, 'hp'); w.hp = w.broken ? w.max : w.hp + w.max - was; }
+// Only the innermost gap has a clock (`back`). If a tower nearer to the castle falls, the clock starts anew there.
+function planRebuilding(dt) {
+  houses.forEach((house, h) => {
+    const next = house.might > 0 ? watch.findLast(w => w.h === h && w.broken) : null;
+    for (const w of watch) if (w.h === h && w !== next) w.back = 0;
+    if (!next) return;
+    next.back ||= time + RULES.watchRebuild;
+    if (units.some(u => u.house === YOU && !u.dead && dist(u, next) < 5)) next.back += dt;      // nobody builds next to your soldiers
+  });
+}
 function updateWatch(dt) {
+  planRebuilding(dt);
   watch.forEach((w, i) => {
     w.calm += dt; w.shaken = Math.max(0, (w.shaken ?? 0) - dt);
     if (houses[w.h].might <= 0) return;
     if (w.broken) {
-      if (time < w.back || units.some(u => u.house === YOU && !u.dead && dist(u, w) < 5)) return;
-      raiseWatch(w, watchTier(i)); w.broken = false;
+      if (!w.back || time < w.back) return;
+      raiseWatch(w, watchTier(i)); w.broken = false; w.back = 0; w.calm = 99;
     } else if (w.calm > 8) {
       if (w.level < watchTier(i)) raiseWatch(w, w.level + 1);
       w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
@@ -85,6 +98,54 @@ function updateWatch(dt) {
     w.cool = stat(w, 'every');
     shots.push({ kind: 0, by: w.h, from: { x: w.x, y: 2.6, z: w.z }, target, x: target.x, z: target.z, t: 0, life: near / 15, dmg: stat(w, 'dmg'), hits: 1 });
   });
+}
+
+// ---- The castles --------------------------------------------------------------------------
+const newKeeps = () => HOUSES.map((_, h) => ({ id: 'keep' + h, h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z, type: KEEP_TYPE, level: 0, hp: KEEP_TYPE.hp[0], max: KEEP_TYPE.hp[0], broken: false, cool: 0, calm: 99, size: 1.2, ready: 0, readyFrom: 1 }));
+const openToAttack = h => houses[h].might > 0 && watch.every(w => w.h !== h || w.broken);
+function updateKeeps(dt) {
+  for (const k of keeps) {
+    k.calm += dt; k.shaken = Math.max(0, (k.shaken ?? 0) - dt);
+    if (houses[k.h].might <= 0) continue;
+    if (k.calm > RULES.keepRest) {
+      if (k.level < watchTier(0)) raiseWatch(k, k.level + 1);
+      k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
+    }
+    if ((k.cool -= dt) > 0) continue;
+    const target = units.find(u => u.storm && u.raid === k.h && !u.dead && !friendly(k.h) && dist(k, u) < k.type.range);
+    k.cool = target ? stat(k, 'every') : 0.15;
+    if (target) shots.push({ kind: 0, by: k.h, from: { x: k.x, y: 3.4, z: k.z }, target, x: target.x, z: target.z, t: 0, life: 0.2, dmg: stat(k, 'dmg'), hits: 1 });
+  }
+}
+// A house without a castle has no armies, no loot and no towers under repair, until the story brings it back.
+function fellKeep(k) {
+  const h = k.h, house = houses[h], { name } = HOUSES[h], was = standing(), spoils = sumOf(k.type.spoils[k.level], { gold: Math.floor(house.store) });
+  const thankful = warsOf(h);
+  k.hp = 0; k.broken = true;
+  for (const t of ravens.tasks) if (t.foe === h) t.done = Math.max(t.done, t.need);      // more than any favour against it asked for
+  Object.assign(house, { before: house.might, might: 0, felled: 'you', store: 0 });
+  for (const f of thankful) cheer(f, RULES.keepCheer);
+  gain(spoils); score += 500 * (k.level + 1);
+  disband(h);
+  for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
+  noise(1.1, 0.4, 380); sound(130, 0.9, 'sawtooth', 50, 0.14); shake = Math.max(shake, 0.7);
+  const returns = planComeback(h), lines = [['good', `Plunder: ${costWords(spoils)}`], ...changes(was, [0, 0, 0, 0])];
+  if (thankful.length) lines.push(['good', `${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`]);
+  chronicle.unshift({ t: time, head: `You broke ${name}`, lines });
+  openCard({ kind: 'news', head: `${name} is broken`, body: `Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`, picture: ['ruin', h], lines });
+  note(`broke the castle of ${name}: ${costWords(spoils)}`);
+}
+// Its soldiers scatter, and yours turn back home.
+function disband(h) {
+  for (const u of units) {
+    if (u.house === h) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
+    else if (u.house === YOU && u.raid === h) Object.assign(u, { raid: null, storm: false, route: null, prey: null });
+  }
+}
+function restoreKeep(h) {
+  const k = keeps[h];
+  k.broken = false; k.level = watchTier(0); k.max = stat(k, 'hp'); k.hp = k.max; k.calm = 99;
+  houses[h].felled = null;
 }
 
 // ---- What gold buys ---------------------------------------------------------------------
@@ -123,7 +184,7 @@ function updateBuildings(dt) {
     if (b.ready > 0) { b.ready -= dt; if (b.ready <= 0) sound(330, 0.09, 'triangle', 500, 0.08); continue; }
     if (b.calm > 9 && b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * 0.012 * dt);
     if (b.type.id === 'barracks') {
-      if (b.target !== null && friendly(b.target)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, 'Flag back home', PALETTE.green); }
+      if (b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, 'Flag back home', PALETTE.green); }
       if (army < limit && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
         b.train = stat(b, 'trains'); army++; b.held++;
       }

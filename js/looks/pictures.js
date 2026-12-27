@@ -268,6 +268,21 @@ const PICTURES = {
     HOUSES.forEach((_, h) => { const s = drum(g, mat(houseColor(h)), 0.3, 0.3, 0.07, -1.55 + (h % 2) * 0.72, 2 + Math.floor(h / 2) * 0.75, -1.98, 12); s.rotation.x = Math.PI / 2; });
     return { sky: 'room', from: [0, 2.1, 6.6], look: [0, 1.45, 0] };
   },
+  // A castle you broke, and the same castle under repair
+  ruin(g, h) {
+    const k = keep(g, h, 0.1, -5.4, 0.62, 0); k.scale.y *= 0.42; k.rotation.z = 0.06; fire(g, -1.3, -3, 1.1, 0.6); fire(g, 1.2, -2.6, 0.8, 0.3); smoke(g, -1.3, 2.4, -3.8, 1); smoke(g, 1.5, 2, -4.4, 0.8); road(g, 1.3);
+    for (let i = 0; i < 9; i++) put(g, geo('Dodecahedron', 0.2 + (i % 3) * 0.09, 0), mat(ROCK), Math.sin(i * 2.4) * 2.1, 0.12, -1.6 + Math.cos(i * 1.7) * 1.1, i);
+    const mast = at(g, 0.9, 0.9); mast.rotation.z = -1.1; pole(mast, h, 0, 0, 1.7); person(g, SEA_BLUE, -0.6, 1.5, { turn: 2.9, arms: [2.6, 0.3] });
+    return { sky: 'fire', from: [0, 2.8, 8.6], look: [0, 1.6, 0] };
+  },
+  rebuilt(g, h) {
+    keep(g, h, 0.2, -5.2, 0.62, 0); road(g, 1.3);
+    for (const x of [-1.6, -0.8, 1.4, 2.2]) box(g, mat(WOOD), 0.07, 3.2, 0.07, x, 0, -2.7);
+    for (const [x, y] of [[-1.2, 1.1], [-1.2, 2.2], [1.8, 1.3], [1.8, 2.5]]) box(g, mat(WOOD), 1.1, 0.07, 0.5, x, y, -2.7);
+    person(g, houseColor(h), 0.1, 0.9, { crown: true, k: 1.1, arms: [2.5, 0.3] }); pole(g, h, 0.75, 0.6, 1.8); person(g, WOOD, -1.2, 1.6, { turn: 2.4, arms: [2.3, 2.1], k: 0.95 });
+    for (let i = 0; i < 5; i++) box(g, mat(ROCK), 0.34, 0.22, 0.26, 1.25 + (i % 3) * 0.36, Math.floor(i / 3) * 0.22, 1.7);
+    return { sky: 'day', from: [0, 2.6, 8.6], look: [0, 1.6, 0] };
+  },
   castle(g, h) { keep(g, h, 0.2, -5, 0.62, 0); glow(g, 0.2, 2.6, -2.2, 5.5, PALETTE.yellow, 0.35); road(g, 1.3); troop(g, h, -0.55, 0.9, Math.PI, 2, 2, 0.6); person(g, houseColor(h), 0.85, 1.6, { turn: 2.7, hood: true, arms: [0.2, 1.4] }); for (const [x, z, k] of [[-2.7, -3, 1.6], [2.9, -3.4, 1.7]]) pine(g, x, z, k); return { sky: 'night', from: [0, 2.8, 8.6], look: [0, 1.7, 0] }; },
 };
 

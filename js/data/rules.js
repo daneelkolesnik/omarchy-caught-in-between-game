@@ -23,7 +23,11 @@ const RULES = {
   siege: [2, 10],            // how hard soldiers hit buildings: rams and ladders arrive as the war goes on
   gateSiege: [2, 3],         // the same against gates: they hold longer than houses do
   gateRest: 6, gateRepair: 14, gateBack: 0.35,   // seconds of peace before a gate heals, before a broken one is rebuilt, and the strength it closes with
-  watchRebuild: 110, watchAnger: 4,          // seconds until a house rebuilds a watchtower you tore down, and what it thinks of that
+  watchRebuild: 80, watchAnger: 4,           // seconds a house needs for one lost watchtower, always the one nearest to its castle, and what it thinks of the loss
+  // A castle heals once left alone for `keepRest` seconds. If you break it, its house is gone for `comeback` seconds, then
+  // returns angry; news keeps at least `newsGap` apart. Its enemies thank you with `keepCheer`.
+  keepRest: 20, keepHeals: 0.004, comeback: 120, comebackAnger: 25, newsGap: 30, keepCheer: 12,
+  sally: 0.5,                // a house at peace has its army at home: this share of a column comes out against whoever storms the castle, as often as columns leave in a war
   // What gold buys. Goods come in lots at the hall; every lot raises the price by `dearer`, and one step fades every `calmsIn` seconds.
   trade: { lot: 40, wood: 45, stone: 55, dearer: 0.25, calmsIn: 30 },
   repair: { gate: [60, 110, 180], hall: 200, worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
@@ -57,6 +61,8 @@ const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [null, { wood: 60, stone: 80
 // The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders. They grow a level
 // with each third of the war. spoils: what your raiders send home when they tear one down.
 const WATCH_TYPE = { id: 'watch', name: 'Watchtower', hp: [120, 230, 400], range: 5.5, dmg: 2.5, every: [0.85, 0.62, 0.46], spoils: [{ wood: 25, gold: 30 }, { wood: 30, stone: 25, gold: 50 }, { wood: 30, stone: 40, gold: 80 }] };
+// The castles. Only raiders can hurt them, and only while none of the three watchtowers stands. They shoot at whoever storms them.
+const KEEP_TYPE = { id: 'keep', name: 'Castle', hp: [1200, 1700, 2600], range: 5, dmg: 2.5, every: [0.45, 0.34, 0.26], spoils: [{ wood: 60, stone: 40, gold: 120 }, { wood: 60, stone: 80, gold: 180 }, { wood: 80, stone: 120, gold: 250 }] };
 const TYPE = Object.fromEntries([...BUILDINGS, GATE_TYPE].map(b => [b.id, b]));
 const STRENGTH = [1, 1.5, 2.1], REACH = [1, 1.08, 1.16];      // strength and reach at each level
 const stat = ({ type, level }, key) => key === 'hp' && !Array.isArray(type.hp) ? type.hp * STRENGTH[level] : key === 'range' ? type.range * REACH[level] : Array.isArray(type[key]) ? type[key][level] : type[key];

@@ -3,7 +3,7 @@
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 13, SAVE_EVERY = 3;
+const SAVE_VERSION = 14, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -17,6 +17,7 @@ function packRound() {
     buildings: buildings.map(({ model, flag, type, ...b }) => ({ ...b, type: type.id })),
     gates: gates.map(({ type, ...g }) => g),
     watch: watch.map(({ type, ...w }) => w),
+    keeps: keeps.map(({ type, ...k }) => k),
     units: units.filter(u => !u.dead).map(u => ({
       ...u, foe: unitId(u.foe), prey: u.prey?.hp > 0 ? u.prey.id : null, route: u.route && u.route.map(p => roadCodes.get(p)),
       barracks: u.barracks && (u.barracks.id ?? { home: u.barracks.home }),      // an id, or just a place once its barracks is gone
@@ -29,6 +30,8 @@ function packRound() {
 function modernize(data) {
   // Watchtowers could not be hurt, and gold bought no goods. The towers of the fresh round behind this one stand in.
   if (data.v === 12) data = { ...data, v: 13, market: { wood: 0, stone: 0 }, watch: watch.map(({ type, ...w }) => ({ ...w })) };
+  // Castles could not be hurt, and every lost watchtower had its own clock.
+  if (data.v === 13) data = { ...data, v: 14, keeps: newKeeps().map(({ type, ...k }) => k), watch: data.watch.map(w => ({ ...w, back: 0 })), houses: data.houses.map(h => ({ ...h, felled: h.might > 0 ? null : 'story' })) };
   return data;
 }
 
@@ -37,7 +40,7 @@ function unpackRound(data) {
   for (const b of buildings) { if (b !== hall) scene.remove(b.model); if (b.flag) scene.remove(b.flag); }
   buildings = [hall];
   ({ time, gold, wood, stone, blight, truceUntil, market, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report } = data);
-  if (beats.some(b => !STORY[b.story]?.ways[b.way])) throw new Error('the story has changed');
+  if (beats.some(b => b.back === undefined && !STORY[b.story]?.ways[b.way])) throw new Error('the story has changed');
   for (const { type, ...rest } of data.buildings) {
     const b = type === 'hall' ? hall : addBuilding(TYPE[type], rest.c, rest.r);
     Object.assign(b, rest);
@@ -46,7 +49,8 @@ function unpackRound(data) {
   }
   gates = data.gates.map(g => ({ ...g, type: GATE_TYPE }));
   watch = data.watch.map(w => ({ ...w, type: WATCH_TYPE }));
-  const built = new Map([...buildings, ...gates, ...watch].map(b => [b.id, b])), alive = new Map(data.units.map(u => [u.slot, u]));
+  keeps = data.keeps.map(k => ({ ...k, type: KEEP_TYPE }));
+  const built = new Map([...buildings, ...gates, ...watch, ...keeps].map(b => [b.id, b])), alive = new Map(data.units.map(u => [u.slot, u]));
   units = data.units;
   for (const u of units) {
     u.foe = alive.get(u.foe) ?? null; u.prey = built.get(u.prey) ?? null; u.route = u.route && u.route.map(roadPoint);

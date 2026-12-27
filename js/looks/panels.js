@@ -107,8 +107,9 @@ function drawTasks() {
 const DEED_OF_FRIENDS = 'fights your enemies on your land';
 function castleFacts(h) {
   const house = houses[h];
-  if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none']];
-  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', warsOf(h).map(k => HOUSES[k].name).join(', ') || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', (own => own.every(w => w.broken) ? 'all torn down' : `${own.filter(w => !w.broken).length} of ${own.length}, level ${['I', 'II', 'III'][Math.max(...own.filter(w => !w.broken).map(w => w.level))]}`)(watch.filter(w => w.h === h))], targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
+  if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none'], ['Castle', keeps[h].broken ? 'in ruins' : 'empty']];
+  const next = watch.find(w => w.h === h && w.broken && w.back), keep = keeps[h], hurt = keep.hp > keep.max - 0.5 ? '' : `${Math.ceil(keep.hp / keep.max * 100)}%, `;
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', warsOf(h).map(k => HOUSES[k].name).join(', ') || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', (own => own.every(w => w.broken) ? 'all torn down' : `${own.filter(w => !w.broken).length} of ${own.length}, level ${['I', 'II', 'III'][Math.max(...own.filter(w => !w.broken).map(w => w.level))]}`)(watch.filter(w => w.h === h))], ...(next ? [['Next tower in', clockText(Math.max(0, next.back - time) / RULES.pace)]] : []), ...(h === side ? [] : [['Castle', hurt + (openToAttack(h) ? 'open to attack' : 'behind its towers')]]), targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
 }
 function drawCastle() {
   const panel = $('castle'), h = viewed;
@@ -120,7 +121,7 @@ function drawCastle() {
   name.textContent = HOUSES[h].name;
   ruler.innerHTML = fallen ? 'The throne is empty' : `<b>${who}</b><br>${title}`;
   setBar(bar.firstElementChild, 0, relation[h], relation[h] < 0 ? 'var(--orange)' : 'var(--green)');
-  mood.innerHTML = fallen ? 'Fallen: nobody holds the city' : `<b style="color:${anger(h) ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'inherit'}">${moodOf(h)}</b>: ${friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)]}`;
+  mood.innerHTML = fallen ? keeps[h].broken ? 'Broken by you, for as long as that lasts' : 'Fallen: nobody holds the city' : `<b style="color:${anger(h) ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'inherit'}">${moodOf(h)}</b>: ${friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)]}`;
   table.innerHTML = castleFacts(h).map(([fact, value]) => `<tr><td>${fact}</td><td>${value}</td></tr>`).join('');
   const block = ravenBlock(h), next = ravens.ready ? `${ravens.ready} left` : `new in ${realTime(ravens.timer)}`;
   send.disabled = Boolean(block); send.lastElementChild.textContent = block && block !== 'None left' ? block : next;
@@ -155,8 +156,9 @@ function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) /
 function flagHint() {
   const h = flagSpot()?.house;
   if (h !== undefined && friendly(h)) return `${HOUSES[h].name} is a friend. You cannot raid it`;
+  if (h !== undefined && houses[h].might <= 0) return `${HOUSES[h].name} has fallen. Nobody is left to raid`;
   if (h !== undefined && anger(h) === 0) return `${HOUSES[h].name} is neutral. It turns hostile as soon as your raiders fight its soldiers`;
-  return 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders tear down its watchtowers for the spoils';
+  return 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders tear down its three watchtowers, then the castle itself';
 }
 function drawInterface() {
   drawCard();

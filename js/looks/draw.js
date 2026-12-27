@@ -62,11 +62,12 @@ function draw(dt) {
   for (const g of nodeModels) g.visible = !buildingAt(g.userData.cell.c, g.userData.cell.r);
   drawGates(dt);
   drawWatch();
+  drawKeeps();
 
   let bar = 0; _q.copy(camera.quaternion);
-  for (const b of [...buildings, ...gates, ...watch]) {
-    if (b.type === WATCH_TYPE && b.broken) continue;
-    const isGate = b.type === GATE_TYPE || b.type === WATCH_TYPE;
+  for (const b of [...buildings, ...gates, ...watch, ...keeps]) {
+    if (b.broken && b.type !== GATE_TYPE) continue;
+    const isGate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(b.type);
     const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, big = 1 + b.level * 0.13;
     if (b !== hall && !isGate) b.model.scale.set(big, big * grow, big);
     if (!isGate) b.model.position.x = b.x + (b.shaken > 0 ? Math.sin(_t * 90) * 0.04 : 0);
@@ -76,7 +77,7 @@ function draw(dt) {
     if (glow) glow.scale.setScalar(1 + Math.sin(_t * 9 + b.id) * 0.12);
     if (b.flag && b.wave > 0) { b.wave = Math.max(0, b.wave - dt * 2.5); b.flag.scale.setScalar(1 + b.wave * 0.5); }
     if ((b.hp < b.max - 0.5 || b.ready > 0) && bar < 160) {
-      const y = b === hall ? 4.9 : b.type === GATE_TYPE ? 3.5 : isGate ? 4.6 : 2.9 * big, w = b === hall ? 2.6 : b.type === GATE_TYPE ? 2.4 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
+      const y = b === hall ? 4.9 : b.type === KEEP_TYPE ? 5.6 : b.type === GATE_TYPE ? 3.5 : isGate ? 4.6 : 2.9 * big, w = b === hall ? 2.6 : b.type === KEEP_TYPE ? 3.4 : b.type === GATE_TYPE ? 2.4 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
       bars.back.setMatrixAt(bar, _m.compose(_p.set(b.x, y, b.z), _q, _s.set(w, 1.2, 1))); bars.back.setColorAt(bar, _c.set(PALETTE.background));
       bars.fill.setMatrixAt(bar, _m.compose(_p.set(b.x - w * 0.48 * (1 - part), y, b.z), _q, _s.set(w * 0.96 * part, 1.2, 1))); bars.fill.setColorAt(bar, _c.set(b.ready > 0 ? PALETTE.accent : part > 0.5 ? PALETTE.green : part > 0.25 ? PALETTE.yellow : PALETTE.red)); bar++;
     }
@@ -108,6 +109,20 @@ function drawWatch() {
     m.model.position.set(w.x + (w.shaken > 0 ? Math.sin(_t * 90) * 0.05 : 0), 0, w.z);
   });
 }
+// A broken castle is pressed flat among its own stones and smokes until its house comes back.
+let rubble = [], _smokeAt = 0;
+function drawKeeps() {
+  const puff = _t > _smokeAt && state === 'playing';
+  if (puff) _smokeAt = _t + 0.35;
+  keeps.forEach((k, h) => {
+    const [x, z] = CASTLES[h];
+    castles[h].scale.set(1.05, k.broken ? 0.22 : 1.05, 1.05); castles[h].rotation.z = k.broken ? 0.07 : 0; castles[h].position.y = k.broken ? -0.25 : 0;
+    castles[h].position.x = x + (k.shaken > 0 ? Math.sin(_t * 90) * 0.06 : 0);
+    if (k.broken && !rubble[h]) scene.add(rubble[h] = buildRubble(h));
+    if (rubble[h]) rubble[h].visible = k.broken;
+    if (k.broken && puff) burst(x + Math.sin(_t * 7) * 2.2, 1.6, z + Math.cos(_t * 5) * 2.2, COLORS.stoneHex, 2, 1.6);
+  });
+}
 // Gates swing open for anyone who may pass, and stay shut while an enemy stands in front.
 function drawGates(dt) {
   gates.forEach((g, i) => {
@@ -135,7 +150,7 @@ function drawPointer() {
   rangeRing.visible = cellMark.visible = false;
   const playing = state === 'playing', flagging = playing && mode?.kind === 'flag';
   roadGlow.visible = flagging;
-  castleRings.forEach((r, h) => { const aim = flagging && !friendly(h); r.visible = aim || (playing && viewed === h); r.material.opacity = aim ? 0.5 + Math.sin(_t * 5) * 0.3 : 0.8; r.material.color.set(aim ? PALETTE.orange : PALETTE.foreground); });
+  castleRings.forEach((r, h) => { const aim = flagging && !friendly(h) && houses[h].might > 0; r.visible = aim || (playing && viewed === h); r.material.opacity = aim ? 0.5 + Math.sin(_t * 5) * 0.3 : 0.8; r.material.color.set(aim ? PALETTE.orange : PALETTE.foreground); });
   document.body.classList.toggle('pointing', playing && !mode && Boolean(_hover) && castleAt(_hover) !== null);
   if (!playing) return;
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
@@ -179,17 +194,18 @@ const tags = [];
 function drawTags() {
   const waiting = buildings.filter(b => b.gather && b.ready <= 0);       // a barracks shows how full it is
   const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, { b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }]);
-  const all = [...units, ...waiting, ...numbers];
+  const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: `Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
+  const all = [...units, ...waiting, ...numbers, ...clocks];
   all.forEach((u, i) => {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
-    const inside = u.type !== undefined, size = inside || u.number ? 0 : sizeOf(u);
-    const text = u.number ? String(u.number) : inside ? `${u.held} / ${u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
+    const inside = u.type !== undefined, size = inside || u.number || u.clock ? 0 : sizeOf(u);
+    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
     if (tag.text !== text) tag.el.textContent = tag.text = text;
     if (tag.color !== color) tag.el.style.borderColor = tag.color = color;
-    const look = (u.number ? 'number' : 'size' + size) + (selected?.type.id === 'barracks' && (u.number ? u.b === selected : inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');
+    const look = (u.clock ? 'clock' : u.number ? 'number' : 'size' + size) + (selected?.type.id === 'barracks' && !u.clock && (u.number ? u.b === selected : inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');
     if (tag.look !== look) tag.el.className = tag.look = look;
     if (tag.hidden !== false) tag.el.hidden = tag.hidden = false;
-    _p.set(u.x, u.number ? u.y : inside ? 2.3 : u.lead || size === 2 ? 2.55 : 1.35 + u.troops * 0.09, u.z).project(camera);
+    _p.set(u.x, u.number || u.clock ? u.y : inside ? 2.3 : u.lead || size === 2 ? 2.55 : 1.35 + u.troops * 0.09, u.z).project(camera);
     tag.x = (_p.x + 1) / 2 * innerWidth; tag.y = (1 - _p.y) / 2 * innerHeight;
     for (let j = 0; j < i; j++) if (Math.abs(tags[j].x - tag.x) < 34 && Math.abs(tags[j].y - tag.y) < 19) { tag.y = tags[j].y - 20; j = -1; }     // stack up rather than cover
     tag.el.style.transform = `translate(${tag.x}px, ${tag.y}px) translate(-50%, -50%)`;

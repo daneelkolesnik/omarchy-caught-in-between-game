@@ -1,7 +1,7 @@
 'use strict';
 
 // ---- State of a round --------------------------------------------------------------
-let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, blight, truceUntil = 0, gates = [], watch = [], market = { wood: 0, stone: 0 }, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
+let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, blight, truceUntil = 0, gates = [], watch = [], keeps = [], market = { wood: 0, stone: 0 }, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
 // `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
 let mode = null, selected = null, viewed = null, cursor = { c: 9, r: 7 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
 const foes = (a, b) => a !== b && (houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
@@ -59,7 +59,7 @@ function reset() {
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; ({ wood, stone, gold } = RULES.start); blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
   mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; ravens = newRavens();
-  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0 }));
+  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0, felled: null }));      // felled: who brought it down, 'story' or 'you'
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (HOUSES[h].rival === side) relation[h] = -36;
   relation[HOUSES[side].rival] = -42;
@@ -70,6 +70,7 @@ function reset() {
   buildings.push(hall);
   gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: stat({ type: GATE_TYPE, level: 0 }, 'hp'), max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
   watch = WATCHTOWERS.map(({ h, x, z }, i) => ({ id: 'watch' + i, h, x, z, type: WATCH_TYPE, level: 0, hp: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), max: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), broken: false, back: 0, cool: 0, calm: 99, size: 0.95, ready: 0, readyFrom: 1 }));
+  keeps = newKeeps();
   market = { wood: 0, stone: 0 };
   const free = (type, near, inside) => {             // the free plot nearest to a place, inside the wall or out
     const spots = [];
@@ -121,6 +122,7 @@ function toggleFlags() { showFlags = !showFlags; saved.set('all-flags', showFlag
 function setFlag(b, spot) {
   if (spot.house !== undefined) {
     if (friendly(spot.house)) { popAt(b.x, 2, b.z, 'They are friends', PALETTE.orange); return false; }
+    if (houses[spot.house].might <= 0) { popAt(b.x, 2, b.z, 'Nobody is left there', PALETTE.orange); return false; }
     b.target = spot.house;
     follow(b);
   } else { b.target = null; b.home = { x: spot.x, z: spot.z }; }

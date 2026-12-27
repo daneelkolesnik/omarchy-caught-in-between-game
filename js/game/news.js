@@ -7,7 +7,7 @@ function updateHouses(dt) {
     if (house.might <= 0) return;
     const target = targetOf(h), goal = target ?? h;
     for (const u of units) if (u.house === h && u.aim !== goal) { u.aim = goal; u.route = routeTo(u, goal); u.step = 0; }      // a new war turns columns round, peace sends them home
-    if (target === null) { house.timer = Math.max(6 + h * 2, (house.halt ?? 0) - time); return; }
+    if (target === null) { house.timer = Math.max(6 + h * 2, (house.halt ?? 0) - time); defendCastle(h); return; }
     house.timer -= dt;
     if (house.timer <= 0) {
       house.timer = byDay(RULES.every) * (0.85 + random() * 0.3);
@@ -18,6 +18,14 @@ function updateHouses(dt) {
       }
     }
   });
+}
+
+function defendCastle(h) {
+  const house = houses[h];
+  if (time < (house.sally ?? 0) || !units.some(u => u.storm && u.raid === h && !u.dead)) return;
+  house.sally = time + byDay(RULES.every);
+  const gate = ARMS[h].at(-1), u = addUnit(h, gate.x, gate.z, 1, Math.max(1, Math.round(columnOf(h) * RULES.sally)));
+  Object.assign(u, { route: [gate], aim: h, lead: true, think: 0 });      // it looks for a fight first, and goes back in when there is none
 }
 
 // Anger from raids fades once the raids stop. Anger from the news never does.
@@ -53,22 +61,49 @@ function forecast(beat, push) {
 }
 function openCard(next) { card = next; cardAge = 0; newsLeft = 0; }
 
+// Beats in waiting are { at, story, way }, or { at, back } for a house you broke. `needs` are houses that must stand for it,
+// `gone` those that must have fallen, and to whom. Your raids can make a beat impossible, even after its rumour.
+const stands = h => houses[h].might > 0;
+const possible = beat => (beat.needs ?? []).every(stands) && Object.entries(beat.gone ?? {}).every(([h, by]) => houses[h].felled === by);
+function tell(b) {
+  if (b.back !== undefined) return [comeback(b.back)].find(possible);
+  const { ways } = STORY[b.story];
+  return [ways[b.way], ...ways.filter((_, i) => i !== b.way)].map(way => way()).find(possible);
+}
+function planComeback(h) {
+  const last = RULES.storyLength - RULES.newsGap;
+  let at = Math.min(time + RULES.comeback, last);
+  // News that cannot happen without this house is skipped as long as it comes first, so it needs no gap.
+  for (const b of beats) if (Math.abs(b.at - at) < RULES.newsGap) at = tell(b) ? b.at + RULES.newsGap : Math.max(at, b.at + 1);
+  if (at > last || at < time + RULES.newsGap * 2) return false;
+  beats.push({ at, back: h }); beats.sort((a, b) => a.at - b.at);
+  return true;
+}
+
 function updateStory() {
-  if (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
-    rumour = { at: beats[0].at, beat: STORY[beats[0].story].ways[beats[0].way]() };
+  while (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
+    const beat = tell(beats[0]);
+    if (!beat) { beats.shift(); continue; }
+    rumour = { at: beats[0].at, beat };
     rumour.push = outcome(rumour.beat);
     rumour.tale = rumour.beat.rumours[Math.floor(random() * rumour.beat.rumours.length)];
     rumour.lines = forecast(rumour.beat, rumour.push);
     openCard({ kind: 'rumour', head: rumour.tale[0], body: rumour.tale[1], picture: rumour.tale[2], lines: rumour.lines });
     sound(300, 0.25, 'sine', 240, 0.12);
   }
+  if (rumour && !possible(rumour.beat)) {
+    chronicle.unshift({ t: time, head: `${rumour.tale[0]}: it came to nothing`, lines: [['plain', 'You broke a house before it could happen']] });
+    note(`rumour came to nothing: ${rumour.beat.head}`);
+    rumour = null; beats.shift();
+  }
   if (rumour && time >= rumour.at) {
     const { beat } = rumour, push = outcome(beat), was = standing();
     rumour = null; beats.shift();
     turnTables(beat, push);
-    for (const [h, m] of Object.entries(beat.might ?? {})) if (m === 0) {
-      houses[h].grudge = 0;                // whoever rules next does not remember your raids
-      for (const u of units) if (u.house === Number(h)) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
+    for (const [h, m] of Object.entries(beat.might ?? {}).map(([h, m]) => [Number(h), m])) {
+      if (m > 0) { if (was.might[h] <= 0) restoreKeep(h); continue; }
+      Object.assign(houses[h], { grudge: 0, felled: 'story' });      // whoever rules next does not remember your raids
+      disband(h);
     }
     push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
     const lines = changes(was, push);
@@ -105,11 +140,12 @@ function changes(was, push, soon = false) {
   const angry = push.map((v, h) => v < 0 && houses[h].might > 0 && (soon || bitter(h)) ? HOUSES[h].name : '').filter(Boolean);
   if (angry.length) lines.push(['bad', `For a while, only a raven ${say('can', 'will')} calm ${list(angry, 'or')}`]);
   houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `War: ${HOUSES[h].name} ${say('now marches', 'will march')} on ${HOUSES[house.marches].name}`]); });
+  houses.forEach((house, h) => { if (was.might[h] <= 0 && house.might > 0 && house.marches === was.marches[h] && warsOf(h).length) lines.push(['plain', `War: ${HOUSES[h].name} ${say('is', 'will be')} at war with ${list(warsOf(h).map(k => HOUSES[k].name), 'and')}`]); });
   if (truceUntil !== was.truce) lines.push(['good', `No house marches for ${realTime(truceUntil - time)}. Armies on the road ${say('go', 'will go')} home`]);
   const bigger = [0, 1, 2, 3].filter(h => was.might[h] > 0 && houses[h].might > was.might[h]);
-  if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length === 4 ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
+  if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length > 2 && bigger.length === houses.filter(h => h.might > 0).length ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
   if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Food for ${armyLimit()}k soldiers, ${say('was', 'now')} ${was.food}k`]);
-  for (const b of buildings) if (b.type.id === 'barracks' && b.target !== null && friendly(b.target)) lines.push(['plain', `The barracks raiding ${HOUSES[b.target].name} ${say('gets', 'will get')} its flag back home`]);
+  for (const b of buildings) if (b.type.id === 'barracks' && b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) lines.push(['plain', `The barracks raiding ${HOUSES[b.target].name} ${say('gets', 'will get')} its flag back home`]);
   return lines;
 }
 

@@ -49,11 +49,26 @@ Daniel: playtest 10 was "really sweaty", he needs time to react. Slow down first
 
 - `RULES.pace` went from 0.7 to 0.45, so everything takes about half as long again: a war is 27:24 at 1x, a rumour comes 67 s ahead. 2x is a little faster than 1x was. The balance does not change, since all other times are game seconds. Ravens keep Daniel's 2 minutes, so there are more of them in a war.
 - Panels show rates at 1x: goods a minute, training in real seconds.
-- `watch`: the watchtowers of a round (type `WATCH_TYPE`, saved). They grow a level with each third of the war. Raiders attack every one they pass and send `spoils` home at once, an exception to "only soldiers who arrive earn gold". Attacking one is first blood, and felling one costs `watchAnger`. The house rebuilds it after `watchRebuild` seconds. A fallen house's towers are left alone.
+- `watch`: the watchtowers of a round (type `WATCH_TYPE`, saved). They grow a level with each third of the war. Raiders attack every one they pass and send `spoils` home at once, an exception to "only soldiers who arrive earn gold". Attacking one is first blood, and felling one costs `watchAnger`. How they are rebuilt changed, see the next section. A fallen house's towers are left alone.
 - Raids on an empty road, spoils and loot in gold: 12k earns 139 early, 178 mid war, 160 late. At mid war 8k earns 100 and nobody arrives, 24k earns 262. In a war 12k still dies on the road, and only 24k of level II soldiers earned anything early (118).
 - The hall sells wood and stone for gold (`trade`, `buyLot()`): V and R with the hall selected. E mends a building, gate or the hall at once (`repair()`), but not within 4 seconds of a blow, so gold cannot hold a gate under attack.
 - Upgrading bots: 19 of 24 wars without these, 18 with repairs, 20 with both at today's prices. With a cheap trader (30 and 36 gold) they won 24 of 24, so do not make goods cheap.
 - `SAVE_VERSION` is 13.
+
+### Castles that fall (after the slower step, waiting for Daniel to play it)
+
+Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself, and that is how a house falls. The script brings it back later. Towers are rebuilt from the castle outwards, one layer at a time, with a visible timer on the one being rebuilt. The castle should be "relatively hard but doable" to destroy, so it is not free money.
+
+- `planRebuilding()`: only the innermost gap of a house has a clock (`back`, `watchRebuild` 80 game seconds, about 3 minutes at 1x). If a deeper tower falls, the clock starts anew there and the outer one has none. It pauses while the player's soldiers are within 5. The time stands over the ruin and in the castle panel.
+- `keeps`: the castles of a round (type `KEEP_TYPE`, saved), hit at the gate. They can be attacked once all three towers are down (`openToAttack()`), grow with each third of the war, heal slowly after 20 quiet seconds and shoot only at stormers. So damage carries over from one wave to the next.
+- Raiders who arrive fill their bags once, as before, but no longer vanish: they `storm` until they or the castle fall.
+- A house at peace has its army at home, so half a column comes out against stormers as often as columns leave in a war (`defendCastle()`, `sally`). Without it one basic barracks could break any peaceful house.
+- `fellKeep()`: might 0, `felled: 'you'` (the story sets `'story'`), plunder, thanks from its enemies, a favour against it counts as done, flags on it go home and the survivors walk back.
+- `planComeback()` puts `{ at, back: h }` into `beats`, 120 game seconds later (4:27 at 1x) and `newsGap` from other news. The text is in `COMEBACKS`. The house returns with a whole castle, no towers, and `comebackAnger` that only a raven soothes. After about 640 it stays gone. The castle has no timer, since Daniel was not sure about one: the rumour announces the return.
+- The story copes with missing houses: `needs` and `gone` in a beat. If a beat cannot happen, its other way is tried, then it is skipped. A rumour that became impossible is dropped, and the log says so. Breaking Halvern before the Murder skips both the Murder and the Cousin.
+- What it takes, 6 tries each, all barracks arriving together. Peace: 12k never, 2 level II barracks (36k) always until mid war, 2 at level III late. War: 36k of level II early, 2 level III barracks mid war, 3 late. At mid war three waves of 36k did it 4 of 6 times.
+- Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
+- `SAVE_VERSION` is 14.
 
 Parked by Daniel until he has thought them over: bandits and news that hits the land outside, whether gates are too safe, and whether a waiting barracks marches when food runs out. Do not build them before he says so.
 
@@ -67,7 +82,7 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
   - hostile: fight your soldiers, and try to break your gates
   - more hostile: also attack towers on their way
   - most hostile: leave the road and attack anything, including farms, barracks and the hall
-- Camps are castles with a gate. They have no health and cannot be captured, because that would break the story.
+- Castles can be destroyed but not captured. The story brings the house back (Daniel, 27 Dec 2026; before that castles had no health).
 - Barracks replace the fallen without end, up to their own limit and the food limit. Food is a limit on army size, not a cost. A death frees its food.
 - A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
 - One flag per barracks. On your own road: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.

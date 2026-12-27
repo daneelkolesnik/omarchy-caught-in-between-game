@@ -41,7 +41,7 @@ const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
 function samePlace(a, b) {
   if (a.house !== YOU) return a.aim === b.aim;
   if (a.band !== b.band) return false;
-  if (a.raid !== null || b.raid !== null) return a.raid === b.raid;
+  if (a.raid !== null || b.raid !== null) return a.raid === b.raid && Boolean(a.storm) === Boolean(b.storm);
   const p = a.barracks, q = b.barracks;
   return p === q || (p.id === undefined && q.id === undefined && p.home.x === q.home.x && p.home.z === q.home.z);
 }
@@ -85,6 +85,9 @@ function gateAhead(u) {
 // Raiders tear down every watchtower they pass on the way to the castle.
 const watchAhead = u => friendly(u.raid) || houses[u.raid].might <= 0 ? null : watch.find(w => w.h === u.raid && !w.broken && dist(u, w) < 3) ?? null;
 
+// Those who reached the castle stay to storm it: first the towers that still stand, then the castle itself.
+const stormAhead = u => friendly(u.raid) || houses[u.raid].might <= 0 ? null : watch.findLast(w => w.h === u.raid && !w.broken) ?? keeps[u.raid];
+
 function think(u) {
   const guard = u.house === YOU && u.raid === null;
   let reach = guard ? 4.2 : 2.5;
@@ -96,7 +99,7 @@ function think(u) {
     if (d < reach && (!guard || dist(v, u.barracks.home) < 6)) { reach = d; u.foe = v; }
   }
   if (u.foe) { u.prey = null; return; }
-  if (u.house === YOU) { u.prey = u.raid === null ? null : watchAhead(u); return; }
+  if (u.house === YOU) { u.prey = u.raid === null ? null : u.storm ? stormAhead(u) : watchAhead(u); return; }
   const mad = anger(u.house);
   if (u.prey?.type === GATE_TYPE) { if (!mad || u.prey.broken) u.prey = null; return; }
   if (mad < 2 || !inLand(u.x, u.z) || u.siege > patience(u)) { u.prey = null; return; }
@@ -139,12 +142,12 @@ function updateUnits(dt) {
         clash(u, u.foe);
       }
     } else if (u.prey && u.prey.hp > 0) {
-      const gate = u.prey.type === GATE_TYPE || u.prey.type === WATCH_TYPE;
-      if (u.prey.type === WATCH_TYPE && anger(u.raid) === 0) drawBlood({ house: u.raid, x: u.x, z: u.z });
+      const gate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(u.prey.type);
+      if (u.raid !== null && gate) drawBlood({ house: u.raid, x: u.x, z: u.z });
       if (!gate) u.siege += dt;
       if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
-        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege));
         burst(u.prey.x + (random() - 0.5), 0.8, u.prey.z + (random() - 0.5), COLORS.stoneHex, 2, 1.6);
+        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege));      // the last blow at a castle takes the target away
       }
       if (!gate && u.siege > patience(u)) u.prey = null;
     } else if (u.route) { u.prey = gateAhead(u); if (!u.prey) followRoute(u, dt); }
@@ -192,8 +195,11 @@ function followRoute(u, dt) {
   }
 }
 
+// Raiders fill their bags once, then storm the castle until they fall or it does.
 function arrive(u) {
-  u.dead = true;
+  if (u.storm && stormAhead(u)) return;
+  u.dead = !(u.house === YOU && stormAhead(u));
+  if (!u.dead) u.storm = true;
   burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 5, 2);
   if (u.house !== YOU || friendly(u.raid)) return;
   const castle = houses[u.raid], fallen = castle.might <= 0, loot = fallen ? 0 : Math.min(RULES.raidGold * u.troops, Math.floor(castle.store));

@@ -130,7 +130,7 @@ function updateRavens(dt) {
   ravens.meals = ravens.meals.filter(m => m.until > time);
   ravens.tasks = ravens.tasks.filter(t => {
     const { name } = HOUSES[t.house], foe = HOUSES[t.foe].name;
-    if (houses[t.house].might <= 0 || houses[t.foe].might <= 0) {
+    if (houses[t.house].might <= 0 || (houses[t.foe].might <= 0 && t.done < t.need)) {
       note(`favour for ${name} is off`); announce('news', 'The favour is off', `${houses[t.foe].might <= 0 ? foe : name} has fallen.`, 6);
       return false;
     }
