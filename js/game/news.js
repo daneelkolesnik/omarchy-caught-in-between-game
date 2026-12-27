@@ -1,7 +1,8 @@
 'use strict';
 
 // ---- The other houses and the story --------------------------------------------------
-const columnOf = h => Math.round(byDay(RULES.column) * houses[h].might);      // how many thousand it sends at a time
+const everyOf = h => byDay(RULES.every) * HOUSES[h].haste;
+const columnOf = h => Math.round(byDay(HOUSES[h].column) * houses[h].might);      // how many thousand it sends at a time
 function updateHouses(dt) {
   houses.forEach((house, h) => {
     if (house.might <= 0) return;
@@ -10,7 +11,7 @@ function updateHouses(dt) {
     if (target === null) { house.timer = Math.max(6 + h * 2, (house.halt ?? 0) - time); defendCastle(h); return; }
     house.timer -= dt;
     if (house.timer <= 0) {
-      house.timer = byDay(RULES.every) * (0.85 + random() * 0.3);
+      house.timer = everyOf(h) * (0.85 + random() * 0.3);
       const troops = columnOf(h);
       if (troopsOf(h) < troops * 2 && troops > 0) {                  // the whole column leaves the gate as one stack
         const gate = ARMS[h].at(-1), u = addUnit(h, gate.x + (random() - 0.5) * 0.4, gate.z + (random() - 0.5) * 0.4, 1, troops);
@@ -23,7 +24,7 @@ function updateHouses(dt) {
 function defendCastle(h) {
   const house = houses[h];
   if (time < (house.sally ?? 0) || !units.some(u => u.storm && goalOf(u) === h && !u.dead)) return;
-  house.sally = time + byDay(RULES.every);
+  house.sally = time + everyOf(h);
   const gate = ARMS[h].at(-1), u = addUnit(h, gate.x, gate.z, 1, Math.max(1, Math.round(columnOf(h) * RULES.sally)));
   Object.assign(u, { route: [gate], aim: h, lead: true, think: 0 });      // it looks for a fight first, and goes back in when there is none
 }

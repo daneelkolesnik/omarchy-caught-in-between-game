@@ -33,7 +33,7 @@ function drawBlood({ house, x, z }) {
 // Whom your towers and guards fight.
 const isThreat = u => u.house !== YOU && !u.dead && anger(u.house) > 0;
 const patience = u => RULES.siegeSeconds + RULES.siegeMore * u.troops;
-const sizeOf = u => u.troops > 10 ? 2 : u.troops >= 5 ? 1 : 0;      // one soldier, a squad, an army
+const sizeOf = u => u.troops > 8 ? 2 : u.troops >= 4 ? 1 : 0;      // one soldier, a squad, an army
 const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
 
 // Two stacks that touch become one if they are the same people going to the same place, also in the middle of a fight.
