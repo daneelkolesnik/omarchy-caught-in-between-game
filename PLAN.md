@@ -1,13 +1,21 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after playtest 13. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after the changes from playtest 13. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
-Nothing new. Pick the next step below.
+A war you had running will not carry over.
+
+- [ ] **Food and troops**: food is a stock your soldiers eat, troops have their own count. Buy food at the hall (G). Is it clear, and are you ever short?
+- [ ] **Smaller armies**: each house grows in its own way. Is any house too weak or too strong now?
+- [ ] **Houses storm castles**: does Greymarch fall too early when you are sworn to it?
+- [ ] **Castles shoot like two towers**: still doable?
+- [ ] **Refills** join soldiers already fighting, also past allies
+- [ ] **History** (L) and the Flags button with the eye
 
 ## To decide
 
+- [ ] Buy goods from the houses instead of at the hall? Proposal in CLAUDE.md, not built
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
 - [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. In playtest 13 two did it in 73 game seconds. Make that harder?
 - [ ] Goods pile up at the end, even with the town hall: 1,397 gold left in playtest 13
@@ -16,7 +24,7 @@ Nothing new. Pick the next step below.
 ## Parked: for you to rethink
 
 - [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
-- [ ] Should a waiting barracks march once food runs out, even if it is not full? You sent soldiers out by hand 22 times in playtest 13
+- [ ] Should a waiting barracks march once food runs out, even if it is not full? You sent soldiers out by hand 22 times in playtest 13. The new food stock may already help
 
 ## Next: life outside the wall
 
@@ -90,4 +98,4 @@ We settle the design before any code.
 | 10 | Won, 5,602, first of the country | More variety in raven offers; gold, gates and life outside the wall to settle |
 | 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; sturdier towers, town hall levels, rumour countdown, relations between houses, models per level, free flags |
 | 12 | Won, 9,516 | Gates you build yourself, a market square with the hall beside it, straight streets in town |
-| 13 | Won, 7,490, broke Saltreach | Loved the five lands. Fixed favours that could not be finished before the war ends |
+| 13 | Won, 7,490, broke Saltreach | Loved the five lands. Fixed favours that could not be finished before the war ends; food as a stock, smaller armies, houses that storm castles, History |

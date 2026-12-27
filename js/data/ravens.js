@@ -6,7 +6,7 @@ const RAVENS = {
   start: 3, most: 3, every: 54,        // ravens at the start, at most, and the time until a new one is trained. 3 is for testing
   flight: 6,
   wants: 150,                          // how long a house wants the same gift
-  gold: [60, 60], pigs: [40, 50], grain: [3, 2], fast: 90,      // what gifts cost. Grain is food for thousands of soldiers, missing for `fast` seconds
+  gifts: { gold: { gold: [60, 60] }, pigs: { food: [35, 25], gold: [15, 15] }, grain: { food: [50, 50] } },      // what gifts cost
   wanted: 25, unwanted: 12,            // what a gift is worth to them
   dowry: [90, 90], wedding: 60, jilted: -20, jealous: -20,      // a marriage: its price, a yes, a no, and what their enemies think of it
   halt: 80, toll: [70, 60], insult: -20,                       // a threat: how long armies stay home, what a neutral house pays, the price of failing
@@ -14,7 +14,7 @@ const RAVENS = {
   // about 1.6 columns of a hostile house early in the war and 2.7 late, and a good player far more. So these are a real task, but a fair one.
   favourTime: 180, favourWins: [20, 20], favourPays: [80, 120], broken: [-5, -10],
   hunted: [1.1, 0.65], spared: [0.35, 0.35],           // how many columns of its enemy a favour asks for: of a hostile house, of a peaceful one
-  lend: [90, 70], feast: 4, feastTime: 120, begging: -8,        // what friends give, and how they like being asked in vain
+  lend: [90, 70], feast: [100, 80], begging: -8,        // the gold and food friends give, and how they like being asked in vain
 };
 // What each house likes to get, in turns. Famine makes everyone want grain.
 const WANTS = [['pigs', 'grain'], ['pigs', 'gold', 'grain'], ['gold', 'grain'], ['grain', 'gold']];

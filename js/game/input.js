@@ -93,7 +93,7 @@ function command(what, value) {
   if (b) viewed = null;
   if (!b) return;
   if (what === 'repair') return repair(b);
-  if (b === hall && what !== 'upgrade') { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); return; }
+  if (b === hall && what !== 'upgrade') { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); if (what === 'move') buyLot('food'); return; }
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'gather' && b.type.id === 'barracks') {
     const choices = waitChoices(b);

@@ -35,6 +35,7 @@ body:not(.ingame) #hud { display: none; }
 #top { position: absolute; left: calc(50% + 24px); top: 14px; transform: translateX(-50%); display: flex; gap: 18px; padding: 8px 18px; font-size: 16px; align-items: center; white-space: nowrap; }
 #top b { font-weight: 650; font-size: 19px; }
 .stock i { font-style: normal; } .stock .dim { font-size: 13px; } .good-icon { width: 13px; height: 13px; vertical-align: -1px; margin-right: 3px; } .stock .good-icon { width: 17px; height: 17px; vertical-align: -2px; }
+.stock.low b, .stock.low .dim { color: var(--red); }
 .price { display: inline-flex; gap: 6px; justify-content: center; color: var(--foreground); } .price .good-icon { width: 11px; height: 11px; margin-right: 2px; } .price > span { white-space: nowrap; } .price .short { color: var(--red); }
 #story { width: 90px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--foreground) 14%, transparent); position: relative; }
 #story i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 3px; }

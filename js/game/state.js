@@ -1,7 +1,7 @@
 'use strict';
 
 // ---- State of a round --------------------------------------------------------------
-let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, blight, truceUntil = 0, gates = [], watch = [], keeps = [], market = { wood: 0, stone: 0 }, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
+let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, food, hunger, blight, truceUntil = 0, gates = [], watch = [], keeps = [], market = {}, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
 // `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
 let mode = null, selected = null, viewed = null, cursor = { c: 9, r: 7 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
 const foes = (a, b) => a !== b && (houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
@@ -23,18 +23,23 @@ const byDay = ([from, more]) => from + more * Math.min(1, time / RULES.storyLeng
 const friendly = h => relation[h] >= RULES.friendlyAt;
 const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
 const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
-const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside eat too
-const armyLimit = () => Math.max(0, Math.floor((stat(hall, 'feeds') + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight) + mealsNow());
-const income = what => RULES.hallBrings[what] + buildings.reduce((n, b) => n + (b.type.from === what && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
+const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside count, and eat
+const troopRoom = () => buildings.reduce((n, b) => n + (b.type.id === 'barracks' && b.ready <= 0 ? stat(b, 'keeps') : 0), 0);
+const foodMade = () => buildings.reduce((n, b) => n + (b.type.food && (b === hall || b.ready <= 0) ? stat(b, 'food') : 0), 0) * blight;
+const canFeedMore = () => food + (income('food') - RULES.eats) * RULES.lasts >= -0.01;      // see `lasts` in RULES
+// Food is what comes in minus what the soldiers eat, so it can be less than nothing.
+const income = what => what === 'food' ? foodMade() - armySize() * RULES.eats : RULES.hallBrings[what] + buildings.reduce((n, b) => n + (b.type.from === what && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
 // Prices are bundles like { wood: 40, gold: 5 }.
-const stockOf = what => what === 'wood' ? wood : what === 'stone' ? stone : gold;
+const stockOf = what => what === 'wood' ? wood : what === 'stone' ? stone : what === 'food' ? food : gold;
 const lacking = cost => RESOURCES.filter(k => stockOf(k) < (cost[k] ?? 0));
 const canPay = cost => !lacking(cost).length;
-function gain(bundle, sign = 1) { wood += sign * (bundle.wood ?? 0); stone += sign * (bundle.stone ?? 0); gold += sign * (bundle.gold ?? 0); }
+function gain(bundle, sign = 1) { wood += sign * (bundle.wood ?? 0); stone += sign * (bundle.stone ?? 0); gold += sign * (bundle.gold ?? 0); food = Math.max(0, food + sign * (bundle.food ?? 0)); }
 const pay = cost => gain(cost, -1);
 const partOf = (bundle, k) => Object.fromEntries(RESOURCES.map(r => [r, Math.round((bundle[r] ?? 0) * k)]).filter(([, n]) => n));
 const sumOf = (a, b) => Object.fromEntries(RESOURCES.map(r => [r, (a[r] ?? 0) + (b[r] ?? 0)]).filter(([, n]) => n));
 const costWords = cost => RESOURCES.filter(r => cost[r]).map(r => `${cost[r]} ${r}`).join(', ') || 'nothing';
+// Rates as the player's clock runs at 1×.
+const perMinute = n => Math.round(n * RULES.pace * 60), perSecond = n => n * RULES.pace;
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
 const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (nodeCells.get(k) ?? null) === (type.from ? type.id : null); };
 
@@ -61,7 +66,7 @@ function outcome(beat) {
 function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
-  time = 0; ({ wood, stone, gold } = RULES.start); blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
+  time = 0; ({ wood, stone, food, gold } = RULES.start); hunger = { wait: 0, left: 0, told: false }; blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
   mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens();
   houses = HOUSES.map((h, i) => ({ marches: h.marches, might: 1, timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0, felled: null, bonds: newBonds(i) }));      // felled: who brought it down, 'story' or 'you'
   relation = [0, 5, -5, -10];
@@ -76,7 +81,7 @@ function reset() {
   gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: 0, max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: true, fell: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
   watch = WATCHTOWERS.map(({ h, x, z }, i) => ({ id: 'watch' + i, h, x, z, type: WATCH_TYPE, level: 0, hp: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), max: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), broken: false, back: 0, cool: 0, calm: 99, size: 0.95, ready: 0, readyFrom: 1 }));
   keeps = newKeeps();
-  market = { wood: 0, stone: 0 };
+  market = { wood: 0, stone: 0, food: 0 };
   const free = (type, near, inside) => {             // the free plot nearest to a place, inside the wall or out
     const spots = [];
     for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (canBuild(type, c, r) && inWalls(cellPos(c, r)) === inside) spots.push({ c, r, d: dist(cellPos(c, r), near) });

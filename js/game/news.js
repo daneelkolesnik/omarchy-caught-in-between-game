@@ -134,7 +134,7 @@ const DEEDS = ['passes through', 'fights your soldiers, and breaks any gate in i
 const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still breaks any gate in its way', 'leaves your farms, works and hall alone, but still attacks gates and towers'];
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
 const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
-const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight, truce: truceUntil });
+const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: foodMade(), blight, truce: truceUntil });
 function changes(was, push, soon = false) {
   const lines = [], say = (now, later) => soon ? later : now, friend = h => h === side || friendly(h);
   houses.forEach((house, h) => {
@@ -156,7 +156,7 @@ function changes(was, push, soon = false) {
   if (truceUntil !== was.truce) lines.push(['good', `No house marches for ${realTime(truceUntil - time)}. Armies on the road ${say('go', 'will go')} home`]);
   const bigger = [0, 1, 2, 3].filter(h => was.might[h] > 0 && houses[h].might > was.might[h]);
   if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length > 2 && bigger.length === houses.filter(h => h.might > 0).length ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
-  if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Food for ${armyLimit()}k soldiers, ${say('was', 'now')} ${was.food}k`]);
+  if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Your farms and hall ${say('bring', 'will bring')} ${perMinute(foodMade())} food a minute, ${say('was', 'now')} ${perMinute(was.food)}`]);
   for (const b of buildings) if (b.type.id === 'barracks' && b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) lines.push(['plain', `The barracks raiding ${HOUSES[b.target].name} ${say('gets', 'will get')} its flag back home`]);
   return lines;
 }

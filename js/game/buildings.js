@@ -174,13 +174,33 @@ function restoreKeep(h) {
 
 // ---- What gold buys ---------------------------------------------------------------------
 const lotPrice = what => Math.round(RULES.trade[what] * (1 + RULES.trade.dearer * market[what]));
-function updateMarket(dt) { for (const what of ['wood', 'stone']) market[what] = Math.max(0, market[what] - dt / RULES.trade.calmsIn); }
+function updateMarket(dt) { for (const what in market) market[what] = Math.max(0, market[what] - dt / RULES.trade.calmsIn); }
 function buyLot(what) {
   const price = lotPrice(what);
   if (gold < price) return refuse(hall, 'Not enough gold');
   gold -= price; gain({ [what]: RULES.trade.lot }); market[what]++;
   popAt(HALL.x, 2.6, HALL.z, `+${RULES.trade.lot} ${what}`, PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
   note(`bought ${RULES.trade.lot} ${what} for ${price} gold`);
+}
+// With no food left, soldiers go home one thousand at a time: those inside the barracks first, then the smallest army that is not fighting.
+function updateHunger(dt) {
+  if (food > 0 || income('food') >= 0) {
+    hunger.wait = 0;
+    if (canFeedMore()) { if (hunger.left) note(`${hunger.left}k soldiers went home hungry`); hunger.left = 0; hunger.told = false; }
+    return;
+  }
+  if (!hunger.told) { hunger.told = true; note('out of food'); announce('news', 'Your soldiers are hungry', 'The stores are empty, and soldiers will leave until the rest can eat. Build farms, or buy food at the hall.', 8); }
+  if ((hunger.wait += dt) < RULES.deserts) return;
+  hunger.wait = 0;
+  const inside = allBarracks().sort((a, b) => b.held - a.held)[0];
+  if (inside?.held) { inside.held--; popAt(inside.x, 2.2, inside.z, '−1k hungry', PALETTE.orange); }
+  else {
+    const u = units.filter(o => o.house === YOU && !o.dead).sort((a, b) => inFight(a) - inFight(b) || a.troops - b.troops)[0];
+    if (!u) return;
+    popAt(u.x, 1.6, u.z, '−1k hungry', PALETTE.orange);
+    if (u.troops <= 1) u.dead = true; else { u.troops--; u.hp = Math.min(u.hp, u.each * u.troops); }
+  }
+  hunger.left++;
 }
 // Mending is at once, but never under blows: gold buys time between two attacks, not a gate that cannot fall.
 function repairPrice(b) {
@@ -207,16 +227,15 @@ function hallDone() {
 const inReach = (b, u, range) => isThreat(u) && dist(b, u) <= range;
 
 function updateBuildings(dt) {
-  const limit = armyLimit();
-  let army = armySize();
+  let fed = canFeedMore();
   for (const b of [...buildings]) {
     b.calm += dt; b.shaken = Math.max(0, (b.shaken ?? 0) - dt);
     if (b.ready > 0) { b.ready -= dt; if (b.ready <= 0) { sound(330, 0.09, 'triangle', 500, 0.08); if (b === hall) hallDone(); } continue; }
     if (b.calm > 9 && b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * 0.012 * dt);
     if (b.type.id === 'barracks') {
       if (b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, 'Flag back home', PALETTE.green); }
-      if (army < limit && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
-        b.train = stat(b, 'trains'); army++; b.held++;
+      if (fed && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
+        b.train = stat(b, 'trains'); b.held++; fed = canFeedMore();
       }
       if (b.held >= b.gather) release(b);
       if (b.target !== null) follow(b);

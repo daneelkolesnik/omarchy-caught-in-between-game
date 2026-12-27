@@ -43,6 +43,24 @@ Filled in by Claude, open to change:
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
 
+### Food, troops, smaller armies, storming houses and History (after playtest 13, not played yet)
+
+Asked for by Daniel. The numbers are Claude's.
+
+- **Food is a stock**, like wood, and troops are counted on their own: "Troops 8k / 16k" is soldiers alive and the room in all barracks (`troopRoom()`). Each 1k eats `eats` (0.2 a game second, 5 a minute at 1x). `income('food')` is what comes in minus what is eaten, so it can be negative. This replaced the food limit (`armyLimit()`).
+- Barracks train while the farms can feed 1k more, or the stores would still last 90 game seconds (`canFeedMore()`). A plain reserve was tried: one bought sack made four barracks overtrain, then desert. With nothing left, 1k goes home every 8 seconds (`updateHunger()`), those inside barracks first.
+- The hall sells 40 food for 35 gold (G with the hall selected). Prices of raven offers are now bundles, so a gift of grain or pigs says how much food it costs, and asking for grain says how much comes.
+- **Smaller armies, by lore**: `column` and `haste` stand in each house. Halvern 11k to 23k, Greymarch 8k to 26k, Thornspire 4k to 18k (more after the news brings it an army), Saltreach 5k to 16k but often. Towers deal 0.7 of before, barracks keep 8k, 12k, 16k and train 1.5 times slower, so all sides shrank together.
+- **House armies storm castles** (`mayStorm()`, `stormAhead()`) once the three towers are down, instead of vanishing. `lostToWar()`: a castle broken by a house gives the player no plunder, and the house returns without anger at him. In 12 bot wars it happened twice, both times to Greymarch (3:49 and 5:17). Watch whether that is too early.
+- **Castles shoot like two towers**, at two armies if there are two. Tests with the towers already down, 6 tries each on Saltreach and Halvern: 16k of level I never. 24k of level II (two barracks) in one march early sometimes, mid war 1 of 24, late never; in three waves always until mid war, late 15 of 24. 32k of level III (two barracks) always until mid war, late only in a war.
+- **Refills join the fight**: stacks of the same people merge while fighting, and refills walk up to them past allies (`JOIN`, `matesAhead()`). Before, `canMerge()` refused anyone in a fight.
+- **History** (L) replaced the news log: `js/game/history.js` and `js/looks/history.js`. It holds time. `record()` adds rumours, news and wars, `recordWars()` groups the sides, attackers on the left. `first` in a beat says who declares, since the order is lost otherwise. The calendar starts in November 612, 20 game seconds a month (`dateAt()`). Raven answers are only in the war report.
+- The Flags button shows an open or crossed eye.
+- Bots, 64 wars on the final rules: 40 won. Before all this 53 of 96. No army stuck or outside its zone.
+- `SAVE_VERSION` is 20, older saves are dropped.
+
+Daniel's idea, not decided and not built: buy goods from other houses instead of at the hall, with a second button beside "Send a raven" in the castle panel. Claude's proposal: each house sells what its land has (Greymarch stone, Thornspire food, Saltreach wood, Halvern takes goods and pays gold), friends sell cheaper, hostile houses do not sell, and a cart has to travel their road. The news would then change prices too. The danger: a player with no friends has nobody to buy food from, so the hall could stay as a dear last resort.
+
 ### Slower, and gold with a purpose (after playtest 10, played in playtest 11)
 
 Daniel: playtest 10 was "really sweaty", he needs time to react. Slow down first, then more uses for gold, and watchtowers that can be destroyed and grow in tiers as his do.
@@ -142,7 +160,7 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
   - more hostile: also attack towers on their way
   - most hostile: leave the road and attack anything, including farms, barracks and the hall
 - Castles can be destroyed but not captured. The story brings the house back (Daniel, 27 Dec 2026; before that castles had no health).
-- Barracks replace the fallen without end, up to their own limit and the food limit. Food is a limit on army size, not a cost. A death frees its food.
+- Barracks replace the fallen without end, up to their own limit and as long as there is food. Food is a stock that soldiers eat from (Daniel, after playtest 13; before that it was a limit on army size).
 - A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
 - One flag per barracks. Anywhere on your own land: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
 - Soldiers already sent out cannot be recalled.
@@ -177,9 +195,9 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `index.html`: the page and the list of scripts, in order. `css/style.css`: all looks of the panels.
 - `js/frame/`: `core.js` (settings, theme, saves, keys, sound) and `loop.js` (screens, rounds, the loop, always after the game).
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
-- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
+- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
-- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
+- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `history.js` (the timeline).
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
 
@@ -374,7 +392,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - A house's column leaves the gate as one stack. New soldiers sent straight to a raid still walk as single 1k stacks.
 - Food, raid gold, anger, thanks, bounty and renown count each thousand.
 - `hits` in `BUILDINGS`: an arrow hits 1k, a ballista bolt 3k of each stack in line, a mangonel stone 6k of each stack it lands on. Tar hits everything.
-- Models: under 5k one soldier, 5k to 10k a squad of 5, above 10k an army of 12 (`FORMATIONS`). `drawTags()` puts the number above each stack.
+- Models: under 4k one soldier, 4k to 8k a squad of 5, above 8k an army of 12 (`FORMATIONS`). `drawTags()` puts the number above each stack.
 - Bots: with `soldierHp` growth cut from 46 to 40, they won 49 of 157 wars, against 22 of 67 before stacks. Bots that only build do worse than before (about 1 in 5, was 18 of 41), bots that also raid do better (about 2 in 5, was 4 of 26). At most about 12 stacks are on the map at once, where there were 100 soldiers.
 
 ### Step 2b: fair damage and barracks bands (done, archer part replaced by Step 2c)
@@ -455,7 +473,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 
 - Every news beat holds time and shows a card: the story, then what changed for the player (`changes()`). Space, Esc or a click goes on, H closes it with time still held. It ignores input for the first 0.7 seconds (`CARD_GUARD`).
 - Rumours come 30 game seconds ahead (`rumourLead`, about 43 s at 1x). Since Step 4b they stop time too. Daniel's rules: always true, always naming the house, told by different people. Each way of a beat has its own `rumours`, and one is picked.
-- L opens the news log: the current rumour, then past news with what changed (`chronicle`).
+- (Replaced by History, see "The country".) L opens the news log: the current rumour, then past news with what changed (`chronicle`).
 - After news angers a house, thanks and fading raid anger do not move it for `grievance` (90) game seconds (`bitter`). Daniel wants to try 90 first and may rethink it. A house that falls forgets the player's raids.
 - `SAVE_VERSION` is 8.
 - Bots won 32 of 80 wars by building only (38 before), 49 of 80 also raiding (62 before). So lasting anger makes the war harder, as expected.

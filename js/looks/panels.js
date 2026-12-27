@@ -17,9 +17,9 @@ const ICONS = {
   mine: '<path d="M4 8c5-5 11-5 16 0-5-2-7-2-7-2v15h-2V6S9 6 4 8z"/>', barracks: '<path d="M5 3h2v18H5zM8 4h12l-3 4 3 4H8z"/>',
 };
 const GOODS_ICONS = {
-  wood: '<path d="M2 6h9a2.500 2.500 0 0 1 0 5H2zM4 1h7a2 2 0 0 1 0 4H4z"/>', stone: '<path d="M1 11l1-6 4-3 5 2 1 7z"/>', gold: '<circle cx="6.500" cy="6.500" r="5"/>',
+  wood: '<path d="M2 6h9a2.500 2.500 0 0 1 0 5H2zM4 1h7a2 2 0 0 1 0 4H4z"/>', stone: '<path d="M1 11l1-6 4-3 5 2 1 7z"/>', food: '<path d="M6 13V5h1v8zM6.500 0l1.600 2.300-1.600 2-1.600-2zM7 7.500C7 5.200 8.300 4.300 10.500 4.300 10.500 6.600 9.300 7.500 7 7.500zM6 7.500C6 5.200 4.700 4.300 2.500 4.300 2.500 6.600 3.700 7.500 6 7.500zM7 11C7 8.700 8.300 7.800 10.500 7.800 10.500 10.100 9.300 11 7 11zM6 11C6 8.700 4.700 7.800 2.500 7.800 2.500 10.100 3.700 11 6 11z"/>', gold: '<circle cx="6.500" cy="6.500" r="5"/>',
 };
-const GOODS_COLORS = { wood: 'var(--wood)', stone: 'var(--foreground)', gold: 'var(--yellow)' };
+const GOODS_COLORS = { wood: 'var(--wood)', stone: 'var(--foreground)', food: 'var(--green)', gold: 'var(--yellow)' };
 const goodsIcon = r => `<svg class="good-icon" viewBox="0 0 13 13" style="fill:${GOODS_COLORS[r]}" role="img" aria-label="${r}">${GOODS_ICONS[r]}</svg>`;
 // A price as icons and numbers. What you cannot pay is marked, unless `plain`.
 const priceTag = (cost, plain) => `<span class="price">${RESOURCES.filter(r => cost[r]).map(r => `<span class="${!plain && stockOf(r) < cost[r] ? 'short' : ''}">${goodsIcon(r)}${cost[r]}</span>`).join('') || 'free'}</span>`;
@@ -59,26 +59,25 @@ function barracksFacts(b, full) {
   const sum = raiding => units.reduce((n, u) => n + (belongs(u, b) && (u.raid !== null) === raiding ? u.troops : 0), 0);
   const [guards, raiders] = [sum(false), sum(true)], out = guards || raiders ? 'Out now: ' + [guards && `${guards}k on guard`, raiders && `${raiders}k raiding`].filter(Boolean).join(', ') + '.' : 'Nobody is out now.';
   const goal = b.target === null ? 'guard the flag' : `raid ${HOUSES[b.target].name}`;
-  if (!b.gather) return `Every new soldier leaves at once to ${goal}. ${out}`;
-  return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}. ${out}` + (b.held >= b.gather ? '' : full ? ' Food limit reached: build farms or wait for fewer.' : soldiersOf(b) >= stat(b, 'keeps') ? ' It keeps no more soldiers until some outside fall or arrive.' : '');
+  const hungry = ' Food is short, so nobody new is trained: build farms or buy food at the hall.', room = soldiersOf(b) < stat(b, 'keeps');
+  if (!b.gather) return `Every new soldier leaves at once to ${goal}. ${out}${full && room ? hungry : ''}`;
+  return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}. ${out}` + (b.held >= b.gather ? '' : full && room ? hungry : !room ? ' It keeps no more soldiers until some outside fall or arrive.' : '');
 }
 // What a building does now and what the next level changes, as [name, value at that level].
 const percent = n => Math.round(n * 100) + '%';
-// Rates as the player's clock runs at 1×.
-const perMinute = n => Math.round(n * RULES.pace * 60), perSecond = n => n * RULES.pace;
 const FACTS = {
   archer: b => [['Arrows a second', perSecond(1 / stat(b, 'every')).toFixed(1)]],
   ballista: b => [['Pierces, per army', stat(b, 'hits') + 'k']],
   mangonel: b => [['Damage to each 1k', stat(b, 'dmg').toFixed(1)]],
   tar: b => [['Burns, a second', perSecond(stat(b, 'dmg')).toFixed(2)]],
   beacon: b => [['Towers shoot faster', '+' + percent(stat(b, 'boost') - 1)], ['Healing', percent(stat(b, 'heal'))]],
-  farm: b => [['Feeds', stat(b, 'feeds') + 'k']],
+  farm: b => [['Food a minute', perMinute(stat(b, 'food') * blight)]],
   mine: b => [['Gold a minute', perMinute(stat(b, 'brings'))]],
   lumber: b => [['Wood a minute', perMinute(stat(b, 'brings'))]],
   quarry: b => [['Stone a minute', perMinute(stat(b, 'brings'))]],
-  hall: b => [['Feeds', stat(b, 'feeds') + 'k'], ['Highest level in town', ['I', 'II', 'III'][b.level]]],
+  hall: b => [['Food a minute', perMinute(stat(b, 'food') * blight)], ['Highest level in town', ['I', 'II', 'III'][b.level]]],
   gate: b => [['Heals in peace, a minute', perMinute(stat(b, 'hp') * stat(b, 'heals'))]],
-  barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', (stat(b, 'trains') / RULES.pace).toFixed(1) + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
+  barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Each 1k eats, a minute', perMinute(RULES.eats)], ['Trains 1k in', (stat(b, 'trains') / RULES.pace).toFixed(1) + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
 };
 const factsAt = (b, level) => {
   const at = { type: b.type, level };
@@ -157,7 +156,7 @@ function drawCastle() {
 const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
 // A rumour sorts its lines into risks and benefits. News lists them as they are.
 function cardList({ kind, lines, offers }) {
-  if (kind === 'offers') return offers.map((o, i) => `<button class="offer" data-offer="${i}" ${gold < (o.cost ?? 0) ? 'disabled' : ''}><span class="key">${i + 1}</span><b>${o.title}</b><strong>${o.odds === 100 ? 'up to you' : o.odds + '%'}</strong><span>${priceWords(o)}${gold < (o.cost ?? 0) ? `, you have ${Math.floor(gold)}` : ''}</span><span class="good">${o.odds === 100 ? 'The deal' : 'Yes'}: ${effectWords(o.yes, card.house)}</span>${o.odds === 100 ? '' : `<span class="bad">No: ${effectWords(o.no, card.house) || 'nothing happens'}</span>`}</button>`).join('');
+  if (kind === 'offers') return offers.map((o, i) => `<button class="offer" data-offer="${i}" ${canPay(o.cost) ? '' : 'disabled'}><span class="key">${i + 1}</span><b>${o.title}</b><strong>${o.odds === 100 ? 'up to you' : o.odds + '%'}</strong><span>${priceWords(o)}${canPay(o.cost) ? '' : `, you have ${lacking(o.cost).map(r => `${Math.floor(stockOf(r))} ${r}`).join(' and ')}`}</span><span class="good">${o.odds === 100 ? 'The deal' : 'Yes'}: ${effectWords(o.yes, card.house)}</span>${o.odds === 100 ? '' : `<span class="bad">No: ${effectWords(o.no, card.house) || 'nothing happens'}</span>`}</button>`).join('');
   if (kind !== 'rumour') return `<ul>${newsLines(lines)}</ul>`;
   const part = (title, key) => { const some = lines.filter(l => l[0] === key); return some.length ? `<h2>${title}</h2><ul>${newsLines(some)}</ul>` : ''; };
   return part('Risks', 'bad') + part('Possible benefits', 'good') + part('Also', 'plain');
@@ -198,8 +197,9 @@ function drawInterface() {
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
   });
-  for (const r of RESOURCES) { $(r).textContent = Math.floor(stockOf(r)); $(r).nextElementSibling.textContent = `+${perMinute(income(r))}`; }
-  $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
+  for (const r of RESOURCES) { $(r).textContent = Math.floor(stockOf(r)); const n = perMinute(income(r)); $(r).nextElementSibling.textContent = n < 0 ? `−${-n}` : `+${n}`; }
+  $('food').parentElement.classList.toggle('low', food + income('food') * RULES.lasts < 0);
+  $('army').textContent = `${armySize()}k / ${troopRoom()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
   $('ravens').textContent = ravens.ready;
   $('flagkey').classList.toggle('on', showFlags); $('flagkey').setAttribute('aria-pressed', showFlags);
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
@@ -210,7 +210,7 @@ function drawInterface() {
   const panel = $('sel'), b = selected; panel.hidden = !b;
   drawTasks();
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = upgradeCost(b), locked = needsHall(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && ['wood', 'stone'].map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
+  const cost = upgradeCost(b), locked = needsHall(b), full = !canFeedMore(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && blight + Object.keys(market).map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
   panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name).replace(b.broken ? 'gate' : '', b.broken ? 'passage' : '') + (b.broken ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
@@ -222,7 +222,7 @@ function drawInterface() {
   const mend = repairPrice(b), mending = mend ? button('repair', 'E', underBlows(b) ? 'Repair, once it is quiet' : 'Repair at once', priceTag({ gold: mend }), underBlows(b) || gold < mend) : '';
   const lot = (what, k, does) => button(does, k, `Buy ${RULES.trade.lot} ${what}`, priceTag({ gold: lotPrice(what) }), gold < lotPrice(what));
   const roman = ['I', 'II', 'III'][b.level + 1], parts = [mending];
-  if (b === hall) parts.push(lot('wood', 'V', 'gather'), lot('stone', 'R', 'release'));
+  if (b === hall) parts.push(lot('wood', 'V', 'gather'), lot('stone', 'R', 'release'), lot('food', 'G', 'move'));
   if (b.type.id === 'barracks') parts.push(button('flag', 'T', 'Move flag'), waits, b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '');
   if (cost !== null) parts.push(locked ? button('upgrade', 'U', `Needs town hall ${roman}`, '', true) : button('upgrade', 'U', b.broken ? 'Build a gate' : 'Upgrade', priceTag(cost), !canPay(cost) || b.ready > 0));
   if (b.type.tower) parts.push(button('move', 'G', 'Move', priceTag(moveFee(b), true)));

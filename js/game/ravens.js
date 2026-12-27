@@ -1,10 +1,9 @@
 'use strict';
 
 // ---- Ravens: what you can offer a house, and what comes of it ------------------------------
-// ready: at home · out: flying to a house · tasks: favours you agreed to · meals: food won or given away for a while · wed: houses you married into
-const newRavens = () => ({ ready: RAVENS.start, timer: RAVENS.every, out: [], tasks: [], meals: [], wed: [] });
+// ready: at home · out: flying to a house · tasks: favours you agreed to · wed: houses you married into
+const newRavens = () => ({ ready: RAVENS.start, timer: RAVENS.every, out: [], tasks: [], wed: [] });
 let ravens = newRavens();
-const mealsNow = () => ravens.meals.reduce((n, m) => n + m.food, 0);
 const taskFor = h => ravens.tasks.find(t => t.house === h);
 const wantedBy = h => blight < 1 ? 'grain' : WANTS[h][Math.floor(time / RAVENS.wants) % WANTS[h].length];
 const rulerOf = h => HOUSES[h].rulers[houses[h].ruler][0];
@@ -25,15 +24,15 @@ function sendRaven(h) {
   sound(880, 0.09, 'sawtooth', 620, 0.05); noise(0.25, 0.08, 1800);
 }
 
-// An offer is plain data, so it can be saved: its price, its odds, and what follows if it works or fails.
+// An offer is plain data, so it can be saved: its price as a bundle, its odds, and what follows if it works or fails.
 // Effects: push (relation per house), gold, food, halt (their armies stay home), strike (their next army leaves now), task, wed.
 function offersFor(h) {
   const { name } = HOUSES[h], friend = h === side || friendly(h), r = relation[h], sour = bitter(h) ? 10 : 0;
   const odds = n => THREE.MathUtils.clamp(upTo5(n - sour), 5, 95), push = (n, more = {}) => ({ push: [0, 1, 2, 3].map(i => i === h ? n : more[i] ?? 0) });
   let pool = [];
   const gift = good => {
-    const loved = good === wantedBy(h), amount = good === 'grain' ? Math.round(byDay(RAVENS.grain)) : upTo5(byDay(RAVENS[good]));
-    return { kind: 'gift', title: GOODS[good], cost: good === 'grain' ? 0 : amount, meal: good === 'grain' ? { food: -amount, lasts: RAVENS.fast } : null, odds: odds((loved ? 90 : 65) + r * 0.1), yes: push(loved ? RAVENS.wanted : RAVENS.unwanted), no: {} };
+    const loved = good === wantedBy(h), cost = Object.fromEntries(Object.entries(RAVENS.gifts[good]).map(([r, n]) => [r, upTo5(byDay(n))]));
+    return { kind: 'gift', title: GOODS[good], cost, odds: odds((loved ? 90 : 65) + r * 0.1), yes: push(loved ? RAVENS.wanted : RAVENS.unwanted), no: {} };
   };
   if (h !== side) {
     const other = WANTS[h].filter(g => g !== wantedBy(h)), spare = other.length ? other[Math.floor(random() * other.length)] : 'pigs';
@@ -42,7 +41,7 @@ function offersFor(h) {
   }
   if (!friend && !ravens.wed.includes(h)) {
     const rivals = Object.fromEntries([0, 1, 2, 3].filter(k => k !== side && foes(h, k)).map(k => [k, RAVENS.jealous]));
-    pool.push({ kind: 'marriage', title: 'A marriage', cost: upTo5(byDay(RAVENS.dowry)), odds: odds(45 + r * 0.25), yes: { ...push(RAVENS.wedding, rivals), wed: true }, no: push(RAVENS.jilted) });
+    pool.push({ kind: 'marriage', title: 'A marriage', cost: { gold: upTo5(byDay(RAVENS.dowry)) }, odds: odds(45 + r * 0.25), yes: { ...push(RAVENS.wedding, rivals), wed: true }, no: push(RAVENS.jilted) });
   }
   if (!friend) {
     const chance = THREE.MathUtils.clamp(odds(10 + 40 * armySize() / Math.max(1, columnOf(h))), 5, 85);
@@ -57,12 +56,13 @@ function offersFor(h) {
   }
   if (friend) pool.push(
     { kind: 'gold', title: 'Ask for gold', odds: odds(40 + r * 0.4), yes: { gold: upTo5(byDay(RAVENS.lend)) }, no: push(RAVENS.begging) },
-    { kind: 'grain', title: 'Ask for grain', odds: odds(50 + r * 0.4), yes: { food: RAVENS.feast }, no: push(RAVENS.begging) },
+    { kind: 'grain', title: 'Ask for grain', odds: odds(50 + r * 0.4), yes: { food: upTo5(byDay(RAVENS.feast)) }, no: push(RAVENS.begging) },
     { kind: 'help', title: 'Ask for an army, now', odds: odds(50 + r * 0.4), yes: { strike: true }, no: push(RAVENS.begging) });
+  for (const o of pool) o.cost ??= {};
   if (targetOf(h) === null) pool = pool.filter(o => o.kind !== 'help' && o.kind !== 'threat');      // no war, no armies to send or keep home
   const three = [];
   while (pool.length && three.length < 3) three.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
-  const payable = o => gold >= (o.cost ?? 0);                         // never three offers you cannot pay for
+  const payable = o => canPay(o.cost);                         // never three offers you cannot pay for
   if (!three.some(payable) && pool.some(payable)) three[2] = pool.find(payable);
   if (h === side) for (const o of three) o.no.push &&= [0, 0, 0, 0];   // the house you swore to forgives a question
   return three;
@@ -71,13 +71,13 @@ function offersFor(h) {
 function effectWords(e, h) {
   const words = (e.push ?? []).map((v, k) => v ? `${k === h ? 'relation' : HOUSES[k].name} ${v > 0 ? '+' : '−'}${Math.abs(v)}` : '').filter(Boolean);
   if (e.gold) words.push(`+${e.gold} gold`);
-  if (e.food) words.push(`food for ${e.food}k more soldiers for ${realTime(RAVENS.feastTime)}`);
+  if (e.food) words.push(`+${e.food} food`);
   if (e.halt) words.push(`it sends no army for ${realTime(e.halt)}`);
   if (e.strike) words.push('its next army leaves at once');
   if (e.task) words.push(`done within ${realTime(RAVENS.favourTime)}: ${effectWords(e.task.reward, h)}, if not: ${effectWords(e.task.fail, h) || 'nothing happens'}`);
   return words.join(', ');
 }
-const priceWords = o => o.cost ? `Costs ${o.cost} gold` : o.meal ? `Costs food for ${-o.meal.food}k soldiers for ${realTime(o.meal.lasts)}` : 'Costs nothing';
+const priceWords = o => `Costs ${costWords(o.cost)}`;
 
 // Makes effects real, and returns what changed as lines for a card. Good will from a raven reaches even a bitter house.
 function applyEffects(e, h) {
@@ -87,7 +87,7 @@ function applyEffects(e, h) {
     if (v) shift(k, v);
   });
   if (e.gold) { gold += e.gold; lines.push(['good', `+${e.gold} gold`]); }
-  if (e.food) { ravens.meals.push({ food: e.food, until: time + RAVENS.feastTime }); lines.push(['good', `Food for ${e.food}k more soldiers for ${realTime(RAVENS.feastTime)}`]); }
+  if (e.food) { gain({ food: e.food }); lines.push(['good', `+${e.food} food`]); }
   if (e.halt) { houses[h].timer = Math.max(houses[h].timer, e.halt); houses[h].halt = time + e.halt; lines.push(['good', `${HOUSES[h].name} sends no army for ${realTime(e.halt)}`]); }
   if (e.strike) { houses[h].timer = 0; houses[h].halt = 0; lines.push([friendly(h) || h === side ? 'good' : 'bad', `An army leaves ${HOUSES[h].name} at once`]); }
   if (e.wed) ravens.wed.push(h);
@@ -104,14 +104,12 @@ function ravenArrives(h) {
 function chooseOffer(i) {
   const offer = card?.offers?.[i], h = card?.house;
   if (!offer || cardAge < CARD_GUARD) return;
-  if (gold < (offer.cost ?? 0)) { sound(140, 0.12, 'square', 100, 0.05); return; }
-  gold -= offer.cost ?? 0;
-  if (offer.meal) ravens.meals.push({ food: offer.meal.food, until: time + offer.meal.lasts });
+  if (!canPay(offer.cost)) { sound(140, 0.12, 'square', 100, 0.05); return; }
+  pay(offer.cost);
   const won = random() * 100 < offer.odds, [head, body, scene] = ANSWERS[offer.kind][won ? 'yes' : 'no'], effects = won ? offer.yes : offer.no;
   const fill = text => text.replaceAll('{who}', rulerOf(h)).replaceAll('{house}', HOUSES[h].name).replaceAll('{foe}', HOUSES[effects.task?.foe]?.name);
   const lines = applyEffects(effects, h);
-  if (offer.cost) lines.push(['plain', `You paid ${offer.cost} gold`]);
-  if (offer.meal) lines.push(['plain', `${-offer.meal.food}k less food for ${realTime(offer.meal.lasts)}`]);
+  if (Object.keys(offer.cost).length) lines.push(['plain', `You gave ${costWords(offer.cost)}`]);
   if (!lines.length) lines.push(['plain', 'Nothing changed']);
   note(`${offer.title} to ${HOUSES[h].name} (${offer.odds}%): ${won ? 'yes' : 'no'}${effectWords(effects, h) ? ', ' + effectWords(effects, h) : ''}`);
   openCard({ kind: 'answer', head, body: fill(body), picture: [scene[0], ...(scene[0] === 'wedding' ? [] : [h])], lines });
@@ -126,7 +124,6 @@ function sayNothing() {
 function countForTasks(house, lost) { for (const t of ravens.tasks) if (t.foe === house) t.done += lost; }
 function updateRavens(dt) {
   if (ravens.ready < RAVENS.most && (ravens.timer -= dt) <= 0) { ravens.ready++; ravens.timer = RAVENS.every; popAt(HALL.x, 2.5, HALL.z, 'A new raven', PALETTE.cyan); }
-  ravens.meals = ravens.meals.filter(m => m.until > time);
   ravens.tasks = ravens.tasks.filter(t => {
     const { name } = HOUSES[t.house], foe = HOUSES[t.foe].name;
     if (houses[t.house].might <= 0 || (houses[t.foe].might <= 0 && t.done < t.need)) {
