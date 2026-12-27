@@ -36,10 +36,10 @@ const patience = u => RULES.siegeSeconds + RULES.siegeMore * u.troops;
 const sizeOf = u => u.troops > 10 ? 2 : u.troops >= 5 ? 1 : 0;      // one soldier, a squad, an army
 const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
 
-// Two stacks that touch become one if they are the same people going to the same place and nobody is fighting.
+// Two stacks that touch become one if they are the same people going to the same place, also in the middle of a fight.
 // Your soldiers only ever join others of the barracks that trained them (`band`), as guards and as raiders.
 function samePlace(a, b) {
-  if (a.house !== YOU) return a.aim === b.aim;
+  if (a.house !== YOU) return a.aim === b.aim && Boolean(a.storm) === Boolean(b.storm);
   if (a.band !== b.band) return false;
   if (a.raid !== null || b.raid !== null) return a.raid === b.raid && Boolean(a.storm) === Boolean(b.storm);
   const p = a.barracks, q = b.barracks;
@@ -51,11 +51,24 @@ function post(u) {
   const n = bands.indexOf(u.band);
   return n < 1 ? home : onDryLand({ x: home.x + Math.cos(n * 1.0472) * 1.35, z: home.z + Math.sin(n * 1.0472) * 1.35 }, home);
 }
-const canMerge = (a, b) => a.house === b.house && !a.foe && !b.foe && !a.prey && !b.prey && samePlace(a, b);
+const canMerge = (a, b) => a.house === b.house && samePlace(a, b);
+const inFight = u => Boolean(u.foe || u.prey);
+const JOIN = { from: 3.5, reach: 0.9 };      // how near to a fight of their own people newcomers join it, and how far past the elbows of others they get in
+// The bigger stack of the same people that is fighting close by. Newcomers go to it instead of starting a second fight beside it.
+function matesAhead(u) {
+  let best = null, near = JOIN.from;
+  for (const v of units) {
+    if (v === u || v.dead || !inFight(v) || !canMerge(u, v) || v.troops < u.troops || (v.troops === u.troops && v.slot > u.slot)) continue;
+    const d = dist(u, v);
+    if (d < near && inWalls(u) === inWalls(v) && !apart(u, v)) { near = d; best = v; }
+  }
+  return best;
+}
 function merge(a, b) {
   const [big, small] = b.troops > a.troops ? [b, a] : [a, b], all = big.troops + small.troops;
   const blend = key => (big[key] * big.troops + small[key] * small.troops) / all;
   big.each = blend('each'); big.dmg = blend('dmg'); big.siege = blend('siege');
+  if (!inFight(big)) { big.foe = small.foe; big.prey = small.prey; }
   big.hp += small.hp; big.troops = all; big.lead ||= small.lead; big.joined = 0.3;
   small.dead = true; small.into = big;                // arrows in the air follow it into the new stack
 }
@@ -82,15 +95,17 @@ function gateAhead(u) {
   return dist(u, g) < 2.1 && inWalls(next) ? g : null;
 }
 
+const goalOf = u => u.house === YOU ? u.raid : u.aim;      // the house a stack marches on
 // Raiders and the armies of the houses tear down every watchtower of their enemy that they pass on the way to the castle.
 function watchAhead(u) {
-  const h = u.house === YOU ? u.raid : u.aim;
+  const h = goalOf(u);
   if (h === null || h === undefined || houses[h].might <= 0 || (u.house === YOU ? friendly(h) : atTruce() || !foes(u.house, h))) return null;
   return watch.find(w => w.h === h && !w.broken && dist(u, w) < 3) ?? null;
 }
 
-// Those who reached the castle stay to storm it: first the towers that still stand, then the castle itself.
-const stormAhead = u => friendly(u.raid) || houses[u.raid].might <= 0 ? null : watch.findLast(w => w.h === u.raid && !w.broken) ?? keeps[u.raid];
+// Those who reached the castle stay to storm it, yours and those of the houses: first the towers that still stand, then the castle itself.
+const mayStorm = (u, h) => houses[h].might > 0 && (u.house === YOU ? !friendly(h) : !atTruce() && foes(u.house, h));
+const stormAhead = u => mayStorm(u, goalOf(u)) ? watch.findLast(w => w.h === goalOf(u) && !w.broken) ?? keeps[goalOf(u)] : null;
 
 function think(u) {
   const guard = u.house === YOU && u.raid === null;
@@ -106,6 +121,7 @@ function think(u) {
   if (u.house === YOU) { u.prey = u.raid === null ? null : u.storm ? stormAhead(u) : watchAhead(u); return; }
   const tower = watchAhead(u);
   if (tower) { u.prey = tower; return; }
+  if (u.storm) { u.prey = stormAhead(u); return; }
   const mad = anger(u.house);
   if (u.prey?.type === GATE_TYPE) { if (!mad || u.prey.broken) u.prey = null; return; }
   if (mad < 2 || !inLand(u.x, u.z) || u.siege > patience(u)) { u.prey = null; return; }
@@ -142,7 +158,9 @@ function updateUnits(dt) {
     u.moving = false; u.cool -= dt; u.slow -= dt; u.hit -= dt;
     if ((u.think -= dt) <= 0) { u.think = 0.22; think(u); }
     if (u.foe?.dead) u.foe = living(u.foe);
-    if (u.foe) {
+    const mate = matesAhead(u);
+    if (mate) walk(u, mate.x, mate.z, dt, 0.3);
+    else if (u.foe) {
       if (walk(u, u.foe.x, u.foe.z, dt, 0.26 + girth(u) + girth(u.foe)) && u.cool <= 0) {
         u.cool = 0.7; u.turn = Math.atan2(u.foe.x - u.x, u.foe.z - u.z); u.lunge = 0.18;
         if (random() < 0.3) noise(0.05, 0.035, 3800);
@@ -168,8 +186,8 @@ function updateUnits(dt) {
     if (a.dead) break;
     if (b.dead) continue;
     const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, room = girth(a) + girth(b);
-    if (d2 > (room + 0.15) ** 2) continue;
-    if (canMerge(a, b)) { merge(a, b); continue; }
+    if (d2 > (room + JOIN.reach) ** 2) continue;
+    if ((d2 <= (room + 0.15) ** 2 || inFight(a) || inFight(b)) && canMerge(a, b) && inWalls(a) === inWalls(b)) { merge(a, b); if (a.dead) break; continue; }
     if (d2 > room * room || d2 < 1e-6) continue;
     const heavy = b.troops / (a.troops + b.troops) * 2;
     if (!a.foe && !b.foe && (a.moving || b.moving)) { sidestep(a, b, dx, dz, room, heavy, dt); continue; }
@@ -205,10 +223,10 @@ function followRoute(u, dt) {
   }
 }
 
-// Raiders fill their bags once, then storm the castle until they fall or it does.
+// Raiders fill their bags once, then storm the castle until they fall or it does. The army of a house storms it too.
 function arrive(u) {
   if (u.storm && stormAhead(u)) return;
-  u.dead = !(u.house === YOU && stormAhead(u));
+  u.dead = !stormAhead(u);                            // back at its own gate an army goes inside
   if (!u.dead) u.storm = true;
   burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 5, 2);
   if (u.house !== YOU || friendly(u.raid)) return;

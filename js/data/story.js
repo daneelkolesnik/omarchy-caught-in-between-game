@@ -7,7 +7,7 @@
 //   bond: what two houses think of each other from now on, as [one, other, value]
 //   truce: for how many seconds nobody marches
 //   everyone: it is about whoever still stands, so it is worked out again when it happens: a house may fall after the rumour
-//   needs: houses that must stand for it · gone: houses that must have fallen, and to whom ('story' or 'you')
+//   needs: houses that must stand for it · gone: houses that must have fallen, and to whom ('story', 'you' or 'war')
 //   ruler: who takes over a castle, counted in its `rulers`
 // Marching on your sworn house (or off it, or on its enemy) moves the relation by itself: see outcome().
 // The first of these that is not your sworn house and still stands.
@@ -56,7 +56,13 @@ const COMEBACKS = [
   { head: 'The Spires Rise', picture: ['rebuilt', 2], body: 'Exile is nothing new for Thornspire. {who} is back with borrowed soldiers, and blames you for every fallen stone.', rumours: [['Foreign sails, again', 'Hired soldiers are on their way to Thornspire. {who} has promised them your land.', ['sails']], ['A camp in the ashes', 'There are tents between the broken spires of Thornspire, more every night. They all know your name.', ['camp', 2]]] },
   { head: 'The Ships Come Home', picture: ['rebuilt', 3], body: 'You burned a harbour, not a fleet. {who} has landed at Saltreach with every ship that was at sea, and wants you to pay.', rumours: [['A fisherman counts masts', 'The fleet of Saltreach was away when its castle fell. It is coming home now, and {who} is on board.', ['sails']], ['A smuggler’s tip', 'Somebody buys timber and axes for Saltreach. The axes are meant for you.', ['inn', 3]]] },
 ];
+// The same for a house that lost its castle to another one. It has nothing against you.
+function warComeback(h) {
+  const { name } = HOUSES[h], who = rulerOf(h);
+  return { rumours: [['Masons on the road', `They are on their way to ${name}. ${who} is alive, and wants the walls up before anyone comes back.`, ['cart', h]], ['Lights in the ruins', `Somebody is hanging the old banners in ${name} again. The soldiers there say ${who} pays them.`, ['castle', h]]], gone: { [h]: 'war' }, head: `${name} Stands Again`, picture: ['rebuilt', h], body: `${who} has gathered what the war left of ${name}. The castle is whole again, and its armies march.`, might: { [h]: Math.max(1, houses[h].before ?? 1) }, push: {} };
+}
 function comeback(h) {
+  if (houses[h].felled === 'war') return warComeback(h);
   const c = COMEBACKS[h], fill = text => text.replaceAll('{who}', rulerOf(h)), lastMarch = !beats.some(b => b.story === STORY.length - 1);
   return { rumours: c.rumours.map(([head, text, scene]) => [head, fill(text), scene]), gone: { [h]: 'you' }, head: c.head, picture: c.picture, body: fill(c.body), might: { [h]: Math.max(lastMarch ? 1.5 : 1, houses[h].before ?? 1) }, push: { [h]: -RULES.comebackAnger } };
 }

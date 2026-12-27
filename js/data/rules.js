@@ -64,7 +64,8 @@ const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [{ wood: 55, stone: 20 }, { 
 // The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders. They grow a level
 // with each third of the war. spoils: what your raiders send home when they tear one down.
 const WATCH_TYPE = { id: 'watch', name: 'Watchtower', hp: [170, 320, 560], range: 5.5, dmg: 2.5, every: [0.85, 0.62, 0.46], spoils: [{ wood: 25, gold: 30 }, { wood: 30, stone: 25, gold: 50 }, { wood: 30, stone: 40, gold: 80 }] };
-// The castles. Only raiders can hurt them, and only while none of the three watchtowers stands. They shoot at whoever storms them.
+// The castles. Raiders and armies at war with the house can hurt them, but only while none of the three watchtowers stands.
+// They shoot from two towers at whoever storms them: `dmg` and `every` are those of one.
 const KEEP_TYPE = { id: 'keep', name: 'Castle', hp: [1200, 1700, 2600], range: 5, dmg: 2.5, every: [0.45, 0.34, 0.26], spoils: [{ wood: 60, stone: 40, gold: 120 }, { wood: 60, stone: 80, gold: 180 }, { wood: 80, stone: 120, gold: 250 }] };
 const TYPE = Object.fromEntries([...BUILDINGS, GATE_TYPE].map(b => [b.id, b]));
 const STRENGTH = [1, 1.5, 2.1], REACH = [1, 1.08, 1.16];      // strength and reach at each level

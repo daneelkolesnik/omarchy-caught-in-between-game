@@ -10,7 +10,7 @@ function hurtBuilding(b, amount, by) {
 function destroy(b, by) {
   if (b.type === GATE_TYPE) return breakGate(b);
   if (b.type === WATCH_TYPE) return fellWatch(b, by);
-  if (b.type === KEEP_TYPE) return fellKeep(b);
+  if (b.type === KEEP_TYPE) return fellKeep(b, by);
   burst(b.x, 0.8, b.z, COLORS.stoneHex, 26, 4.5); burst(b.x, 0.8, b.z, PALETTE.orange, 12, 4);
   noise(0.6, 0.35, 500); shake = Math.max(shake, b === hall ? 0.8 : 0.3);
   removeBuilding(b);
@@ -121,13 +121,15 @@ function updateKeeps(dt) {
       k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
     }
     if ((k.cool -= dt) > 0) continue;
-    const target = units.find(u => u.storm && u.raid === k.h && !u.dead && !friendly(k.h) && dist(k, u) < k.type.range);
-    k.cool = target ? stat(k, 'every') : 0.15;
-    if (target) shots.push({ kind: 0, by: k.h, from: { x: k.x, y: 3.4, z: k.z }, target, x: target.x, z: target.z, t: 0, life: 0.2, dmg: stat(k, 'dmg'), hits: 1 });
+    const near = units.filter(u => u.storm && goalOf(u) === k.h && !u.dead && mayStorm(u, k.h) && dist(k, u) < k.type.range);
+    k.cool = near.length ? stat(k, 'every') : 0.15;
+    // It shoots from two towers at once, at two different stacks if it can.
+    if (near.length) for (const [i, target] of [near[0], near[1] ?? near[0]].entries()) shots.push({ kind: 0, by: k.h, from: { x: k.x + (i ? 1.4 : -1.4), y: 3.4, z: k.z }, target, x: target.x, z: target.z, t: 0, life: 0.2, dmg: stat(k, 'dmg'), hits: 1 });
   }
 }
 // A house without a castle has no armies, no loot and no towers under repair, until the story brings it back.
-function fellKeep(k) {
+function fellKeep(k, by = YOU) {
+  if (by !== YOU) return lostToWar(k, by);
   const h = k.h, house = houses[h], { name } = HOUSES[h], was = standing(), spoils = sumOf(k.type.spoils[k.level], { gold: Math.floor(house.store) });
   const thankful = warsOf(h);
   k.hp = 0; k.broken = true;
@@ -143,6 +145,19 @@ function fellKeep(k) {
   chronicle.unshift({ t: time, head: `You broke ${name}`, lines });
   openCard({ kind: 'news', head: `${name} is broken`, body: `Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`, picture: ['ruin', h], lines });
   note(`broke the castle of ${name}: ${costWords(spoils)}`);
+}
+// Another house broke it: the plunder is theirs, and whoever comes back has no quarrel with you.
+function lostToWar(k, by) {
+  const h = k.h, house = houses[h], { name } = HOUSES[h], winner = HOUSES[by].name, was = standing();
+  k.hp = 0; k.broken = true;
+  Object.assign(house, { before: house.might, might: 0, felled: 'war', store: 0, grudge: 0 });
+  disband(h);
+  for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
+  noise(0.9, 0.3, 380); sound(130, 0.9, 'sawtooth', 50, 0.1); shake = Math.max(shake, 0.3);
+  const returns = planComeback(h), lines = changes(was, [0, 0, 0, 0]);
+  chronicle.unshift({ t: time, head: `${winner} broke ${name}`, lines });
+  openCard({ kind: 'news', head: `${winner} breaks ${name}`, body: `The army of ${winner} stood before the castle until its gate gave way. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, picture: ['ruin', h], lines });
+  note(`${winner} broke the castle of ${name}`);
 }
 // Its soldiers scatter, and yours turn back home.
 function disband(h) {

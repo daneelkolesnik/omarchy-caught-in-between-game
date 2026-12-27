@@ -6,7 +6,7 @@ function updateHouses(dt) {
   houses.forEach((house, h) => {
     if (house.might <= 0) return;
     const target = targetOf(h), goal = target ?? h;
-    for (const u of units) if (u.house === h && u.aim !== goal) { u.aim = goal; u.route = routeTo(u, goal); u.step = 0; }      // a new war turns columns round, peace sends them home
+    for (const u of units) if (u.house === h && u.aim !== goal) { u.aim = goal; u.route = routeTo(u, goal); u.step = 0; if (u.storm) { u.storm = false; u.prey = null; } }      // a new war turns columns round, peace sends them home
     if (target === null) { house.timer = Math.max(6 + h * 2, (house.halt ?? 0) - time); defendCastle(h); return; }
     house.timer -= dt;
     if (house.timer <= 0) {
@@ -22,7 +22,7 @@ function updateHouses(dt) {
 
 function defendCastle(h) {
   const house = houses[h];
-  if (time < (house.sally ?? 0) || !units.some(u => u.storm && u.raid === h && !u.dead)) return;
+  if (time < (house.sally ?? 0) || !units.some(u => u.storm && goalOf(u) === h && !u.dead)) return;
   house.sally = time + byDay(RULES.every);
   const gate = ARMS[h].at(-1), u = addUnit(h, gate.x, gate.z, 1, Math.max(1, Math.round(columnOf(h) * RULES.sally)));
   Object.assign(u, { route: [gate], aim: h, lead: true, think: 0 });      // it looks for a fight first, and goes back in when there is none
@@ -68,7 +68,7 @@ function forecast(beat, push) {
 }
 function openCard(next) { card = next; cardAge = 0; newsLeft = 0; }
 
-// Beats in waiting are { at, story, way }, or { at, back } for a house you broke. `needs` are houses that must stand for it,
+// Beats in waiting are { at, story, way }, or { at, back } for a house that lost its castle. `needs` are houses that must stand for it,
 // `gone` those that must have fallen, and to whom. Your raids can make a beat impossible, even after its rumour.
 const stands = h => houses[h].might > 0;
 const possible = beat => (beat.needs ?? []).every(stands) && Object.entries(beat.gone ?? {}).every(([h, by]) => houses[h].felled === by);
@@ -99,7 +99,7 @@ function updateStory() {
     sound(300, 0.25, 'sine', 240, 0.12);
   }
   if (rumour && !possible(rumour.beat)) {
-    chronicle.unshift({ t: time, head: `${rumour.tale[0]}: it came to nothing`, lines: [['plain', 'You broke a house before it could happen']] });
+    chronicle.unshift({ t: time, head: `${rumour.tale[0]}: it came to nothing`, lines: [['plain', 'A house fell before it could happen']] });
     note(`rumour came to nothing: ${rumour.beat.head}`);
     rumour = null; beats.shift();
   }
