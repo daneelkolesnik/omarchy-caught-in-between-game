@@ -43,7 +43,7 @@ Filled in by Claude, open to change:
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
 
-### Food, troops, smaller armies, storming houses and History (after playtest 13, not played yet)
+### Food, troops, smaller armies, storming houses and History (after playtest 13, played in playtest 14)
 
 Asked for by Daniel. The numbers are Claude's.
 
@@ -363,6 +363,20 @@ Daniel won, sworn to Greymarch, renown 7,692, and asked for a check for odd bala
 - The flag stood on Halvern for 3 s during the burial (8:19 to 8:22). Soldiers already on the way could not turn back and drew first blood at 8:31: 3 to -40.
 - The hall stayed at level II, though he could pay for III. At the end 311 wood, 527 stone and 1,397 gold were unspent.
 - Fixed: at 11:30 Thornspire asked for a favour that takes 180 game seconds with 50 left. Favours are no longer offered when the war ends first.
+
+## Playtest 14 (27 Dec 2026, food as a stock, smaller armies, from the war report only)
+
+Daniel won, sworn to Greymarch, renown 5,840. Nothing was tuned, the points below are for Daniel to decide on.
+
+- Food never mattered: 124 at 1:00, 571 at the end, none bought. There was only one barracks all war (8k, then 12k), which eats less than two farms and the hall bring. Farms were still upgraded, to level III at the end. Wood and stone were the brake, mostly under 90.
+- Gold has a use now: 1,232 went to the hall for 7 lots of wood and 13 of stone, and 211 was left (1,397 in playtest 13).
+- The news worked, and early. The south east gate stood at 3:55, before Thornspire turned at 4:21, and the north west gate at 7:00, before The Black Harvest at 7:26. Towers and upgrades followed on the same side. No tower moved.
+- No building was lost, no gate fell, the hall stayed at 100%. Towers killed 201k, soldiers 129k. So it may be too safe with the smaller armies.
+- "Sends out early" was pressed 21 times. The cause: the wait (8k, later 12k) was the most the barracks keeps, and soldiers outside count towards that. So it can only fill once everyone outside is dead.
+- The flag was often set on a castle, everyone sent out, and the flag put back home within seconds. The player wants a single raid without moving the flag.
+- Raids: 31k of 131k arrived, for 310 gold, and four watchtowers paid 190 more.
+- All six favours were done. Those of Thornspire and Saltreach both asked for Halvern between 6:06 and 8:03, so the same kills paid twice (+29 and +30). 12 of 13 ravens got a yes.
+- Greymarch broke Thornspire's castle at 12:14, soon after 15k raiders had arrived there. The house that lands the last blow gets everything, so the player got nothing. Greymarch itself never fell.
 
 ## Next: round 1
 

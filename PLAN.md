@@ -1,24 +1,20 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after the changes from playtest 13. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 14. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
-A war you had running will not carry over.
-
-- [ ] **Food and troops**: food is a stock your soldiers eat, troops have their own count. Buy food at the hall (G). Is it clear, and are you ever short?
-- [ ] **Smaller armies**: each house grows in its own way. Is any house too weak or too strong now?
-- [ ] **Houses storm castles**: does Greymarch fall too early when you are sworn to it?
-- [ ] **Castles shoot like two towers**: still doable?
-- [ ] **Refills** join soldiers already fighting, also past allies
-- [ ] **History** (L) and the Flags button with the eye
+Nothing new. Pick the next step below.
 
 ## To decide
 
+- [ ] A barracks that waits for as many as it can keep never fills while anyone is outside. Open the doors once nobody more can be trained?
+- [ ] Food was never short in playtest 14 (571 left, one barracks). Make farms weaker, or give surplus food a use by trading with the houses?
+- [ ] Nothing was lost in playtest 14. Are the smaller armies too weak?
+- [ ] Share the plunder when you and another house break a castle together? Now the last blow takes it all
 - [ ] Buy goods from the houses instead of at the hall? Proposal in CLAUDE.md, not built
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
 - [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. In playtest 13 two did it in 73 game seconds. Make that harder?
-- [ ] Goods pile up at the end, even with the town hall: 1,397 gold left in playtest 13
 - [ ] Two houses can ask for the same kills, and each kill counts for both. Keep that?
 
 ## Parked: for you to rethink
@@ -62,6 +58,7 @@ We settle the design before any code.
 
 ## Done in the country (branch `territories`)
 
+- [x] **After playtest 13** (played once): food as a stock with its own count for troops, food at the hall, smaller armies by lore, houses that storm castles, castles that shoot like two towers, refills that join a fight, History, the Flags button with an eye
 - [x] **After playtest 12** (played once): gates you build yourself, a market square with the hall beside it, straight streets, a river and a ridge between the zones, paving that grows with the hall, five different lands, Halvern and Saltreach swapped
 - [x] **After playtest 11** (played once): armies break the towers they pass, sturdier towers, town hall levels, rumour countdown, relations between houses, a model per level, flags anywhere on your land, a ring round the selected building
 - [x] **A country**: territories with borders and no man's land, walls and gates, watchtowers, armies that march only in a war, wood and stone (played once)
@@ -99,3 +96,4 @@ We settle the design before any code.
 | 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; sturdier towers, town hall levels, rumour countdown, relations between houses, models per level, free flags |
 | 12 | Won, 9,516 | Gates you build yourself, a market square with the hall beside it, straight streets in town |
 | 13 | Won, 7,490, broke Saltreach | Loved the five lands. Fixed favours that could not be finished before the war ends; food as a stock, smaller armies, houses that storm castles, History |
+| 14 | Won, 5,840 | No changes yet: food never short, nothing lost, waiting barracks that cannot fill |
