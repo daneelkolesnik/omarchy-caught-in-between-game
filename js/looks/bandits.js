@@ -41,7 +41,7 @@ function drawCampPanel(c, button) {
   const facts = [[T('In the camp', 'У таборі'), c.men + 'k'], [T('Out robbing', 'На розбої'), out ? out + 'k' : T('nobody', 'нікого')], [T('Stolen goods', 'Вкрадене'), loot ? lootWords(c) : T('nothing yet', 'поки нічого')], ...(blame ? [[T(`${HOUSES[blame.house].name} waits for`, `${nm(blame.house)} чекає ще`), clockText(Math.max(0, blame.until - time) / RULES.pace)]] : [])];
   panel.children[2].innerHTML = facts.map(([name, value]) => `<tr><td>${name}</td><td>${value}</td></tr>`).join('');
   const sent = allBarracks().some(b => b.camp === c.id);
-  panel.children[3].innerHTML = button('release', 'R', sent ? T('Send more barracks', 'Послати ще одні казарми') : T('Send the nearest soldiers', 'Послати воїнів'), '', allBarracks().every(b => b.camp === c.id)) + button('move', 'G', T('Pay them to leave', 'Заплатити, щоб пішли'), priceTag({ gold: price }), gold < price);
+  panel.children[3].innerHTML = button('release', 'R', sent ? T('Send more barracks', 'Послати ще одні казарми') : T('Send soldiers', 'Послати воїнів'), '', allBarracks().every(b => b.camp === c.id)) + button('move', 'G', T('Pay them to leave', 'Заплатити, щоб пішли'), priceTag({ gold: price }), gold < price);
 }
 const TENT = '<svg viewBox="0 0 40 47" aria-hidden="true"><path d="M20 6L4 40h32z" fill="' + BANDIT_COLOR + '" stroke="var(--foreground)" stroke-width="1.6"/><path d="M20 20l-6 20h12z" fill="var(--background)"/></svg>';
 // One row for each camp, under the favours.

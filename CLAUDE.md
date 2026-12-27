@@ -39,6 +39,22 @@ Asked for by Daniel: more polygons and life on the map, every piece of it switch
 - The pause menu has buttons in three groups: this war, settings, leave. All keys work as before. `giveUp()` in `save.js`.
 - `antialias` in `core.js` is off when bloom is on, a deliberate frame edit.
 
+## Bandits (28 Dec 2026, branch `bandits`, not played yet)
+
+Daniel gave the go-ahead ("your own spin, how you see it fit"), so every rule and number here is Claude's and open to change. From his ideas: clear the woods now and then, robbed traders blame you, gold can pay bandits off.
+
+- `js/game/bandits.js` holds the rules, `RULES.bandits` the numbers, `js/looks/bandits.js` the looks. Camps settle in fixed places in the no man's land (`GLADES`, two per zone), at most one per zone: one at first, two from 260 game seconds, three from 500. They start with 3k to 7k and grow by 1k every 17 game seconds, up to 5k early and 15k late.
+- They are a house of their own, `BANDITS` (4). `houses`, `relation` and `HOUSES` have no entry for it, so guard any code that looks a unit's house up (`colorOf()`, `anger()`, `foes()` do). Bandits and houses ignore each other.
+- They rob carts on the road of their zone, and plunder farms and works outside the wall there: 6 goods per 1k, and the place stands still for 24 game seconds. They destroy nothing and never enter the town. What they carry comes back when they fall, what lies in the camp when it burns, plus a hoard.
+- **Burn a camp**: a barracks flag on it, or click it and press R, which sends the biggest free barracks. Afterwards the flag goes back where it stood (`b.camp`, `b.before`). Burning brings 70 game seconds of peace.
+- **Pay them** (G): they leave with the loot. The price grows with their number and by a fifth each time.
+- **Robbed traders** (`blameYou()`): a house at peace with you loses goods to a camp and waits 120 game seconds. Burn the camp in time and it gets them back, for +20. Otherwise it turns hostile, and only a raven calms it. Paying does not help, since the goods leave with them.
+- When the last war starts the camps are gone.
+- Bots, 24 wars each on the same seeds: 20 won without bandits, 22 when they attack a camp after a minute, 14 when they always pay, 10 when they ignore camps. So paying is for emergencies.
+- One level I barracks burns the first camp. From all 8 glades, early, mid war and late, two barracks won and came home (24 of 24). In all bot wars no bandit was in the town, in another zone or stuck.
+- Not built: hungry houses that attack farmers, and wild animals to hunt.
+- `SAVE_VERSION` is 24. Saves of version 23 still load.
+
 ## The country (Daniel's redesign, 27 Dec 2026, branch `territories`)
 
 Decided by Daniel:
@@ -50,7 +66,7 @@ Decided by Daniel:
 - Armies march between territories only in a war.
 - Wood and stone besides gold. Each building and each level has its own mix: first timber and hardly any gold, later stone and gold.
 - The walled town is small, so the player chooses what is safe. All wood, stone and gold lie outside the wall, on his land.
-- Next on top of this: bandits in the woods, and news that acts on the land outside the wall. His examples: a castle with bad yields attacks your farmers; traders are robbed in your forest and their house declares war unless the goods come back, so you have to clear the woods now and then.
+- Next on top of this (bandits and robbed traders are built since 28 Dec): bandits in the woods, and news that acts on the land outside the wall. His examples: a castle with bad yields attacks your farmers; traders are robbed in your forest and their house declares war unless the goods come back, so you have to clear the woods now and then.
 
 How it is built:
 
@@ -213,7 +229,7 @@ Daniel asked for eight things: other armies break the towers they pass, towers b
 - `HALL_TYPE`: the hall has levels I to III. No building or gate may pass its level (`hallTier()`, `needsHall()`). It also feeds more and gets stronger. Bots reach level II at about 3:00 on the war clock and never III, but Daniel had III at 6:05.
 - `bonds` in a house: what the houses think of each other, -100 to 100, saved. `BONDS` at the start, moved by wars and by `bond` in a beat. Display only so far: hover a house in the list to see them.
 - `drawRumour()`: the panel on the right with the countdown. Hidden while the log is open.
-- `flagSpot()`: a flag stands on any point of the player's land. Outside it only on castles, until there are bandits, predators and other neutral mobs to hunt.
+- `flagSpot()`: a flag stands on any point of the player's land. Outside it only on castles and bandit camps, until there are predators and other neutral mobs to hunt.
 - `js/looks/town.js`: three shapes for every building. `pickRing` in `world.js` marks the selected one.
 - Bots, 20 wars each: with upgrades 15, also raiding 14 (15 and 15 before). With trade, 12 each: 11 and 8.
 - Castles at mid war, 6 tries each: at peace 36k of level II always, 12k or 24k of level I never. In a war 36k of level II never in one march, 3 of 6 in three waves, 48k of level III always.
@@ -225,7 +241,7 @@ Not decided: Daniel finds it weird that he can play both sides of a war with no 
 
 Still open: one barracks can grind down a castle at peace.
 
-Parked by Daniel until he has thought them over: bandits and news that hits the land outside, whether gates are too safe, and whether a waiting barracks marches when food runs out. Do not build them before he says so.
+Parked by Daniel until he has thought them over: hungry houses that attack farmers (bandits and robbed traders are built, see "Bandits"), whether gates are too safe, and whether a waiting barracks marches when food runs out. Do not build them before he says so.
 
 ## Rules Daniel has decided
 
@@ -276,7 +292,7 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `index.html`: the page and the list of scripts, in order. `css/style.css`: all looks of the panels.
 - `js/frame/`: `core.js` (settings, theme, saves, keys, sound) and `loop.js` (screens, rounds, the loop, always after the game).
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
-- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `trade.js` (carts and prices), `lastwar.js` (fighting on after the end), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
+- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `trade.js` (carts and prices), `bandits.js` (camps in the woods), `lastwar.js` (fighting on after the end), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
 - `js/looks/`: no rules. `quality.js` (how much to draw), `models.js` (soldiers and shared shapes), `nature.js` (mist, wind, weather), `animals.js`, `settings.js`, `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `carts.js`, `history.js` (the timeline).
 

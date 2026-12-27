@@ -1,9 +1,10 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 28 Dec 2026, after the night of three branches. Newest at the top. Details live in CLAUDE.md.*
+*Updated 28 Dec 2026, after the night of three branches (`ukrainian`, `graphics`, `bandits`). Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] Bandits (branch `bandits`): are they worth clearing, or just a chore? Too many, too strong? Is paying ever tempting?
 - [ ] Graphics: Low, Medium or High, and which extras do you like? Is it smoother than before?
 - [ ] The new pause menu
 - [ ] Ukrainian: do any lines sound wrong? Language is on the start screen and in the pause menu
@@ -13,7 +14,7 @@
 
 The last war is optional, so its balance waits.
 
-- [ ] Your go-ahead for bandits, see "life outside the wall" below
+- [ ] After you have played the bandits: hungry houses that attack your farmers, see "life outside the wall" below
 
 ## To decide
 
@@ -26,13 +27,14 @@ The last war is optional, so its balance waits.
 
 ## Parked: for you to rethink
 
-- [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
+- [ ] Hungry houses that attack your farmers
 
 ## Next: life outside the wall
 
 - [x] Make room for them: a wider no man's land
-- [ ] Bandits in your woods, to be cleared now and then
-- [ ] News that hits your land: hungry houses attack your farmers, robbed traders blame you
+- [x] Bandits in your woods, to be cleared now and then or paid off
+- [x] Robbed traders blame you unless you bring the goods back
+- [ ] Hungry houses attack your farmers
 - [ ] A house that declares war on you marches on you, not just through
 - [ ] Decide: should raids work in the middle of a war? Now they meet the whole army on the road
 - [ ] Settle how many ravens you can hold (3 is for testing)
