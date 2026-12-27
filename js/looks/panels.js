@@ -223,5 +223,11 @@ function drawInterface() {
   const waits = b.type.id !== 'barracks' ? '' : `<span class="waits"><span><span class="key">V</span> Wait inside for (thousands)</span><span>${waitChoices(b).map(n => `<button data-do="gather" data-value="${n}" class="${n === b.gather ? 'on' : ''}" aria-pressed="${n === b.gather}" title="${n ? `Leave together once ${n}k are inside` : 'Everyone leaves at once'}">${n}</button>`).join('')}</span></span>`;
   const mend = repairPrice(b), mending = mend ? button('repair', 'E', underBlows(b) ? 'Repair, once it is quiet' : 'Repair at once', priceTag({ gold: mend }), underBlows(b) || gold < mend) : '';
   const lot = (what, k, does) => button(does, k, `Buy ${RULES.trade.lot} ${what}`, priceTag({ gold: lotPrice(what) }), gold < lotPrice(what));
-  panel.children[3].innerHTML = mending + (b === hall ? lot('wood', 'V', 'gather') + lot('stone', 'R', 'release') : '') + (b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : locked ? button('upgrade', 'U', `Needs town hall ${['I', 'II', 'III'][b.level + 1]}`, '', true) : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken || b.ready > 0)) + (b.type.tower ? button('move', 'G', 'Move', priceTag(moveFee(b), true)) : '') + (b.type === GATE_TYPE || b === hall ? '' : button('sell', 'X', 'Sell', priceTag(sellGain(b), true))));
+  const roman = ['I', 'II', 'III'][b.level + 1], parts = [mending];
+  if (b === hall) parts.push(lot('wood', 'V', 'gather'), lot('stone', 'R', 'release'));
+  if (b.type.id === 'barracks') parts.push(button('flag', 'T', 'Move flag'), waits, b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '');
+  if (cost !== null) parts.push(locked ? button('upgrade', 'U', `Needs town hall ${roman}`, '', true) : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken || b.ready > 0));
+  if (b.type.tower) parts.push(button('move', 'G', 'Move', priceTag(moveFee(b), true)));
+  if (b.type !== GATE_TYPE && b !== hall) parts.push(button('sell', 'X', 'Sell', priceTag(sellGain(b), true)));
+  panel.children[3].innerHTML = parts.join('');
 }

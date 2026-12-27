@@ -68,8 +68,8 @@ function draw(dt) {
   for (const b of [...buildings, ...gates, ...watch, ...keeps]) {
     if (b.broken && b.type !== GATE_TYPE) continue;
     const isGate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(b.type);
-    const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, big = 1 + b.level * 0.13;
-    if (b !== hall && !isGate) b.model.scale.set(big, big * grow, big);
+    const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, tall = 2.9 + b.level * 0.75;
+    if (!isGate) b.model.scale.y = b === hall ? 1 : grow;
     if (!isGate) b.model.position.x = b.x + (b.shaken > 0 ? Math.sin(_t * 90) * 0.04 : 0);
     const { top, arm, glow } = isGate ? {} : b.model.userData;
     if (top) top.rotation.y += Math.atan2(Math.sin(b.angle - top.rotation.y), Math.cos(b.angle - top.rotation.y)) * Math.min(1, dt * 12);
@@ -77,7 +77,7 @@ function draw(dt) {
     if (glow) glow.scale.setScalar(1 + Math.sin(_t * 9 + b.id) * 0.12);
     if (b.flag && b.wave > 0) { b.wave = Math.max(0, b.wave - dt * 2.5); b.flag.scale.setScalar(1 + b.wave * 0.5); }
     if ((b.hp < b.max - 0.5 || b.ready > 0) && bar < 160) {
-      const y = b === hall ? 4.9 : b.type === KEEP_TYPE ? 5.6 : b.type === GATE_TYPE ? 3.5 : isGate ? 4.6 : 2.9 * big, w = b === hall ? 2.6 : b.type === KEEP_TYPE ? 3.4 : b.type === GATE_TYPE ? 2.4 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
+      const y = b === hall ? 4 + b.level * 0.9 : b.type === KEEP_TYPE ? 5.6 : b.type === GATE_TYPE ? 3.1 + b.level * 0.65 : isGate ? 4 + b.level * 0.9 : tall, w = b === hall ? 2.6 : b.type === KEEP_TYPE ? 3.4 : b.type === GATE_TYPE ? 2.4 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
       bars.back.setMatrixAt(bar, _m.compose(_p.set(b.x, y, b.z), _q, _s.set(w, 1.2, 1))); bars.back.setColorAt(bar, _c.set(PALETTE.background));
       bars.fill.setMatrixAt(bar, _m.compose(_p.set(b.x - w * 0.48 * (1 - part), y, b.z), _q, _s.set(w * 0.96 * part, 1.2, 1))); bars.fill.setColorAt(bar, _c.set(b.ready > 0 ? PALETTE.accent : part > 0.5 ? PALETTE.green : part > 0.25 ? PALETTE.yellow : PALETTE.red)); bar++;
     }
@@ -110,7 +110,7 @@ function drawWatch() {
   });
 }
 // A broken castle is pressed flat among its own stones and smokes until its house comes back.
-let rubble = [], _smokeAt = 0;
+let rubble = [], outworks = [], _smokeAt = 0;
 function drawKeeps() {
   const puff = _t > _smokeAt && state === 'playing';
   if (puff) _smokeAt = _t + 0.35;
@@ -118,6 +118,8 @@ function drawKeeps() {
     const [x, z] = CASTLES[h];
     castles[h].scale.set(1.05, k.broken ? 0.22 : 1.05, 1.05); castles[h].rotation.z = k.broken ? 0.07 : 0; castles[h].position.y = k.broken ? -0.25 : 0;
     castles[h].position.x = x + (k.shaken > 0 ? Math.sin(_t * 90) * 0.06 : 0);
+    if (outworks[h]?.level !== k.level) { if (outworks[h]) scene.remove(outworks[h].model); outworks[h] = { level: k.level, model: buildOutworks(h, k.level) }; scene.add(outworks[h].model); }
+    outworks[h].model.visible = !k.broken;
     if (k.broken && !rubble[h]) scene.add(rubble[h] = buildRubble(h));
     if (rubble[h]) rubble[h].visible = k.broken;
     if (k.broken && puff) burst(x + Math.sin(_t * 7) * 2.2, 1.6, z + Math.cos(_t * 5) * 2.2, COLORS.stoneHex, 2, 1.6);
