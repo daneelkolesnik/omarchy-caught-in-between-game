@@ -1,15 +1,15 @@
 'use strict';
 
 // ---- Buildings ------------------------------------------------------------------------
-function hurtBuilding(b, amount) {
+function hurtBuilding(b, amount, by) {
   b.hp -= amount; b.calm = 0; b.shaken = 0.15;
   if (random() < 0.25) noise(0.08, 0.07, 700);
-  if (b.hp <= 0) destroy(b);
+  if (b.hp <= 0) destroy(b, by);
 }
 
-function destroy(b) {
+function destroy(b, by) {
   if (b.type === GATE_TYPE) return breakGate(b);
-  if (b.type === WATCH_TYPE) return fellWatch(b);
+  if (b.type === WATCH_TYPE) return fellWatch(b, by);
   if (b.type === KEEP_TYPE) return fellKeep(b);
   burst(b.x, 0.8, b.z, COLORS.stoneHex, 26, 4.5); burst(b.x, 0.8, b.z, PALETTE.orange, 12, 4);
   noise(0.6, 0.35, 500); shake = Math.max(shake, b === hall ? 0.8 : 0.3);
@@ -54,13 +54,15 @@ function updateGates(dt) {
 }
 
 // ---- The watchtowers of the houses ------------------------------------------------------
-// Your raiders can tear them down for the spoils. The house rebuilds them one at a time, from the castle outwards. Nobody
+// Your raiders can tear them down for the spoils, and so can every army at war with the house. The house rebuilds them one at a time, from the castle outwards. Nobody
 // mans or rebuilds them once it has fallen.
 const watchHates = (h, u) => u.house === YOU ? u.raid === h && !friendly(h) : u.house !== h && !atTruce() && foes(h, u.house);
 const watchTier = i => Math.max(0, Math.min(2, Math.floor((time - i % 3 * 12) / RULES.storyLength * 3)));
-function fellWatch(w) {
+function fellWatch(w, by = YOU) {
   const { name } = HOUSES[w.h], spoils = WATCH_TYPE.spoils[w.level], before = relation[w.h];
   w.hp = 0; w.broken = true; w.back = 0;
+  burst(w.x, 1, w.z, COLORS.stoneHex, 18, 4); noise(0.4, by === YOU ? 0.3 : 0.12, 450);
+  if (by !== YOU) return note(`${HOUSES[by].name} tore down a watchtower of ${name}`);      // the spoils are theirs, and so is the anger
   gain(spoils); score += 60 * (w.level + 1);
   for (const [i, r] of RESOURCES.filter(r => spoils[r]).entries()) popAt(w.x, 2 + i * 0.9, w.z, `+${spoils[r]} ${r}`, PALETTE.yellow);
   sound(523, 0.2, 'triangle', 784, 0.12);
@@ -76,7 +78,7 @@ function planRebuilding(dt) {
     for (const w of watch) if (w.h === h && w !== next) w.back = 0;
     if (!next) return;
     next.back ||= time + RULES.watchRebuild;
-    if (units.some(u => u.house === YOU && !u.dead && dist(u, next) < 5)) next.back += dt;      // nobody builds next to your soldiers
+    if (units.some(u => !u.dead && (u.house === YOU || watchHates(h, u)) && dist(u, next) < 5)) next.back += dt;      // nobody builds next to enemies
   });
 }
 function updateWatch(dt) {

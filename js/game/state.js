@@ -89,7 +89,7 @@ function reset() {
 
 function addBuilding(type, c, r) {
   const p = cellPos(c, r);
-  const b = { id: _nextId++, type, c, r, x: p.x, z: p.z, level: 0, hp: type.hp, max: type.hp, ready: 1.6, readyFrom: 1.6, cool: random(), calm: 99, size: 0.8, spent: { ...type.cost[0] }, angle: 0 };
+  const b = { id: _nextId++, type, c, r, x: p.x, z: p.z, level: 0, hp: stat({ type, level: 0 }, 'hp'), max: stat({ type, level: 0 }, 'hp'), ready: 1.6, readyFrom: 1.6, cool: random(), calm: 99, size: 0.8, spent: { ...type.cost[0] }, angle: 0 };
   dress(b);
   if (type.id === 'barracks') {
     const spot = nearestRoad(b, true);

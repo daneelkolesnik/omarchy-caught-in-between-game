@@ -82,8 +82,12 @@ function gateAhead(u) {
   return dist(u, g) < 2.1 && inWalls(next) ? g : null;
 }
 
-// Raiders tear down every watchtower they pass on the way to the castle.
-const watchAhead = u => friendly(u.raid) || houses[u.raid].might <= 0 ? null : watch.find(w => w.h === u.raid && !w.broken && dist(u, w) < 3) ?? null;
+// Raiders and the armies of the houses tear down every watchtower of their enemy that they pass on the way to the castle.
+function watchAhead(u) {
+  const h = u.house === YOU ? u.raid : u.aim;
+  if (h === null || h === undefined || houses[h].might <= 0 || (u.house === YOU ? friendly(h) : atTruce() || !foes(u.house, h))) return null;
+  return watch.find(w => w.h === h && !w.broken && dist(u, w) < 3) ?? null;
+}
 
 // Those who reached the castle stay to storm it: first the towers that still stand, then the castle itself.
 const stormAhead = u => friendly(u.raid) || houses[u.raid].might <= 0 ? null : watch.findLast(w => w.h === u.raid && !w.broken) ?? keeps[u.raid];
@@ -100,6 +104,8 @@ function think(u) {
   }
   if (u.foe) { u.prey = null; return; }
   if (u.house === YOU) { u.prey = u.raid === null ? null : u.storm ? stormAhead(u) : watchAhead(u); return; }
+  const tower = watchAhead(u);
+  if (tower) { u.prey = tower; return; }
   const mad = anger(u.house);
   if (u.prey?.type === GATE_TYPE) { if (!mad || u.prey.broken) u.prey = null; return; }
   if (mad < 2 || !inLand(u.x, u.z) || u.siege > patience(u)) { u.prey = null; return; }
@@ -147,7 +153,7 @@ function updateUnits(dt) {
       if (!gate) u.siege += dt;
       if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
         burst(u.prey.x + (random() - 0.5), 0.8, u.prey.z + (random() - 0.5), COLORS.stoneHex, 2, 1.6);
-        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege));      // the last blow at a castle takes the target away
+        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege), u.house);      // the last blow at a castle takes the target away
       }
       if (!gate && u.siege > patience(u)) u.prey = null;
     } else if (u.route) { u.prey = gateAhead(u); if (!u.prey) followRoute(u, dt); }
