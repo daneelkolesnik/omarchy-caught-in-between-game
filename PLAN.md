@@ -2,14 +2,13 @@
 
 *Updated 27 Dec 2026, the country redesign. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: waiting for you to play (branch `territories`)
+## Now: choosing the next step after playtest 10
 
-- [ ] **A country**: five territories with dashed borders and no man's land between them. Z shows it all
-- [ ] **Walls and gates**: friends and neutrals walk in, enemies have to break a gate. Gates heal, rebuild and can be upgraded
-- [ ] **Armies march only in a war**, and once all go home for the King's Burial
-- [ ] **Watchtowers** along the roads of every house
-- [ ] **Wood and stone**: lumber camps and quarries, a price of its own for every level, timber first and stone later
-- [ ] **A smaller town**: 33 plots inside the wall, everything worth gathering outside
+- [ ] **Suggested: life outside the wall**, below. Your land outside is where the war already hurts, and the walls hold
+- [ ] Decide: gold piles up (2,080 left), wood is always short. Give gold more to do, or bring in less?
+- [ ] Decide: no gate broke all war. Weaker gates, or fine as they are?
+- [ ] Decide: a barracks that waits for more than the food allows never leaves by itself
+- [x] Ravens to a hostile house at peace always brought the same three offers
 
 ## Next: life outside the wall
 
@@ -18,7 +17,7 @@
 - [ ] A house that declares war on you marches on you, not just through
 - [ ] Decide: can watchtowers be destroyed?
 - [ ] Decide: should raids work in the middle of a war? Now they meet the whole army on the road
-- [ ] From the first game, still to play: fair favours, the task panel, a raven every 2 minutes, how many ravens to hold
+- [ ] Settle how many ravens you can hold (3 is for testing)
 
 ## Next: a slower game with more RTS
 
@@ -45,6 +44,11 @@ We settle the design before any code.
 - [ ] More settings with their own maps
 - [ ] Lore cutscenes
 - [ ] More bars per house (influence, control)
+
+## Done in the country (branch `territories`)
+
+- [x] **A country**: territories with borders and no man's land, walls and gates, watchtowers, armies that march only in a war, wood and stone (played once)
+- [x] **From the first game**: favours that fit the stage of the war, the task panel, a raven every 2 minutes (played once)
 
 ## Done in round 1 (branch `round-1`, newest first)
 
@@ -74,3 +78,4 @@ We settle the design before any code.
 | 7 | Won, 9,520 | Flags and waiting buttons |
 | 8 | Won, 13,986 | First blood |
 | 9 | Lost at 6:09 | Faster ravens, fair favours, task panel, the slower RTS plan |
+| 10 | Won, 5,602, first of the country | More variety in raven offers; gold, gates and life outside the wall to settle |

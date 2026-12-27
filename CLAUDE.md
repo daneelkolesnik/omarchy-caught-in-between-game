@@ -210,6 +210,20 @@ Daniel lost at 6:09, sworn to Greymarch, renown 3,704. From the war report:
 
 Daniel's conclusions: ravens every 2 minutes, and the RTS side is missing. See "The next big change".
 
+## Playtest 10 (27 Dec 2026, the first one of the country)
+
+"Great first iteration!" Daniel won, sworn to Greymarch, renown 5,602. The rest is from the war report:
+
+- No gate ever broke and the hall stayed at 100%. No gate was upgraded either. Simple bots lose a gate 2 to 5 times a war, so gates may only be this safe while towers and guards stand in front of them.
+- The land outside the wall is where it hurt. Saltreach took the south west corner twice: 7 buildings at 5:41 to 5:54, right after The Grey Oath, and 6 at 9:03 to 9:11, soon after the burial. It was rebuilt on nearly the same plots both times. One tower moved all war.
+- Building did follow the news: archers in the south west after The Salt Wedding, in the south east after The Bad Well.
+- Gold is worth too little: 661 unspent at 4:00, 2,080 at the end. Wood was the brake, mostly under 120 until 5:00. Stone piled up at the end (508).
+- The barracks waited for 8k from 0:57 on, while food allowed only 5k at 4:00 to 5:00 (three gifts of grain in a row took it) and 12k most of the time. So R was pressed about 20 times. A wait above the food limit never fills by itself.
+- One barracks until 10:00. Raids: 35k of 94k arrived at Halvern for 126 gold, 17k of them after its fall for nothing.
+- Favours fit: two done (35k and 56k), one called off when Halvern fell.
+- Thornspire gave the same three offers to three ravens in a row. A hostile house at peace had only three to give. Fixed: it can now also ask for a favour against its rival.
+- After 10:46 only flags moved. The last march brought 73k columns, and nothing was lost. Two of the four houses were on his side again.
+
 ## Next: round 1
 
 Do these one step at a time, in this order. Stop after each so Daniel can play it.
