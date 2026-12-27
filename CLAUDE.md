@@ -43,7 +43,7 @@ Filled in by Claude, open to change:
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
 
-### A wider no man's land and longer house lands (groundwork for the bandits, not played yet)
+### A wider no man's land and longer house lands (groundwork for the bandits, played in playtest 16)
 
 Asked for by Daniel before starting on the bandits. The numbers are Claude's.
 
@@ -54,14 +54,14 @@ Asked for by Daniel before starting on the bandits. The numbers are Claude's.
 - Bots, 24 wars: 17 won, the same as before. One march fells about as many towers as before. No army stuck, in the water, outside its zone or inside a castle, and 60 of 60 flag orders were obeyed.
 - `SAVE_VERSION` is 23, older saves are dropped.
 
-### Once the story ends, only the player repairs (not played yet)
+### Once the story ends, only the player repairs (played in playtest 16)
 
 - Decided by Daniel: from the end of the lore, houses no longer repair or rebuild towers and castles. The player keeps every mechanic of the war: repairs, building, upgrades, gates, trade, ravens.
 - Mending and rebuilding were already off in the last war. One gap was left: a tower or castle that had not yet grown to level III could still do so there, and gained up to 500 health. `loreOver()` now covers all of it.
 - Starting the rule at the last news instead (90 game seconds earlier) changed no result in 12 bot wars, so it starts with the last war.
-- The last war on the wider map, 9 reached by a bot: 4 won, 2 lost, 3 with no end after 37 minutes. All the unfinished ones were one ally against three houses. With enemy towers and castles put back to level II at its start it was 5, 2 and 2, and wins with two allies came in 9 to 11 minutes instead of 11 to 12. Not built, Daniel decides.
+- The last war on the wider map, 9 reached by a bot: 4 won, 2 lost, 3 with no end after 37 minutes. All the unfinished ones were one ally against three houses. With enemy towers and castles put back to level II at its start it was 5, 2 and 2, and wins with two allies came in 9 to 11 minutes instead of 11 to 12. Not built: Daniel does not care about the balance of the last war for now (playtest 16).
 
-### Towers that specialize, stores, and shared prizes (after the flags and trade, not played yet)
+### Towers that specialize, stores, and shared prizes (after the flags and trade, played in playtest 16)
 
 Asked for by Daniel after fighting Halvern in the game that followed playtest 14 (no war report). The numbers are Claude's.
 
@@ -432,6 +432,18 @@ Daniel won, sworn to Greymarch, renown 5,840. Nothing was tuned, the points belo
 - Raids: 31k of 131k arrived, for 310 gold, and four watchtowers paid 190 more.
 - All six favours were done. Those of Thornspire and Saltreach both asked for Halvern between 6:06 and 8:03, so the same kills paid twice (+29 and +30). 12 of 13 ravens got a yes.
 - Greymarch broke Thornspire's castle at 12:14, soon after 15k raiders had arrived there. The house that lands the last blow gets everything, so the player got nothing. Greymarch itself never fell.
+
+## Playtest 16 (27 Dec 2026, wider map, specialized towers, stores; from the war report only)
+
+Playtest 15 was the fight with Halvern, without a report. This was Daniel's longest game: sworn to Greymarch, won the war, then the last war at 34:40, renown 15,300. It took 55:47 of real time, so about 0.6x on average.
+
+- **Decided by Daniel**: the last war is optional, so its balance does not matter for now. Work goes into the core game and content.
+- The last war ended in 7:16 with one ally against three houses, the case where bots often found no end. All three castles fell to the player (64%, 59%, 86%).
+- The rumours worked: the south east and north west gates and two towers stood by 9:03, before Thornspire turned at 9:51. South west got its towers before The Cousin's List. No tower was moved or sold.
+- Only two towers until 8:49 and one barracks until 19:16. Wood was the brake: 23 to 89 in stock from 4:00 to 16:00, and six lots bought for 431 gold by 10:28. From 26:00 on nothing was: 1,909 wood, 594 stone and 1,895 gold were left.
+- Raids into a war still do not arrive: of about 109k sent to Thornspire up to 26:00, none reached the castle. They did fell four watchtowers together with Greymarch.
+- Safe again: the hall stayed at 100%, no gate fell (lowest 7%, south west at 16:00), four buildings were lost. Food never fell below 200 after 10:00.
+- In the last war a gift to an enemy can be wasted: `holdSide()` stops the bar at -30, so the second chest for Saltreach (29:47) did nothing although the card promised +25. Not fixed.
 
 ## Next: round 1
 

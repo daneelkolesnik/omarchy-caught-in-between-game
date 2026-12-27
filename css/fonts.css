@@ -3,3 +3,5 @@
 @font-face { font-family: "Germania One"; font-weight: 400 700; src: url(../fonts/germaniaone.woff2) format("woff2"); }
 @font-face { font-family: "MedievalSharp"; font-weight: 400 700; src: url(../fonts/medievalsharp.woff2) format("woff2"); }
 @font-face { font-family: "Skranji"; font-weight: 400 700; src: url(../fonts/skranji.woff2) format("woff2"); }
+/* For Ukrainian headlines: Germania One has no Cyrillic. Write the apostrophe as ' or ’, it lacks ʼ. */
+@font-face { font-family: "Ruslan Display"; font-weight: 400 700; src: url(../fonts/ruslandisplay.woff2) format("woff2"); }

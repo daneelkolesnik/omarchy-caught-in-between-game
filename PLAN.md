@@ -1,24 +1,18 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after making room for the bandits. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 16. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: waiting for you to play
+## Now: core gameplay and content
 
-- [ ] A wider no man's land round your territory, and more space between house towers and before their castles. Are the walks too long now?
-- [ ] Armies stay outside the castles, Halvern's above all
-- [ ] Click a castle: its wood, stone, food and gold stand over the relation bar, and the news moves them
-- [ ] A shared prize when several houses attack the same tower or castle
-- [ ] One plain tower that throws rocks. With town hall II it becomes archers (U), a ballista (I) or a mangonel (O)
-- [ ] House towers start at level II and grow once, with the King's Burial. Is an early raid hard enough now, or too hard?
-- [ ] Castles shoot two ballista bolts, one from each side of the gate
-- [ ] Every thousand leaves the barracks at once. B recalls everyone, B again sends them back to the flag
-- [ ] The last war: houses repair, rebuild and upgrade nothing any more, you still can. It is harder than before if most houses are against you. Fair, or too much?
+The last war is optional, so its balance waits.
+
+- [ ] Your go-ahead for bandits, see "life outside the wall" below
 
 ## To decide
 
-- [ ] The last war with one ally against three houses often has no end. Put enemy towers and castles back to level II when it starts? In tests that helped a little: 5 of 9 won instead of 4
-- [ ] Food was never short in playtest 14 (571 left, one barracks). You can now sell it. Is that enough, or should farms be weaker too?
-- [ ] Nothing was lost in playtest 14. Are the smaller armies too weak?
+- [ ] Food was never short in playtests 14 and 16. You can now sell it. Is that enough, or should farms be weaker too?
+- [ ] Wood is short until about 16:00, and at the end everything piles up (1,909 wood, 1,895 gold). Something to spend it on late?
+- [ ] Little was lost in playtests 14 and 16. Are the smaller armies too weak?
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
 - [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. It is slower now, but in tests one at level III still needs only 145 game seconds. Make that harder?
 - [ ] Two houses can ask for the same kills, and each kill counts for both. Keep that?
@@ -62,14 +56,15 @@ We settle the design before any code.
 
 ## Later
 
+- [ ] The last war: gifts to an enemy that change nothing should not be offered
 - [ ] More settings with their own maps
 - [ ] Lore cutscenes
 - [ ] More bars per house (influence, control)
 
 ## Done in the country (branch `territories`)
 
-- [x] **Groundwork for the bandits** (not played yet): a wider wild strip round your land, longer house territories
-- [x] **After the fight with Halvern** (not played yet): solid castles, shared prizes, house stores, towers that specialize, stronger house towers and castles, barracks without waiting
+- [x] **Groundwork for the bandits** (played once): a wider wild strip round your land, longer house territories
+- [x] **After the fight with Halvern** (played once): solid castles, shared prizes, house stores, towers that specialize, stronger house towers and castles, barracks without waiting
 - [x] **After playtest 14** (played once): flags that command everyone, recall, trade with carts, the clock at 1x, the last war
 - [x] **After playtest 13** (played once): food as a stock with its own count for troops, food at the hall, smaller armies by lore, houses that storm castles, castles that shoot like two towers, refills that join a fight, History, the Flags button with an eye
 - [x] **After playtest 12** (played once): gates you build yourself, a market square with the hall beside it, straight streets, a river and a ridge between the zones, paving that grows with the hall, five different lands, Halvern and Saltreach swapped
@@ -111,3 +106,4 @@ We settle the design before any code.
 | 13 | Won, 7,490, broke Saltreach | Loved the five lands. Fixed favours that could not be finished before the war ends; food as a stock, smaller armies, houses that storm castles, History |
 | 14 | Won, 5,840 | Flags that command everyone, recall, trade with carts, a clock at 1x, fighting on until the last castle |
 | 15 | No war report, fought Halvern | Solid castles, shared prizes, stores for each house, one tower with three paths, no more waiting in barracks |
+| 16 | Won, 15,300, and the last war at 34:40 | The balance of the last war waits; core gameplay and content first |
