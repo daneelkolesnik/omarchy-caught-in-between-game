@@ -13,15 +13,25 @@ const ICONS = {
   archer: '<path d="M5 3c9 1 15 8 16 16l-2 .3C18 12 12 6 4.700 5zM4 20L16 8l-1-3 5-1-1 5-3-1L6 21z"/>', ballista: '<path d="M11 4h2v16h-2zM3 9q9-5 18 0l-1 2q-8-4-16 0zM9 6l3-4 3 4z"/>',
   mangonel: '<path d="M3 19h18v2H3zM6 18l5-6 6 6h-2.500L11 14.500 8.500 18zM10 12L18 5l1.300 1.400-8 7z"/><circle cx="19.500" cy="4.500" r="2.500"/>', tar: '<path d="M4 9h16l-2 9H6zM3 6h18v2H3zM7 19h3v2H7zM14 19h3v2h-3z"/>',
   beacon: '<path d="M12 2c4 4 4 6 3 9H9c-1-3-1-4 3-9zM7 12h10l-2 3v6H9v-6z"/>', farm: '<path d="M11 21V9h2v12zM12 2l2.500 4L12 9 9.500 6zM12 14c0-4 2-5 5-5 0 4-2 5-5 5zM12 14c0-4-2-5-5-5 0 4 2 5 5 5zM12 20c0-4 2-5 5-5 0 4-2 5-5 5zM12 20c0-4-2-5-5-5 0 4 2 5 5 5z"/>',
+  lumber: '<path d="M3 15h13a3 3 0 0 1 0 6H3a3 3 0 0 1 0-6zM7 8h11a3 3 0 0 1 0 6H7zM14 2l5 1-2 5-3-1z"/>', quarry: '<path d="M2 20l3-8 5-2 3 4 1 6zM15 20l1-6 4-1 2 7zM9 8l2-5 6 1 1 6-4 2z"/>',
   mine: '<path d="M4 8c5-5 11-5 16 0-5-2-7-2-7-2v15h-2V6S9 6 4 8z"/>', barracks: '<path d="M5 3h2v18H5zM8 4h12l-3 4 3 4H8z"/>',
 };
+const GOODS_ICONS = {
+  wood: '<path d="M2 6h9a2.500 2.500 0 0 1 0 5H2zM4 1h7a2 2 0 0 1 0 4H4z"/>', stone: '<path d="M1 11l1-6 4-3 5 2 1 7z"/>', gold: '<circle cx="6.500" cy="6.500" r="5"/>',
+};
+const GOODS_COLORS = { wood: 'var(--wood)', stone: 'var(--foreground)', gold: 'var(--yellow)' };
+const goodsIcon = r => `<svg class="good-icon" viewBox="0 0 13 13" style="fill:${GOODS_COLORS[r]}" role="img" aria-label="${r}">${GOODS_ICONS[r]}</svg>`;
+// A price as icons and numbers. What you cannot pay is marked, unless `plain`.
+const priceTag = (cost, plain) => `<span class="price">${RESOURCES.filter(r => cost[r]).map(r => `<span class="${!plain && stockOf(r) < cost[r] ? 'short' : ''}">${goodsIcon(r)}${cost[r]}</span>`).join('') || 'free'}</span>`;
 let _houseEls;
 function buildInterface() {
+  document.documentElement.style.setProperty('--wood', '#' + mix(COLORS.wood, PALETTE.orange, 0.55).getHexString());
+  for (const r of RESOURCES) $(r).previousElementSibling.innerHTML = goodsIcon(r);
   $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${TICKS}</div><div class="war"><span></span><b></b></div></div>`).join('');
   _houseEls = [...$('houses').children].map(el => ({ st: el.querySelector('.st'), fill: el.querySelector('.fill'), ghost: el.querySelector('.ghost'), war: el.querySelector('.war span'), loot: el.querySelector('.war b') }));
   [...$('houses').children].forEach((el, h) => el.addEventListener('click', () => state === 'playing' && viewCastle(viewed === h ? null : h)));
   $('castle').children[3].innerHTML = '<i class="fill"></i>' + TICKS;
-  $('build').innerHTML = BUILDINGS.map((b, i) => `<button title="${b.about}"><span class="k">${i + 1}</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.id]}</svg>${b.name}<div class="cost">${b.cost}</div></button>`).join('');
+  $('build').innerHTML = BUILDINGS.map((b, i) => `<button title="${b.about}"><span class="k">${(i + 1) % 10}</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.id]}</svg>${b.name}<div class="cost">${priceTag(b.cost[0])}</div></button>`).join('');
   [...$('build').children].forEach((el, i) => el.addEventListener('click', () => state === 'playing' && chooseBuild(i)));
   $('sides').innerHTML = HOUSES.map((h, i) => `<button>${arms(i)}<b>${h.name}</b><span>${h.card}</span></button>`).join('');
   [...$('sides').children].forEach((el, i) => el.addEventListener('click', () => { chooseSide(i); _unlockSound(); startRound(); }));
@@ -56,7 +66,10 @@ const FACTS = {
   tar: b => [['Burns, a second', stat(b, 'dmg').toFixed(2)]],
   beacon: b => [['Towers shoot faster', '+' + percent(stat(b, 'boost') - 1)], ['Healing', percent(stat(b, 'heal'))]],
   farm: b => [['Feeds', stat(b, 'feeds') + 'k']],
-  mine: b => [['Gold a second', stat(b, 'brings').toFixed(1)]],
+  mine: b => [['Gold a second', stat(b, 'brings').toFixed(2)]],
+  lumber: b => [['Wood a second', stat(b, 'brings').toFixed(2)]],
+  quarry: b => [['Stone a second', stat(b, 'brings').toFixed(2)]],
+  gate: b => [['Heals in peace, a second', Math.round(stat(b, 'hp') * stat(b, 'heals'))]],
   barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', stat(b, 'trains') + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
 };
 const factsAt = (b, level) => {
@@ -93,7 +106,7 @@ const DEED_OF_FRIENDS = 'fights your enemies on your land';
 function castleFacts(h) {
   const house = houses[h];
   if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none']];
-  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['Marches on', HOUSES[house.marches].name], ['Sends each time', columnOf(h) + 'k soldiers'], house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', warsOf(h).map(k => HOUSES[k].name).join(', ') || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', WATCHTOWERS.filter(w => w.h === h).length + ' on its road'], targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
 }
 function drawCastle() {
   const panel = $('castle'), h = viewed;
@@ -153,31 +166,31 @@ function drawInterface() {
     setBar(el.fill, 0, r, color);
     el.st.textContent = moodOf(h) + (!friendly(h) && houses[h].might > 0 && forgiving(houses[h]) && !bitter(h) ? ', calming' : '');
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
-    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : `Fights ${HOUSES[houses[h].marches].name}`;
+    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : atTruce() ? 'Truce, armies stay home' : warsOf(h).length ? `At war: ${warsOf(h).map(k => HOUSES[k].name).join(', ')}` : 'At peace'; el.war.title = el.war.textContent;
     el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
   });
-  $('gold').textContent = Math.floor(gold); $('rate').textContent = `+${income().toFixed(1)}/s`;
+  for (const r of RESOURCES) { $(r).textContent = Math.floor(stockOf(r)); $(r).nextElementSibling.textContent = `+${income(r).toFixed(1)}`; }
   $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
   $('ravens').textContent = ravens.ready;
   $('flagkey').classList.toggle('on', showFlags); $('flagkey').lastElementChild.textContent = showFlags ? 'Hide flags' : 'Show all flags';
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
-  [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); el.classList.toggle('poor', gold < BUILDINGS[i].cost); });
-  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.id === 'mine' ? '. Click glowing ore' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${Math.round(mode.b.spent * RULES.moveCost)} gold and some time` : mode?.kind === 'flag' ? flagHint() : speed === 0 ? 'Time is held. You can still build' : '';
+  [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); const poor = !canPay(BUILDINGS[i].cost[0]), key = RESOURCES.map(r => stockOf(r) >= (BUILDINGS[i].cost[0][r] ?? 0)).join(); el.classList.toggle('poor', poor); if (el.dataset.key !== key) { el.dataset.key = key; el.querySelector('.cost').innerHTML = priceTag(BUILDINGS[i].cost[0]); } });
+  $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.from ? '. All of these lie outside the wall' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${costWords(moveFee(mode.b))} and some time` : mode?.kind === 'flag' ? flagHint() : speed === 0 ? 'Time is held. You can still build' : '';
   drawCastle();
   const panel = $('sel'), b = selected; panel.hidden = !b;
   drawTasks();
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && gold >= cost, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
+  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
-  panel.children[0].textContent = b.type.name + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
-  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.type.about + '.';
-  panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
+  panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name) + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
+  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? 'Broken: anyone can enter. It is rebuilt once no enemy stands near it.' : b.type.about + '.';
+  panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
   panel.children[2].innerHTML = b === hall ? '' : factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
   const waits = b.type.id !== 'barracks' ? '' : `<span class="waits"><span><span class="key">V</span> Wait inside for (thousands)</span><span>${waitChoices(b).map(n => `<button data-do="gather" data-value="${n}" class="${n === b.gather ? 'on' : ''}" aria-pressed="${n === b.gather}" title="${n ? `Leave together once ${n}k are inside` : 'Everyone leaves at once'}">${n}</button>`).join('')}</span></span>`;
-  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', cost, gold < cost)) + (b.type.tower ? button('move', 'G', 'Move', Math.round(b.spent * RULES.moveCost)) : '') + button('sell', 'X', 'Sell', '+' + Math.round(b.spent * RULES.sellBack));
+  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken)) + (b.type.tower ? button('move', 'G', 'Move', priceTag(moveFee(b), true)) : '') + (b.type === GATE_TYPE ? '' : button('sell', 'X', 'Sell', priceTag(sellGain(b), true)));
 }

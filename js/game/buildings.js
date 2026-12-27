@@ -8,6 +8,7 @@ function hurtBuilding(b, amount) {
 }
 
 function destroy(b) {
+  if (b.type === GATE_TYPE) return breakGate(b);
   burst(b.x, 0.8, b.z, COLORS.stoneHex, 26, 4.5); burst(b.x, 0.8, b.z, PALETTE.orange, 12, 4);
   noise(0.6, 0.35, 500); shake = Math.max(shake, b === hall ? 0.8 : 0.3);
   removeBuilding(b);
@@ -31,6 +32,41 @@ function removeBuilding(b) {
   }
 }
 
+// ---- Gates ----------------------------------------------------------------------------
+// A broken gate lets everyone in. Once its enemies are gone it is rebuilt, and closes again long before it is whole.
+function breakGate(g) {
+  g.hp = 0; g.broken = true;
+  burst(g.x, 0.8, g.z, COLORS.stoneHex, 26, 4.5); burst(g.x, 0.8, g.z, '#' + COLORS.wood.getHexString(), 18, 4);
+  noise(0.6, 0.35, 420); shake = Math.max(shake, 0.4);
+  note(`lost ${label(g)}`);
+  announce('news', `The ${label(g)} is broken`, 'The enemy is coming in. It is rebuilt once nobody hostile stands near it.', 6);
+}
+function updateGates(dt) {
+  for (const g of gates) {
+    g.calm += dt; g.shaken = Math.max(0, (g.shaken ?? 0) - dt); g.ready = Math.max(0, g.ready - dt);
+    if (g.broken && units.some(u => isThreat(u) && dist(u, g) < 4)) g.calm = 0;
+    if (g.calm < (g.broken ? RULES.gateRepair : RULES.gateRest) || g.hp >= g.max) continue;
+    g.hp = Math.min(g.max, g.hp + g.max * stat(g, 'heals') * (g.broken ? 2 : 1) * dt);
+    if (g.broken && g.hp >= g.max * RULES.gateBack) { g.broken = false; popAt(g.x, 2.4, g.z, 'Gate rebuilt', PALETTE.green); note(`${label(g)} rebuilt`); sound(330, 0.2, 'triangle', 500, 0.1); }
+  }
+}
+
+// ---- The watchtowers of the houses ------------------------------------------------------
+// They cannot be hurt. Nobody mans them once their house has fallen.
+const watchState = WATCHTOWERS.map(() => ({ cool: 0 }));
+const watchHates = (h, u) => u.house === YOU ? u.raid === h && !friendly(h) : u.house !== h && !atTruce() && foes(h, u.house);
+function updateWatch(dt) {
+  WATCHTOWERS.forEach((w, i) => {
+    const s = watchState[i];
+    if ((s.cool -= dt) > 0 || houses[w.h].might <= 0) return;
+    let target = null, near = RULES.watch.range;
+    for (const u of units) if (!u.dead && watchHates(w.h, u)) { const d = dist(w, u); if (d < near) { near = d; target = u; } }
+    if (!target) { s.cool = 0.15; return; }
+    s.cool = RULES.watch.every;
+    shots.push({ kind: 0, by: w.h, from: { x: w.x, y: 2.6, z: w.z }, target, x: target.x, z: target.z, t: 0, life: near / 15, dmg: RULES.watch.dmg, hits: 1 });
+  });
+}
+
 const inReach = (b, u, range) => isThreat(u) && dist(b, u) <= range;
 
 function updateBuildings(dt) {
@@ -52,7 +88,7 @@ function updateBuildings(dt) {
     const range = stat(b, 'range');
     b.kick = Math.max(0, (b.kick ?? 0) - dt * 4);
     if (b.type.id === 'beacon') {
-      for (const o of buildings) if (dist(b, o) <= range) { if (!(o.lit > time) || o.boost < stat(b, 'boost')) o.boost = stat(b, 'boost'); o.lit = time + 0.3; if (o.hp < o.max) o.hp = Math.min(o.max, o.hp + 1.6 * stat(b, 'heal') * dt); }
+      for (const o of [...buildings, ...gates]) if (!o.broken && dist(b, o) <= range) { if (!(o.lit > time) || o.boost < stat(b, 'boost')) o.boost = stat(b, 'boost'); o.lit = time + 0.3; if (o.hp < o.max) o.hp = Math.min(o.max, o.hp + 1.6 * stat(b, 'heal') * dt); }
       for (const u of units) if (u.house === YOU && !u.dead && dist(b, u) <= range) u.hp = Math.min(u.each * u.troops, u.hp + 1.2 * stat(b, 'heal') * u.troops * dt);
       continue;
     }
@@ -88,7 +124,7 @@ function updateShots(dt) {
     if (s.kind === 2) {
       burst(s.x, 0.2, s.z, COLORS.stoneHex, 9, 3); noise(0.2, 0.12, 380);
       for (const u of units) if (isThreat(u) && dist(u, s) < 1.33 + girth(u)) hitStack(u, s.dmg, s.hits);
-    } else if (s.kind === 0) { if (s.target) hitStack(s.target, s.dmg, s.hits); }
+    } else if (s.kind === 0) { if (s.target) hitStack(s.target, s.dmg, s.hits, s.by); }
     else {
       const dx = s.x - s.from.x, dz = s.z - s.from.z, d = Math.hypot(dx, dz) || 1;     // through the line behind the target
       for (const u of units) {

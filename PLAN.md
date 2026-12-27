@@ -1,22 +1,33 @@
-# Plan: Caught in Between: Lords
+# Plan: Caught in Between 2: Lords
 
-*Updated 26 Dec 2026, after playtest 9. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, the country redesign. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: waiting for you to play
+## Now: waiting for you to play (branch `territories`)
 
-- [ ] **Favours that fit the stage of the war**: about 16k kills at 1:00, 80k at the end, 4:17 to do it, rewards grow too
-- [ ] **Task panel** under the factions: count, bar, time left, details on hover
-- [ ] **A new raven every 2 minutes**, was 5
-- [ ] Settle how many ravens you can hold (3 is for testing)
+- [ ] **A country**: five territories with dashed borders and no man's land between them. Z shows it all
+- [ ] **Walls and gates**: friends and neutrals walk in, enemies have to break a gate. Gates heal, rebuild and can be upgraded
+- [ ] **Armies march only in a war**, and once all go home for the King's Burial
+- [ ] **Watchtowers** along the roads of every house
+- [ ] **Wood and stone**: lumber camps and quarries, a price of its own for every level, timber first and stone later
+- [ ] **A smaller town**: 33 plots inside the wall, everything worth gathering outside
+
+## Next: life outside the wall
+
+- [ ] Bandits in your woods, to be cleared now and then
+- [ ] News that hits your land: hungry houses attack your farmers, robbed traders blame you
+- [ ] A house that declares war on you marches on you, not just through
+- [ ] Decide: can watchtowers be destroyed?
+- [ ] Decide: should raids work in the middle of a war? Now they meet the whole army on the road
+- [ ] From the first game, still to play: fair favours, the task panel, a raven every 2 minutes, how many ravens to hold
 
 ## Next: a slower game with more RTS
 
-On its own branch. We settle the design before any code.
+We settle the design before any code.
 
 - [ ] Decide how long a war lasts (now 17:37 at 1x)
 - [ ] A much slower pace
 - [ ] Town hall upgrades
-- [ ] More resources to gather
+- [x] More resources to gather: wood and stone
 - [ ] Tower specializations
 - [ ] Different kinds of troops
 - [ ] Decide: commanding armies directly

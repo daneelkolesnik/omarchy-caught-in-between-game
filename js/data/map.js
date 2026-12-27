@@ -1,37 +1,120 @@
 'use strict';
 
-// ---- The map: four arms of road from the crossing to the castles ----------------
-const LAND = { x: 10.5, z: 7 }, CELL = 1.75, COLS = 12, ROWS = 8;
+// ---- The map: a small country. Your land lies round the crossing, a house in every corner ----------------
+// GAP is the strip of no man's land between any two territories: a little more than the longest tower can shoot.
+const GAP = 9.2, REALM = { x: 62, z: 45 };
+const LAND = { x: 17.5, z: 12.25 }, CELL = 1.75, COLS = 20, ROWS = 14;      // the grid of plots, over all your territory
+const WALL = { x: 8.75, z: 5.25 };                                         // half the size of the walled town
 const ARMS = [
-  [[0, 0], [-2.2, -1.1], [-4.2, -3.2], [-5.2, -5.8], [-6.8, -8.2], [-9.4, -9.5], [-13.2, -11.2], [-17.4, -12.6]],
-  [[0, 0], [0.6, -2], [1.8, -4.4], [4, -6.6], [6.6, -8.7], [10.4, -9.5], [15, -11.1], [19.2, -12.7]],
-  [[0, 0], [2.6, 0.8], [5, 2.6], [6.2, 5.2], [7.6, 7.8], [10, 9.3], [13.6, 11.2], [17.6, 12.6]],
-  [[0, 0], [-0.5, 2.2], [-2, 4.4], [-4.6, 6.3], [-7.6, 8.3], [-10.6, 9.3], [-14.4, 11], [-18.2, 12.2]],
-].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(60).map(p => ({ x: p.x, z: p.z })));
-// The gates stand further from your land than any tower can shoot.
-const CASTLES = [[-20.6, -14.2], [19.9, -14.2], [19.9, 13.7], [-20.1, 13.1]], SEA = { x: -34, z: 12 };
+  [[0, 0], [-2, -0.9], [-4, -2.6], [-5.2, -5.25], [-6.4, -8], [-10, -11], [-16, -13.5], [-24, -17], [-31, -21], [-35.5, -23.2]],
+  [[0, 0], [0.8, -1.6], [2.6, -3.2], [4.4, -5.25], [6.6, -8], [11, -10.6], [18, -13], [26, -16.5], [33, -21], [37, -23.4]],
+  [[0, 0], [2.4, 0.8], [4.4, 2.6], [5.3, 5.25], [6.6, 8], [10.5, 11], [17, 13.5], [25, 17], [31.5, 21], [35.5, 23.2]],
+  [[0, 0], [-0.6, 1.8], [-2.2, 3.6], [-4.3, 5.25], [-7, 7.6], [-11.6, 10.4], [-18, 13], [-26, 17], [-32.5, 20.8], [-36.5, 22.8]],
+].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110).map(p => ({ x: p.x, z: p.z })));
+const CASTLES = [[-39.6, -25.2], [37.9, -25.4], [38.5, 24.6], [-39, 23.9]], SEA = { x: -55, z: 22.5 };
 const HALL = { x: -5.25, z: 1.75 };
-const ORE = [[1, 1], [10, 2], [6, 6]];
-const inLand = (x, z) => Math.abs(x) < LAND.x + 0.4 && Math.abs(z) < LAND.z + 0.4;
+// Plots that hold something worth gathering, by the building that gathers it. All of them lie outside the wall.
+const NODES = {
+  lumber: [[1, 5], [1, 6], [9, 1], [10, 1], [18, 7], [18, 8], [8, 12], [9, 12]],
+  quarry: [[3, 4], [17, 5], [10, 11]],
+  mine: [[2, 8], [11, 2], [16, 9]],
+};
+const nodeCells = new Map(Object.entries(NODES).flatMap(([id, cells]) => cells.map(([c, r]) => [c + ',' + r, id])));
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cellAt = (x, z) => { const c = Math.floor((x + LAND.x) / CELL), r = Math.floor((z + LAND.z) / CELL); return c >= 0 && r >= 0 && c < COLS && r < ROWS ? { c, r } : null; };
 const cellPos = (c, r) => ({ x: -LAND.x + (c + 0.5) * CELL, z: -LAND.z + (r + 0.5) * CELL });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// ---- Territories -----------------------------------------------------------------------------------------
+// Yours is a rounded shape. A house owns what is GAP away from you and half a GAP from the lines that part the houses.
+const OVAL = { x: 18.4, z: 13, n: 2.6 };
+const inLand = (x, z) => (Math.abs(x) / OVAL.x) ** OVAL.n + (Math.abs(z) / OVAL.z) ** OVAL.n <= 1;
+const YOUR_BORDER = Array.from({ length: 180 }, (_, i) => {
+  const a = i / 180 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+  return { x: Math.sign(c) * Math.abs(c) ** (2 / OVAL.n) * OVAL.x, z: Math.sign(s) * Math.abs(s) ** (2 / OVAL.n) * OVAL.z };
+});
+const softMin = (a, b, k = 5) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; };
+// How deep inside the territory of house h a point lies; below zero is outside.
+function depthIn(h, p) {
+  if (inLand(p.x, p.z)) return -GAP;
+  const sx = CASTLES[h][0] > 0 ? 1 : -1, sz = CASTLES[h][1] > 0 ? 1 : -1;
+  const fromYou = Math.min(...YOUR_BORDER.map(q => dist(p, q))) - GAP;
+  const fromX = sx * (p.x - Math.sin(p.z * 0.16) * 1.6) - GAP / 2 - 0.4, fromZ = sz * (p.z - Math.sin(p.x * 0.14) * 1.3) - GAP / 2 - 0.4;
+  return softMin(fromYou, softMin(fromX, fromZ));
+}
+// The outline of each house, seen from its castle. `edge` marks points where the country ends, not the territory.
+const BORDERS = CASTLES.map(([cx, cz], h) => Array.from({ length: 240 }, (_, i) => {
+  const a = i / 240 * Math.PI * 2, at = d => ({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d }), out = p => Math.abs(p.x) > REALM.x || Math.abs(p.z) > REALM.z;
+  let d = 0;
+  while (!out(at(d + 0.6)) && depthIn(h, at(d + 0.6)) > 0) d += 0.6;
+  if (out(at(d + 0.6))) return { ...at(d), edge: true };
+  let far = d + 0.6;
+  for (let n = 0; n < 8; n++) { const mid = (d + far) / 2; if (depthIn(h, at(mid)) > 0) d = mid; else far = mid; }
+  return at(d);
+}));
+
+// ---- Roads -----------------------------------------------------------------------------------------------
 function nearestRoad(p, landOnly) {
   let bestHit = null;
   ARMS.forEach((arm, a) => arm.forEach((q, i) => {
-    if (landOnly && !(Math.abs(q.x) < LAND.x && Math.abs(q.z) < LAND.z)) return;
+    if (landOnly && !inLand(q.x, q.z)) return;
     const d = dist(p, q);
     if (!bestHit || d < bestHit.d) bestHit = { d, a, i, x: q.x, z: q.z };
   }));
   return bestHit;
 }
-const blockedCells = new Set(), oreCells = new Set(ORE.map(([c, r]) => c + ',' + r));
-for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
-  const p = cellPos(c, r);
-  if (nearestRoad(p).d < 1.42 || (Math.abs(p.x - HALL.x) < 1.7 && Math.abs(p.z - HALL.z) < 1.7)) blockedCells.add(c + ',' + r);
-}
 const routeFrom = (house, target) => [...ARMS[house]].reverse().concat(ARMS[target].slice(1));
 function routeTo(p, target) {
   const near = nearestRoad(p);
   return near.a === target ? ARMS[target].slice(near.i) : ARMS[near.a].slice(0, near.i + 1).reverse().concat(ARMS[target].slice(1));
+}
+// The watchtowers of the houses: three along every road, on alternating sides, the first a little behind the border.
+const WATCHTOWERS = ARMS.flatMap((arm, h) => {
+  const first = arm.findIndex(p => depthIn(h, p) > 1.2), last = arm.length - 9;
+  return [0, 1, 2].map(n => {
+    const i = Math.round(first + (last - first) * n / 2), p = arm[i], q = arm[i + 1], d = dist(p, q), s = n % 2 ? -1.75 : 1.75;
+    return { h, x: p.x - (q.z - p.z) / d * s, z: p.z + (q.x - p.x) / d * s };
+  });
+});
+
+// ---- The wall and its gates -------------------------------------------------------------------------------
+const inWalls = p => Math.abs(p.x) < WALL.x && Math.abs(p.z) < WALL.z;
+const GATE_HALF = 1.15;             // half the width of the opening
+// One gate per road, where it meets the wall. `out` is the direction away from the town.
+const GATES = ARMS.map((arm, a) => {
+  const i = arm.findIndex(p => Math.abs(p.z) >= WALL.z), p = arm[i - 1], q = arm[i], k = (WALL.z - Math.abs(p.z)) / (Math.abs(q.z) - Math.abs(p.z));
+  return { a, x: p.x + (q.x - p.x) * k, z: Math.sign(q.z) * WALL.z, out: Math.sign(q.z) };
+});
+// Does the straight way from p to q run into the wall? Through a gate is fine.
+function wallBetween(p, q) {
+  const dx = q.x - p.x, dz = q.z - p.z;
+  for (const s of [-1, 1]) {
+    if (dx) { const t = (s * WALL.x - p.x) / dx; if (t > 0 && t < 1 && Math.abs(p.z + dz * t) <= WALL.z) return true; }
+    if (dz) { const t = (s * WALL.z - p.z) / dz, x = p.x + dx * t; if (t > 0 && t < 1 && Math.abs(x) <= WALL.x && !GATES.some(g => g.out === s && Math.abs(x - g.x) < GATE_HALF)) return true; }
+  }
+  return false;
+}
+// The ways round the wall: past its four corners, and through each gate. All shortest ways between them are known beforehand.
+const WAYPOINTS = [...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: x * (WALL.x + 0.9), z: z * (WALL.z + 0.9) })), ...GATES.flatMap(g => [{ x: g.x, z: g.z - g.out }, { x: g.x, z: g.z + g.out }])];
+function shortestWays(points) {
+  const far = points.map(p => points.map(q => wallBetween(p, q) ? Infinity : dist(p, q))), next = points.map(() => points.map((_, j) => j));
+  points.forEach((_, k) => points.forEach((_, i) => points.forEach((_, j) => { if (far[i][k] + far[k][j] < far[i][j]) { far[i][j] = far[i][k] + far[k][j]; next[i][j] = next[i][k]; } })));
+  return { points, far, next };
+}
+const WAYS = { all: shortestWays(WAYPOINTS), round: shortestWays(WAYPOINTS.slice(0, 4)) };       // `round` never enters the town
+// Where to walk next to get from p to q without climbing the wall.
+function wayAround(p, q, { points, far, next }) {
+  if (!wallBetween(p, q)) return q;
+  const from = points.map(w => wallBetween(p, w) ? Infinity : dist(p, w)), to = points.map(w => wallBetween(w, q) ? Infinity : dist(w, q));
+  let least = Infinity, i = -1, j = -1;
+  from.forEach((a, n) => to.forEach((b, m) => { const d = a + far[n][m] + b; if (d < least - 1e-6) { least = d; i = n; j = m; } }));
+  if (i < 0) return q;
+  if (from[i] > 0.35) return points[i];
+  return i === j ? q : points[next[i][j]];
+}
+
+const blockedCells = new Set();
+for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+  const p = cellPos(c, r), corner = [-1, 1].some(x => [-1, 1].some(z => !inLand(p.x + x * CELL * 0.4, p.z + z * CELL * 0.4)));
+  if (corner || nearestRoad(p).d < 1.42 || (Math.abs(p.x - HALL.x) < 1.7 && Math.abs(p.z - HALL.z) < 1.7)) blockedCells.add(c + ',' + r);
 }

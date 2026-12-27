@@ -5,13 +5,16 @@ const columnOf = h => Math.round(byDay(RULES.column) * houses[h].might);      //
 function updateHouses(dt) {
   houses.forEach((house, h) => {
     if (house.might <= 0) return;
+    const target = targetOf(h), goal = target ?? h;
+    for (const u of units) if (u.house === h && u.aim !== goal) { u.aim = goal; u.route = routeTo(u, goal); u.step = 0; }      // a new war turns columns round, peace sends them home
+    if (target === null) { house.timer = Math.max(6 + h * 2, (house.halt ?? 0) - time); return; }
     house.timer -= dt;
     if (house.timer <= 0) {
       house.timer = byDay(RULES.every) * (0.85 + random() * 0.3);
       const troops = columnOf(h);
       if (troopsOf(h) < troops * 2 && troops > 0) {                  // the whole column leaves the gate as one stack
         const gate = ARMS[h].at(-1), u = addUnit(h, gate.x + (random() - 0.5) * 0.4, gate.z + (random() - 0.5) * 0.4, 1, troops);
-        u.route = routeFrom(h, house.marches); u.aim = house.marches; u.lead = true;
+        u.route = routeFrom(h, target); u.aim = target; u.lead = true;
       }
     }
   });
@@ -36,14 +39,15 @@ function turnTables(beat, push) {
   for (const [h, n] of Object.entries(beat.ruler ?? {})) houses[h].ruler = n;
   for (const [h, target] of Object.entries(beat.march ?? {})) houses[h].marches = target;
   if (beat.blight) blight = beat.blight;
+  if (beat.truce) truceUntil = time + beat.truce;
   push.forEach((v, h) => { if (v) shift(h, v); });
 }
 // What would change if this happened right now: play it, note it, put everything back.
 function forecast(beat, push) {
-  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight };
+  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight, truceUntil };
   turnTables(beat, push);
   const lines = changes(was, push, true);
-  relation = before.relation; blight = before.blight;
+  relation = before.relation; blight = before.blight; truceUntil = before.truceUntil;
   before.houses.forEach((h, i) => Object.assign(houses[i], h));
   return lines;
 }
@@ -66,9 +70,6 @@ function updateStory() {
       houses[h].grudge = 0;                // whoever rules next does not remember your raids
       for (const u of units) if (u.house === Number(h)) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
     }
-    for (const [h, target] of Object.entries(beat.march ?? {})) for (const u of units) if (u.house === Number(h) && u.aim !== target) {
-      u.aim = target; u.route = routeTo(u, target); u.step = 0;                  // columns already out change course
-    }
     push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
     const lines = changes(was, push);
     chronicle.unshift({ t: time, head: beat.head, lines });
@@ -81,12 +82,12 @@ function updateStory() {
 
 // What a news beat changed for you, or will change (`soon`), as [good, bad or plain, text]. The cards and the log show it.
 const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
-const DEEDS = ['passes through', 'fights your soldiers on the road', 'attacks soldiers and towers along the road', 'leaves the road for any building, even your hall'];
+const DEEDS = ['passes through', 'is held at your gates and tries to break in', 'breaks gates, and attacks towers near its way', 'attacks everything: your works outside, then the town and the hall'];
 // The same moods when a house has calmed down to them: what it stops doing comes first, since that is the good part.
-const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still fights your soldiers on the road', 'leaves your farms, barracks and hall alone, but still attacks soldiers and towers along the road'];
+const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still tries to break your gates', 'leaves your farms, works and hall alone, but still attacks gates and towers'];
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
 const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
-const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight });
+const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight, truce: truceUntil });
 function changes(was, push, soon = false) {
   const lines = [], say = (now, later) => soon ? later : now, friend = h => h === side || friendly(h);
   houses.forEach((house, h) => {
@@ -103,7 +104,8 @@ function changes(was, push, soon = false) {
   });
   const angry = push.map((v, h) => v < 0 && houses[h].might > 0 && (soon || bitter(h)) ? HOUSES[h].name : '').filter(Boolean);
   if (angry.length) lines.push(['bad', `For a while, only a raven ${say('can', 'will')} calm ${list(angry, 'or')}`]);
-  houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `${HOUSES[h].name} ${say('now marches', 'will march')} on ${HOUSES[house.marches].name}`]); });
+  houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `War: ${HOUSES[h].name} ${say('now marches', 'will march')} on ${HOUSES[house.marches].name}`]); });
+  if (truceUntil !== was.truce) lines.push(['good', `No house marches for ${realTime(truceUntil - time)}. Armies on the road ${say('go', 'will go')} home`]);
   const bigger = [0, 1, 2, 3].filter(h => was.might[h] > 0 && houses[h].might > was.might[h]);
   if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length === 4 ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
   if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Food for ${armyLimit()}k soldiers, ${say('was', 'now')} ${was.food}k`]);

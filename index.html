@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caught in Between: Lords</title>
-<meta name="description" content="Hold a small land at the crossroads while four houses go to war through it">
+<title>Caught in Between 2: Lords</title>
+<meta name="description" content="Hold your walls and your borders while four houses go to war across your land">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <!-- three.js 0.180 and its bloom passes, as one global THREE, kept by Game Vibes beside the games. -->
@@ -16,7 +16,9 @@
   <div id="houses" class="panel"></div>
   <div id="tasks" class="panel" hidden></div>
   <div id="top" class="panel">
-    <span>Gold <b id="gold" style="color:var(--yellow)">0</b> <span class="dim" id="rate"></span></span>
+    <span class="stock" title="Wood, and how much comes in every second"><i></i><b id="wood">0</b> <span class="dim"></span></span>
+    <span class="stock" title="Stone, and how much comes in every second"><i></i><b id="stone">0</b> <span class="dim"></span></span>
+    <span class="stock" title="Gold, and how much comes in every second"><i></i><b id="gold">0</b> <span class="dim"></span></span>
     <span>Army <b id="food">0</b></span>
     <span>Hall <b id="hall">100%</b></span>
     <span title="Open a castle to send one">Ravens <b id="ravens">3</b></span>
@@ -38,10 +40,10 @@
 </div>
 
 <div id="title" class="screen show"><div>
-  <h1>Caught in Between: <span>Lords</span></h1>
+  <h1>Caught in Between 2: <span>Lords</span></h1>
   <div class="lore">
     <p>The old king is dead and nobody was named to follow him. Four houses have called their banners. You hold the Crossing, a scrap of land where the two king's roads meet, and every army in the realm has to march through it. Nobody is coming for you. You are simply in the way.</p>
-    <p>Last until the war ends. Towers and soldiers guard your land, farms feed a bigger army, mines and raids bring gold. Watch the bars: when the news turns a house against you, its soldiers may already be standing in your fields.</p>
+    <p>Last until the war ends. Your gates let friends and neutrals through and hold everyone hostile until they break. Little fits inside the wall, and all wood, stone and gold lies outside it. Watch the bars: the news decides who stands at your gates next.</p>
   </div>
   <div id="sides"></div>
   <p class="foot"><span class="key">← →</span> pick the house you are sworn to · <span class="key">Space</span> begin · <span class="key">?</span> controls</p>
@@ -78,17 +80,17 @@
   <h1>Controls</h1>
   <table>
     <tr><td class="key">Mouse / arrows</td><td>Point at a plot</td></tr>
-    <tr><td class="key">1 – 8</td><td>Pick what to build</td></tr>
+    <tr><td class="key">1 – 9, 0</td><td>Pick what to build</td></tr>
     <tr><td class="key">Click / Space</td><td>Build, select, confirm</td></tr>
     <tr><td class="key">T</td><td>Barracks: move the flag (then click a road or castle, or 1–4 for a castle)</td></tr>
     <tr><td class="key">V</td><td>Barracks: how many wait inside before they march to the flag (or click a number)</td></tr>
     <tr><td class="key">R</td><td>Barracks: send everyone inside to the flag now, full or not · Castle: send a raven</td></tr>
     <tr><td class="key">Click a castle / C</td><td>See who rules it, how it feels about you, its army and its loot</td></tr>
     <tr><td class="key">N</td><td>Show or hide the flags of all barracks, numbered from oldest to newest</td></tr>
-    <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
+    <tr><td class="key">U · G · X</td><td>Upgrade (gates too: click one) · move a tower · sell</td></tr>
     <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
     <tr><td class="key">L</td><td>News log: the latest rumour, and what past news changed</td></tr>
-    <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">0</span> shows the whole map</td></tr>
+    <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">Z</span> switches between your land and the whole country</td></tr>
     <tr><td class="key">Right-drag</td><td>Move around the map when zoomed in (a right click still cancels)</td></tr>
     <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
     <tr><td class="key">M</td><td>Sound on or off</td></tr>

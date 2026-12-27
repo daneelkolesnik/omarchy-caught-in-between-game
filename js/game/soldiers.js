@@ -64,30 +64,43 @@ const living = u => { while (u?.into) u = u.into; return u && !u.dead ? u : null
 function areEnemies(a, b) {
   if (a.house === b.house) return false;
   if (a.house !== YOU && b.house !== YOU) {
-    if (foes(a.house, b.house)) return true;
+    if (!atTruce() && foes(a.house, b.house)) return true;
+    if (atTruce()) return false;
     return inLand(a.x, a.z) && ((friendly(a.house) && anger(b.house) > 0) || (friendly(b.house) && anger(a.house) > 0));
   }
   const mine = a.house === YOU ? a : b, theirs = mine === a ? b : a;
   return isThreat(theirs) || (mine.raid === theirs.house && !friendly(theirs.house));
 }
 
+// Hostile soldiers cannot enter the town while the nearest gate stands. Everyone else walks through, and anyone may leave.
+const nearestGate = p => gates.reduce((best, g) => dist(p, g) < dist(p, best) ? g : best);
+const isHostile = u => u.house !== YOU && anger(u.house) > 0;
+const shutOut = u => isHostile(u) && !inWalls(u) && !nearestGate(u).broken;
+function gateAhead(u) {
+  if (!shutOut(u)) return null;
+  const g = nearestGate(u), next = u.route[Math.min(u.route.length - 1, u.step + 4)];
+  return dist(u, g) < 2.1 && inWalls(next) ? g : null;
+}
+
 function think(u) {
   const guard = u.house === YOU && u.raid === null;
   let reach = guard ? 4.2 : 2.5;
   u.foe = null;
+  const out = shutOut(u);
   for (const v of units) {
-    if (v.dead || !areEnemies(u, v)) continue;
+    if (v.dead || !areEnemies(u, v) || (out && inWalls(v))) continue;
     const d = dist(u, v);
     if (d < reach && (!guard || dist(v, u.barracks.home) < 6)) { reach = d; u.foe = v; }
   }
   if (u.foe || u.house === YOU) { u.prey = null; return; }
   const mad = anger(u.house);
+  if (u.prey?.type === GATE_TYPE) { if (!mad || u.prey.broken) u.prey = null; return; }
   if (mad < 2 || !inLand(u.x, u.z) || u.siege > patience(u)) { u.prey = null; return; }
   if (u.prey && u.prey.hp > 0) return;
   u.prey = null;
   let near = mad === 3 ? 6.5 : 2.9;
   for (const b of buildings) {
-    if (mad === 2 && !b.type.tower) continue;
+    if ((mad === 2 && !b.type.tower) || inWalls(b) !== inWalls(u)) continue;
     const d = dist(u, b) - (b === hall ? 1 : 0);
     if (d < near) { near = d; u.prey = b; }
   }
@@ -96,13 +109,20 @@ function think(u) {
 function walk(u, x, z, dt, closeEnough = 0.05) {
   const dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz);
   if (d <= closeEnough) return true;
-  const step = Math.min(d, RULES.soldierSpeed * (u.slow > 0 ? 0.5 : 1) * dt);
+  const step = Math.min(d, RULES.soldierSpeed * (u.slow > 0 ? 0.5 : 1) * dt), way = wayAround(u, { x, z }, shutOut(u) ? WAYS.round : WAYS.all);
+  if (way.x !== x || way.z !== z) {                          // the wall is in between: to its corner or a gate first
+    const l = dist(u, way) || 1;
+    u.x += (way.x - u.x) / l * step; u.z += (way.z - u.z) / l * step;
+    u.turn = Math.atan2(way.x - u.x, way.z - u.z); u.pace += step * 5; u.moving = true;
+    return false;
+  }
   u.x += dx / d * step; u.z += dz / d * step;
   u.turn = Math.atan2(dx, dz); u.pace += step * 5; u.moving = true;
   return d - step <= closeEnough;
 }
 
 function updateUnits(dt) {
+  const before = units.map(u => shutOut(u) ? { u, x: u.x, z: u.z } : null);
   for (const u of units) {
     if (u.dead) continue;
     u.moving = false; u.cool -= dt; u.slow -= dt; u.hit -= dt;
@@ -115,13 +135,14 @@ function updateUnits(dt) {
         clash(u, u.foe);
       }
     } else if (u.prey && u.prey.hp > 0) {
-      u.siege += dt;
+      const gate = u.prey.type === GATE_TYPE;
+      if (!gate) u.siege += dt;
       if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
-        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(RULES.siege));
+        u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege));
         burst(u.prey.x + (random() - 0.5), 0.8, u.prey.z + (random() - 0.5), COLORS.stoneHex, 2, 1.6);
       }
-      if (u.siege > patience(u)) u.prey = null;
-    } else if (u.route) followRoute(u, dt);
+      if (!gate && u.siege > patience(u)) u.prey = null;
+    } else if (u.route) { u.prey = gateAhead(u); if (!u.prey) followRoute(u, dt); }
     else if (u.barracks) {
       const spot = post(u);
       walk(u, spot.x, spot.z, dt, 0.2);
@@ -140,6 +161,7 @@ function updateUnits(dt) {
     const d = Math.sqrt(d2), push = (room - d) * 0.5 * Math.min(1, dt * 10);                 // elbow room
     a.x -= dx / d * push * heavy; a.z -= dz / d * push * heavy; b.x += dx / d * push * (2 - heavy); b.z += dz / d * push * (2 - heavy);
   }
+  for (const b of before) if (b && inWalls(b.u) && !nearestGate(b).broken) Object.assign(b.u, { x: b.x, z: b.z });      // nobody is pushed through a wall
   units = units.filter(u => !u.dead);
 }
 
@@ -196,4 +218,4 @@ function hurtUnit(u, amount, by, tower = false) {
   for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
 }
 // A tower's hit lands on up to `most` thousands of a stack, and nobody can be killed twice.
-const hitStack = (u, dmg, most = Infinity) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most, u.troops), YOU, true);
+const hitStack = (u, dmg, most = Infinity, by = YOU) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most, u.troops), by, true);

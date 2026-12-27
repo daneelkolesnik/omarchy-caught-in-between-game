@@ -8,7 +8,7 @@ let report;
 const newRow = () => ({ soldiers: [0, 0, 0, 0], towers: [0, 0, 0, 0], guards: 0, raiders: 0, sent: [0, 0, 0, 0], landed: [0, 0, 0, 0], loot: [0, 0, 0, 0] });
 const newReport = (from = 0) => ({ rows: [], notes: [], row: newRow(), next: (Math.floor(from / REPORT_EVERY) + 1) * REPORT_EVERY });
 const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const label = b => `${b.type.name} at ${b.c + 1},${b.r + 1}`;
+const label = b => b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
 function note(text) { if (report.notes.length < 400) report.notes.push(`${clockText(time)} ${text}`); }
 function count(u, lost, by, tower) {
   if (u.house === YOU) report.row[u.raid === null ? 'guards' : 'raiders'] += lost;
@@ -17,7 +17,7 @@ function count(u, lost, by, tower) {
 function closeRow() {
   const built = {};
   for (const b of buildings) if (b !== hall) (built[b.type.id] ??= [0, 0, 0])[b.level]++;
-  report.rows.push({ ...report.row, t: time, army: armySize(), limit: armyLimit(), gold: Math.floor(gold), hall: Math.max(0, Math.round(hall.hp / hall.max * 100)), relation: relation.map(Math.round), columns: [0, 1, 2, 3].map(h => Math.max(0, ...units.filter(u => u.house === h).map(u => u.troops))), built });
+  report.rows.push({ ...report.row, t: time, army: armySize(), limit: armyLimit(), stock: [wood, stone, gold].map(Math.floor).join('/'), gates: gates.map(g => g.broken ? 'broken' : Math.round(g.hp / g.max * 100)).join('/'), hall: Math.max(0, Math.round(hall.hp / hall.max * 100)), relation: relation.map(Math.round), columns: [0, 1, 2, 3].map(h => Math.max(0, ...units.filter(u => u.house === h).map(u => u.troops))), built });
   report.row = newRow();
 }
 function updateReport() { if (time >= report.next) { closeRow(); report.next += REPORT_EVERY; } }
@@ -27,8 +27,8 @@ function reportText() {
   return [`Caught in Between: Lords, war report. Times are game time, ${RULES.pace} s per real second at 1x.`,
     `Sworn to ${HOUSES[side].name}. ${state === 'won' ? 'Won' : state === 'over' ? 'Lost' : 'Still going'} at ${clockText(time)}. Renown ${formatScore(score)}.`,
     `Houses in order: ${names}. Troops in thousands.`, '',
-    'time | army/food | gold | hall | relations | biggest column | killed by soldiers | killed by towers | lost guards, raiders | raiders sent | raiders arrived | gold looted | buildings (level I, II, III)',
-    ...rows.map(w => [clockText(w.t), `${w.army}/${w.limit}`, w.gold, w.hall + '%', w.relation.join('/'), w.columns.join('/'), w.soldiers.join('/'), w.towers.join('/'), `${w.guards}, ${w.raiders}`, w.sent.join('/'), w.landed.join('/'), w.loot.join('/'), Object.entries(w.built).map(([k, n]) => `${k} ${n.join('-')}`).join(', ')].join(' | ')),
+    'time | army/food | wood/stone/gold | hall | gates % (towards each house) | relations | biggest column | killed by soldiers | killed by towers | lost guards, raiders | raiders sent | raiders arrived | gold looted | buildings (level I, II, III)',
+    ...rows.map(w => [clockText(w.t), `${w.army}/${w.limit}`, w.stock, w.hall + '%', w.gates, w.relation.join('/'), w.columns.join('/'), w.soldiers.join('/'), w.towers.join('/'), `${w.guards}, ${w.raiders}`, w.sent.join('/'), w.landed.join('/'), w.loot.join('/'), Object.entries(w.built).map(([k, n]) => `${k} ${n.join('-')}`).join(', ')].join(' | ')),
     '', ...report.notes].join('\n');
 }
 async function copyReport() {

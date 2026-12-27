@@ -6,7 +6,7 @@
 // as it opens; the colours written here only stand in without one, so leave them and take
 // every colour in the game from PALETTE.
 // =============================================================================
-const NAME = 'caught-in-between';
+const NAME = 'caught-in-between-2';
 const PALETTE = themed({
   mode: 'dark',
   background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
@@ -132,8 +132,8 @@ const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
   flag: ['t'], upgrade: ['u'], move: ['g'], sell: ['x'], hold: ['h'], faster: ['f'], gather: ['v'], release: ['r'], log: ['l'], allflags: ['n'], castle: ['c'],
-  zoomin: ['Equal', 'NumpadAdd'], zoomout: ['Minus', 'NumpadSubtract'], zoomfit: ['Digit0', 'Numpad0'],
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => ['n' + n, ['Digit' + n, 'Numpad' + n]])),
+  zoomin: ['Equal', 'NumpadAdd'], zoomout: ['Minus', 'NumpadSubtract'], zoomfit: ['z'],
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['n' + n, ['Digit' + n, 'Numpad' + n]])),
 };
 const keyBinding = event => {
   const key = event.key.toLowerCase();

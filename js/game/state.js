@@ -1,19 +1,38 @@
 'use strict';
 
 // ---- State of a round --------------------------------------------------------------
-let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, blight, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
+let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, blight, truceUntil = 0, gates = [], relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
 // `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
-let mode = null, selected = null, viewed = null, cursor = { c: 5, r: 3 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
+let mode = null, selected = null, viewed = null, cursor = { c: 9, r: 7 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
 const foes = (a, b) => a !== b && (houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
+// Armies march only in a war. A house marches on its enemy, or on whoever marches on it, and stays home otherwise.
+const atTruce = () => time < truceUntil;
+const inWar = (a, b) => b !== null && foes(a, b);
+function targetOf(h) {
+  if (atTruce() || houses[h].might <= 0) return null;
+  if (inWar(h, houses[h].marches)) return houses[h].marches;
+  const attacker = houses.findIndex((o, k) => o.marches === h && foes(h, k));
+  return attacker < 0 ? null : attacker;
+}
+const warsOf = h => [0, 1, 2, 3].filter(k => foes(h, k));
 const byDay = ([from, more]) => from + more * Math.min(1, time / RULES.storyLength);
 const friendly = h => relation[h] >= RULES.friendlyAt;
 const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
 const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
 const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside eat too
 const armyLimit = () => Math.max(0, Math.floor((RULES.hallFood + buildings.reduce((n, b) => n + (b.type.id === 'farm' && b.ready <= 0 ? stat(b, 'feeds') : 0), 0)) * blight) + mealsNow());
-const income = () => RULES.hallIncome + buildings.reduce((n, b) => n + (b.type.id === 'mine' && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
+const income = what => RULES.hallBrings[what] + buildings.reduce((n, b) => n + (b.type.from === what && b.ready <= 0 ? stat(b, 'brings') : 0), 0);
+// Prices are bundles like { wood: 40, gold: 5 }.
+const stockOf = what => what === 'wood' ? wood : what === 'stone' ? stone : gold;
+const lacking = cost => RESOURCES.filter(k => stockOf(k) < (cost[k] ?? 0));
+const canPay = cost => !lacking(cost).length;
+function gain(bundle, sign = 1) { wood += sign * (bundle.wood ?? 0); stone += sign * (bundle.stone ?? 0); gold += sign * (bundle.gold ?? 0); }
+const pay = cost => gain(cost, -1);
+const partOf = (bundle, k) => Object.fromEntries(RESOURCES.map(r => [r, Math.round((bundle[r] ?? 0) * k)]).filter(([, n]) => n));
+const sumOf = (a, b) => Object.fromEntries(RESOURCES.map(r => [r, (a[r] ?? 0) + (b[r] ?? 0)]).filter(([, n]) => n));
+const costWords = cost => RESOURCES.filter(r => cost[r]).map(r => `${cost[r]} ${r}`).join(', ') || 'nothing';
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
-const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (type.id === 'mine') === oreCells.has(k); };
+const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.has(k) && !buildingAt(c, r) && (nodeCells.get(k) ?? null) === (type.from ? type.id : null); };
 
 const bitter = house => houses[house].bitter > time;       // the news turned it against you not long ago
 const cheer = (house, amount) => { if (!bitter(house) && relation[house] < RULES.cheerLimit) shift(house, Math.min(amount, RULES.cheerLimit - relation[house])); };
@@ -29,7 +48,7 @@ function outcome(beat) {
     if (h === side) { push[target] -= houses[h].marches === target ? 0 : 35; continue; }
     if (target === side) push[h] -= houses[h].marches === side ? 0 : 40;
     else if (houses[h].marches === side) push[h] += 25;
-    else if (target === houses[side].marches && houses[h].marches !== target) push[h] += 20;
+    else if (target === HOUSES[side].rival && houses[h].marches !== target) push[h] += 20;
   }
   push[side] = 0;
   return push;
@@ -38,31 +57,37 @@ function outcome(beat) {
 function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
-  time = 0; gold = RULES.startGold; blight = 1; units = []; buildings = []; shots = []; score = 0;
+  time = 0; ({ wood, stone, gold } = RULES.start); blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
   mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; ravens = newRavens();
-  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: 3 + i * 7, store: RULES.store, ruler: 0 }));
+  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0 }));
   relation = [0, 5, -5, -10];
-  for (let h = 0; h < 4; h++) if (houses[h].marches === side) relation[h] = -36;
-  relation[houses[side].marches] = -42;
+  for (let h = 0; h < 4; h++) if (HOUSES[h].rival === side) relation[h] = -36;
+  relation[HOUSES[side].rival] = -42;
   relation[side] = 70;
   beats = STORY.map((beat, i) => ({ at: beat.at + (beat.steady ? 0 : (random() * 2 - 1) * 12), story: i, way: Math.floor(random() * beat.ways.length) }));
   hall = { id: 0, type: { id: 'hall', name: 'Your hall', hp: RULES.hallHp }, x: HALL.x, z: HALL.z, hp: RULES.hallHp, max: RULES.hallHp, level: 0, ready: 0, calm: 99, size: 1.7, model: hallModel };
   hallModel.visible = true; scene.add(hallModel);
   buildings.push(hall);
-  const first = addBuilding(TYPE.barracks, 7, 3); first.ready = 0;
-  addBuilding(TYPE.farm, 0, 5).ready = 0;
-  addBuilding(TYPE.archer, 5, 4).ready = 0;
+  gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: stat({ type: GATE_TYPE, level: 0 }, 'hp'), max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
+  const free = (type, near, inside) => {             // the free plot nearest to a place, inside the wall or out
+    const spots = [];
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (canBuild(type, c, r) && inWalls(cellPos(c, r)) === inside) spots.push({ c, r, d: dist(cellPos(c, r), near) });
+    return spots.sort((a, b) => a.d - b.d)[0];
+  };
+  const start = (type, near, inside) => { const { c, r } = free(type, near, inside); addBuilding(type, c, r).ready = 0; };
+  start(TYPE.archer, gates[HOUSES[side].rival], true);      // the one tower looks at the first enemy
+  start(TYPE.barracks, { x: 3, z: 0 }, true);
+  start(TYPE.farm, { x: -9.7, z: 3 }, false);
+  start(TYPE.lumber, HALL, false);
   for (const p of particles) p.life = 0;
   report = newReport();
-  announce('news', 'The king is dead', `You are sworn to ${HOUSES[side].name}. ${HOUSES[houses[side].marches].name} is its enemy, so it is yours too. Everyone will use your road.`, 9);
+  announce('news', 'The king is dead', `You are sworn to ${HOUSES[side].name}. ${HOUSES[HOUSES[side].rival].name} is its enemy, so it is yours too. Your gates hold whoever is hostile. Wood, stone and gold lie outside them.`, 12);
 }
 
 function addBuilding(type, c, r) {
   const p = cellPos(c, r);
-  const b = { id: _nextId++, type, c, r, x: p.x, z: p.z, level: 0, hp: type.hp, max: type.hp, ready: 1.6, readyFrom: 1.6, cool: random(), calm: 99, size: 0.8, spent: type.cost, angle: 0 };
-  b.model = models[type.id]();
-  b.model.position.set(b.x, 0, b.z);
-  scene.add(b.model);
+  const b = { id: _nextId++, type, c, r, x: p.x, z: p.z, level: 0, hp: type.hp, max: type.hp, ready: 1.6, readyFrom: 1.6, cool: random(), calm: 99, size: 0.8, spent: { ...type.cost[0] }, angle: 0 };
+  dress(b);
   if (type.id === 'barracks') {
     const spot = nearestRoad(b, true);
     b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.gather = 0; b.held = 0;
@@ -70,6 +95,14 @@ function addBuilding(type, c, r) {
   }
   buildings.push(b);
   return b;
+}
+
+// Timber at level I, stone at II, stone trimmed with gold at III.
+function dress(b) {
+  if (b.model) scene.remove(b.model);
+  b.model = models[b.type.id](b.level);
+  b.model.position.set(b.x, 0, b.z);
+  scene.add(b.model);
 }
 
 // `besides`: flags already standing. One that would cover another steps aside, for the eye only: soldiers go to the spot itself.

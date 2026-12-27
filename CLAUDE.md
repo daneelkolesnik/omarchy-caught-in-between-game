@@ -1,4 +1,6 @@
-# Caught in Between: Lords (CIB: Lords)
+# Caught in Between 2: Lords (CIB 2)
+
+A fork of `../caught-in-between`, started 27 Dec 2026 to rethink the game as a small country. The fork has its own `NAME`, so saves and scores are separate. Read "The country" first: where it differs from older notes below, it wins.
 
 A tower defence + RTS hybrid for Omarchy's Game Vibes, made by Daniel. This file carries over the design talks that happened before the project moved here. Read it before changing anything, and update it when a decision changes.
 
@@ -10,6 +12,38 @@ Attention should go roughly 80% to building, economy and fighting, and 20% to re
 
 The question every change should serve: **when the news turns a house against you, does the player want to rearrange the defence, or just add more towers?** It should be the first.
 
+## The country (Daniel's redesign, 27 Dec 2026, branch `territories`)
+
+Decided by Daniel:
+
+- Every faction has a territory, the player included, marked on the map with dashed lines in its colour. The player's reaches well beyond the wall. His sketch: `~/Pictures/example_sketch.jpg`.
+- A strip of no man's land parts all territories, just wide enough that towers cannot shoot into the next one.
+- The wall is part of the level. Gates let friends and neutrals through by themselves and hold enemies. They have health, regenerate, and must be broken to get in. (The dropped idea was gates the player works by hand. These work alone.)
+- All houses have towers along the roads of their territory.
+- Armies march between territories only in a war.
+- Wood and stone besides gold. Each building and each level has its own mix: first timber and hardly any gold, later stone and gold.
+- The walled town is small, so the player chooses what is safe. All wood, stone and gold lie outside the wall, on his land.
+- Next on top of this: bandits in the woods, and news that acts on the land outside the wall. His examples: a castle with bad yields attacks your farmers; traders are robbed in your forest and their house declares war unless the goods come back, so you have to clear the woods now and then.
+
+How it is built:
+
+- `js/data/map.js` holds it all: `GAP` (9.2, the longest tower reaches 8.8), `YOUR_BORDER`, `BORDERS`, `depthIn()`, `NODES` (plots for gathering), `WALL`, `GATES`, `WATCHTOWERS`. Borders are worked out from the castles and the player's oval, so moving those keeps the gap.
+- `wallBetween()`, `wayAround()`: nobody walks through the wall. `shutOut(u)`: hostile and outside, with the nearest gate standing. Anyone may leave through a gate.
+- A gate is not in `buildings` but in `gates`, with the type `GATE_TYPE`. A broken one rebuilds after `gateRepair` seconds without enemies near it, and closes at `gateBack` of its strength.
+- `targetOf(h)`: whom a house marches on, or null for peace. A house that is attacked marches back. `rival` in `HOUSES` is whom it hates at the start, war or not. Only Halvern and Greymarch start at war.
+- The King's Burial (`truce` in a beat): every army goes home for 34 game seconds.
+- Prices are bundles like `{ wood: 40, gold: 5 }`: `canPay()`, `pay()`, `gain()`, `priceTag()`.
+- Z switches between your land and the whole country, since 0 now builds a quarry. Keys 1 to 8 are as before, 9 is the lumber camp.
+
+Filled in by Claude, open to change:
+
+- Watchtowers cannot be hurt, and shoot at that house's war enemies and at raiders. They cost a raid about 3k. An empty road lets 5k of 8k through, or 13k of 16k.
+- Raiding a house whose war runs over the same road fails nearly always (0 of 144k in tests), since its army fills the road. Raids are for peace, a truce, or a road an ally has cleared. Watch this in playtests.
+- Columns are bigger and rarer than in the first game (`column` 12 to 36, `every` 44 to 38), since the roads are twice as long.
+- Every hostile house attacks gates, even at -30. Towers and other buildings follow the old three steps.
+
+Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
+
 ## Rules Daniel has decided
 
 - A round is one setting: its own map, houses and script. The player reads the lore, then picks a side. No side switching during a round.
@@ -17,10 +51,10 @@ The question every change should serve: **when the news turns a house against yo
 - Nobody can put a flag on the player's land.
 - What a house's soldiers do on your land depends on its relation:
   - friendly or neutral: pass through
-  - hostile: fight your soldiers on the road
+  - hostile: fight your soldiers, and try to break your gates
   - more hostile: also attack towers on their way
   - most hostile: leave the road and attack anything, including farms, barracks and the hall
-- Camps are castles with a gate. They have no health, no towers and cannot be captured, because that would break the story.
+- Camps are castles with a gate. They have no health and cannot be captured, because that would break the story.
 - Barracks replace the fallen without end, up to their own limit and the food limit. Food is a limit on army size, not a cost. A death frees its food.
 - A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
 - One flag per barracks. On your own road: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
@@ -34,7 +68,7 @@ The question every change should serve: **when the news turns a house against yo
 
 ## Decided earlier and dropped: do not bring back
 
-- Gates the player opens and closes. It turned the game into a doorman simulator.
+- Gates the player opens and closes by hand. It turned the game into a doorman simulator.
 - Tribute menus and approval popups.
 - A second wave close behind the first, to make the late war harder (proposed after playtest 8). Daniel finds it boring. Late danger should come from variety, such as new kinds of troops.
 
@@ -66,7 +100,7 @@ The two files in `js/frame/` come from the omarchy-make-game template. Leave the
 
 - `RULES`, `BUILDINGS`, `RAVENS`: all tuning numbers. In `BUILDINGS`, a list of three is levels I, II and III, read through `stat()`. `FACTS` turns them into the panel's rows. `[from, more]` pairs grow over the war through `byDay()`.
 - `HOUSES`, `STORY`: houses and news beats. Each beat has one or more `ways`; a round picks one. `outcome()` turns a beat into relation changes for the side the player took, and the rumour preview uses the same numbers.
-- `ARMS`, `CASTLES`, `ORE`: the map. Four road arms run from the crossing (0, 0) to the castles.
+- `ARMS`, `CASTLES`, `NODES`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
 - `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the end of `loop.js`, a second deliberate frame edit.
@@ -349,7 +383,7 @@ Daniel's idea: a way to repair relations, or gamble with them. Houses never writ
 - `drawTasks()`: a panel under the list of houses, only there while a favour runs, with count, bar and time left at 1x. Hover for the details, click for the castle. It shrinks to one line per favour when the panel below needs the room.
 - `realTime()` shows minutes from 90 s on.
 
-## The next big change (Daniel's idea after playtest 9, on its own branch, not started)
+## The next big change (Daniel's idea after playtest 9; more resources are in, see "The country")
 
 Slow the game down a lot and build up the RTS side, which Daniel misses. Named so far: town hall upgrades, more resources to gather, tower specializations, different kinds of troops. Settle the design with Daniel first. It changes the pace, so every time and price has to be looked at again, ravens included.
 

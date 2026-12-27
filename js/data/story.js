@@ -4,6 +4,7 @@
 //   rumours: what you hear beforehand, one is picked; always true, and always naming the house
 //   picture: a scene from PICTURES and its houses; each rumour ends with one too
 //   march: who sends its armies where · push: how far a relation moves · might: how large its armies are
+//   truce: for how many seconds nobody marches
 //   ruler: who takes over a castle, counted in its `rulers`
 // Marching on your sworn house (or off it, or on its enemy) moves the relation by itself: see outcome().
 const other = (house, spare) => house === side ? spare : house;
@@ -26,6 +27,9 @@ const STORY = [
   ] },
   { at: 440, ways: [
     () => { const h = other(SALT, CROWN); return { rumours: [['Starving travellers', `The wheat has turned black in three valleys. Hunger may force ${HOUSES[h].name} to take food wherever it finds it, and your own fields look ill.`, ['refugees']], ['A miller’s warning', `The blight will reach your farms soon. ${HOUSES[h].name} has nothing left to eat, and it knows that you do.`, ['mill']]], head: 'The Black Harvest', picture: ['harvest'], body: `Your farms feed a quarter fewer soldiers. ${HOUSES[h].name} is starving and takes what it finds.`, blight: 0.75, push: { [h]: -50 } }; },
+  ] },
+  { at: 482, steady: true, ways: [
+    () => ({ rumours: [['A bell-founder’s order', 'The old king will finally be buried. Halvern, Greymarch, Thornspire and Saltreach have all ordered black cloth, and none will march while he lies in state.', ['castle', CROWN]], ['A priest on foot', 'He carries the same letter to Halvern, Greymarch, Thornspire and Saltreach: bury the king first, fight later. They have all said yes.', ['rider', GREY]]], head: 'The King’s Burial', picture: ['graves', CROWN], body: 'The old king goes into the ground at last. For a few days nobody marches, and every army goes home. Use the quiet.', truce: 34 }),
   ] },
   { at: 525, ways: [
     () => ({ rumours: [['A cook from Halvern', 'Someone paid her to leave the kitchen for a night. The regent of Halvern may not live through supper.', ['whisper', CROWN]], ['A traitor in Halvern', 'The guards were paid to look away. Once the regent is dead, Halvern’s soldiers will simply go home.', ['whisper', CROWN]]], head: 'Murder at Halvern', picture: ['murder'], body: 'The queen regent is dead at her own table. Halvern’s armies desert and nobody holds the city.', might: { [CROWN]: 0 }, push: side === CROWN ? { [GREY]: -20, [THORN]: -20, [SALT]: -20 } : {} }),

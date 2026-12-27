@@ -1,20 +1,23 @@
 'use strict';
 
-const GW = 110, GD = 76;                              // the painted ground, in world units
+const GW = 150, GD = 110;                             // the painted ground, in world units
 function paintGround() {
-  const k = 20, cv = document.createElement('canvas'); cv.width = GW * k; cv.height = GD * k;
+  const k = 18, cv = document.createElement('canvas'); cv.width = GW * k; cv.height = GD * k;
   const c = cv.getContext('2d'), X = x => (x + GW / 2) * k, Z = z => (z + GD / 2) * k, css = (col, a = 1) => { const { r, g, b } = new THREE.Color(col).getRGB({}, THREE.SRGBColorSpace); return `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; };
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   c.fillStyle = css(COLORS.ground); c.fillRect(0, 0, cv.width, cv.height);
-  for (let i = 0; i < 1500; i++) { const x = rnd() * cv.width, y = rnd() * cv.height, r = 20 + rnd() * 90; c.fillStyle = css(rnd() < 0.5 ? COLORS.shade : COLORS.tree, 0.045); c.beginPath(); c.ellipse(x, y, r, r * 0.6, rnd() * 3, 0, 7); c.fill(); }
-  c.save(); c.beginPath(); c.roundRect(X(-LAND.x - 0.5), Z(-LAND.z - 0.5), (LAND.x * 2 + 1) * k, (LAND.z * 2 + 1) * k, 24); c.clip();
-  c.fillStyle = css(COLORS.land); c.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < 2800; i++) { const x = rnd() * cv.width, y = rnd() * cv.height, r = 20 + rnd() * 90; c.fillStyle = css(rnd() < 0.5 ? COLORS.shade : COLORS.tree, 0.045); c.beginPath(); c.ellipse(x, y, r, r * 0.6, rnd() * 3, 0, 7); c.fill(); }
+  const shape = points => { c.beginPath(); points.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X(p.x), Z(p.z))); c.closePath(); };
+  BORDERS.forEach((line, h) => { shape(line); c.fillStyle = css(h === THORN ? mix(PALETTE.background, '#000000', 0.5) : HOUSES[h].color, h === THORN ? 0.24 : 0.085); c.fill(); });
+  c.save(); shape(YOUR_BORDER); c.clip();
+  c.fillStyle = css(mix(COLORS.ground, COLORS.land, 0.6)); c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = css(COLORS.land); c.fillRect(X(-WALL.x), Z(-WALL.z), WALL.x * 2 * k, WALL.z * 2 * k);
   for (let q = 0; q < COLS; q++) for (let r = 0; r < ROWS; r++) {     // plots, softly
     if (blockedCells.has(q + ',' + r)) continue;
     const p = cellPos(q, r); c.fillStyle = css((q + r) % 2 ? PALETTE.green : PALETTE.foreground, 0.045);
     c.beginPath(); c.roundRect(X(p.x - CELL / 2 + 0.06), Z(p.z - CELL / 2 + 0.06), (CELL - 0.12) * k, (CELL - 0.12) * k, 5); c.fill();
   }
-  for (let i = 0; i < 2600; i++) { c.fillStyle = css(rnd() < 0.5 ? PALETTE.green : PALETTE.background, 0.14); c.fillRect(X((rnd() - 0.5) * 22), Z((rnd() - 0.5) * 15), 2, 2 + rnd() * 4); }
+  for (let i = 0; i < 5200; i++) { c.fillStyle = css(rnd() < 0.5 ? PALETTE.green : PALETTE.background, 0.14); c.fillRect(X((rnd() - 0.5) * 38), Z((rnd() - 0.5) * 27), 2, 2 + rnd() * 4); }
   c.restore();
   for (const [width, color, alpha] of [[2.0, COLORS.shade, 0.45], [1.6, COLORS.road, 1], [0.95, mix(COLORS.road, PALETTE.foreground, 0.16), 0.5]]) {
     c.lineWidth = width * k; c.strokeStyle = css(color, alpha); c.lineCap = c.lineJoin = 'round';
@@ -25,7 +28,7 @@ function paintGround() {
   return tex;
 }
 
-let hallModel, soldiers, bars, darts, dust, ghost, rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
+let hallModel, soldiers, bars, darts, dust, ghost, gateModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
 const MAX_FIGURES = 900, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 let _dust = 0;
 function burst(x, y, z, color, n, power) {
@@ -39,34 +42,70 @@ function instanced(geometry, material, count, colored = true) {
   return m;
 }
 
+// The borders on the ground: dashes in the colour of whoever owns the land behind them.
+const borderDots = [];
+function drawBorders() {
+  const lines = [[YOUR_BORDER, COLORS.you], ...BORDERS.map((line, h) => [line, h === THORN ? dark ? mix(PALETTE.background, '#000000', 0.75) : new THREE.Color(SOOT) : HOUSES[h].color])], dashes = [];
+  for (const [line, color] of lines) {
+    let left = 0;
+    line.forEach((p, i) => {
+      const q = line[(i + 1) % line.length], d = dist(p, q);
+      if (p.edge || q.edge || !d) return;
+      for (; left < d; left += 1.75) dashes.push({ x: p.x + (q.x - p.x) * left / d, z: p.z + (q.z - p.z) * left / d, turn: Math.atan2(q.x - p.x, q.z - p.z), color });
+      left -= d;
+    });
+  }
+  const mesh = instanced(geo('Box', 0.3, 0.06, 1.05), new THREE.MeshBasicMaterial(), dashes.length); mesh.castShadow = false;
+  const under = instanced(geo('Box', 0.42, 0.05, 1.17), new THREE.MeshBasicMaterial({ color: mix(COLORS.ground, PALETTE.foreground, dark ? 0.22 : 0.5) }), dashes.length, false); under.castShadow = false;
+  let dim = 0;
+  dashes.forEach((p, i) => {
+    _e.set(0, p.turn, 0); _m.compose(_p.set(p.x, 0.07, p.z), _q.setFromEuler(_e), _s.set(1, 1, 1));
+    mesh.setMatrixAt(i, _m); mesh.setColorAt(i, _c.set(p.color));
+    if (p.color === lines[THORN + 1][1]) { _m.setPosition(p.x, 0.05, p.z); under.setMatrixAt(dim++, _m); }      // black on dark ground needs an edge
+    borderDots.push({ x: p.x, z: p.z });
+  });
+  mesh.count = dashes.length; under.count = dim;
+}
+
 function build() {
   sun.position.set(-14, 26, 14);
-  Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 31, bottom: -31, near: 1, far: 80 });
+  scene.add(sun.target);                               // light and shadow follow the view, see applyView()
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GD), new THREE.MeshStandardMaterial({ map: paintGround(), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }));
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(600, 460), new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }));
   beyond.rotation.x = -Math.PI / 2; beyond.position.y = -0.05; scene.add(beyond);
   const sea = new THREE.Mesh(new THREE.CircleGeometry(15, 56), new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: 0.35, metalness: 0.1 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x, 0.03, SEA.z); sea.scale.set(0.85, 0.9, 1); sea.receiveShadow = true; scene.add(sea);
 
-  // The low wall round your land, open where the roads come in.
+  // The wall round the town, open where the gates stand.
   const wall = mat(COLORS.stone), posts = [];
-  const along = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.7); for (let i = 0; i <= n; i++) { const p = { x: x0 + (x1 - x0) * i / n, z: z0 + (z1 - z0) * i / n }; if (nearestRoad(p).d > 1.15) posts.push(p); } };
-  const wx = LAND.x + 0.45, wz = LAND.z + 0.45;
+  const along = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.7); for (let i = 0; i <= n; i++) { const p = { x: x0 + (x1 - x0) * i / n, z: z0 + (z1 - z0) * i / n }; if (!GATES.some(g => Math.abs(p.z - g.z) < 1 && Math.abs(p.x - g.x) < 1.95)) posts.push(p); } };
+  const wx = WALL.x + 0.1, wz = WALL.z + 0.1;
   along(-wx, -wz, wx, -wz); along(-wx, wz, wx, wz); along(-wx, -wz, -wx, wz); along(wx, -wz, wx, wz);
-  const stones = instanced(geo('Box', 0.62, 0.5, 0.34), wall, posts.length, false);
+  const stones = instanced(geo('Box', 0.66, 1, 0.36), wall, posts.length, false);
   stones.receiveShadow = true;
-  posts.forEach((p, i) => { _e.set(0, Math.abs(Math.abs(p.x) - wx) < 0.01 ? Math.PI / 2 : 0, 0); stones.setMatrixAt(i, _m.compose(_p.set(p.x, 0.22 + (i % 3) * 0.03, p.z), _q.setFromEuler(_e), _s.set(1, 1, 1))); });
+  posts.forEach((p, i) => { _e.set(0, Math.abs(Math.abs(p.x) - wx) < 0.01 ? Math.PI / 2 : 0, 0); stones.setMatrixAt(i, _m.compose(_p.set(p.x, 0.42 + (i % 2) * 0.13, p.z), _q.setFromEuler(_e), _s.set(1, 1, 1))); });
   stones.count = posts.length;
+  for (const x of [-wx, wx]) for (const z of [-wz, wz]) { const t = new THREE.Group(); drum(t, wall, 0.55, 0.65, 1.7, 0, 0, 0, 8); roof(t, mat(COLORS.you), 0.78, 0.8, 0, 1.7, 0, 8); t.position.set(x, 0, z); scene.add(t); }
+
+  drawBorders();
+  for (const w of WATCHTOWERS) { const t = buildWatchtower(w.h); t.position.set(w.x, 0, w.z); scene.add(t); }
 
   // Woods and rocks, kept off roads, castles, sea and your land.
   let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, spots = [];
-  for (let i = 0; i < 3400 && spots.length < 460; i++) {
-    const p = { x: (rnd() - 0.5) * 88, z: (rnd() - 0.5) * 62 };
+  // A few homes in every territory, so it looks lived in.
+  const cottages = [];
+  for (let h = 0; h < 4; h++) for (let tries = 0, n = 0; tries < 300 && n < 7; tries++) {
+    const p = { x: CASTLES[h][0] + (rnd() - 0.5) * 34, z: CASTLES[h][1] + (rnd() - 0.5) * 26 }, road = nearestRoad(p).d, castle = Math.hypot(p.x - CASTLES[h][0], p.z - CASTLES[h][1]);
+    if (depthIn(h, p) < 1.5 || road < 2 || road > 8 || castle < 7.5 || cottages.some(q => dist(p, q) < 2) || WATCHTOWERS.some(w => dist(w, p) < 2) || Math.hypot((p.x - SEA.x) / 0.85, (p.z - SEA.z) / 0.9) < 16.5) continue;
+    const m = buildCottage(h); m.position.set(p.x, 0, p.z); m.rotation.y = rnd() * 6; scene.add(m); cottages.push(p); n++;
+  }
+  for (let i = 0; i < 9000 && spots.length < 1150; i++) {
+    const p = { x: (rnd() - 0.5) * 138, z: (rnd() - 0.5) * 98 };
     const grove = Math.sin(p.x * 0.31 + 1) + Math.sin(p.z * 0.37) + Math.sin((p.x + p.z) * 0.17);
-    if (grove < 0.35 || (Math.abs(p.x) < LAND.x + 1.6 && Math.abs(p.z) < LAND.z + 1.6) || nearestRoad(p).d < 1.9 || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 6.6) || Math.hypot((p.x - SEA.x) / 0.85, (p.z - SEA.z) / 0.9) < 15.8) continue;
+    if (grove < 0.35 || inLand(p.x * 0.96, p.z * 0.95) || nearestRoad(p).d < 1.9 || WATCHTOWERS.some(w => dist(w, p) < 1.5) || cottages.some(w => dist(w, p) < 1.6) || borderDots.some(q => dist(q, p) < 0.7) || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 7.6) || Math.hypot((p.x - SEA.x) / 0.85, (p.z - SEA.z) / 0.9) < 15.8) continue;
     spots.push(p);
   }
   const trunks = instanced(geo('Cylinder', 0.07, 0.1, 0.5, 5), mat(COLORS.wood), spots.length, false), low = instanced(geo('Cone', 0.62, 1.2, 6), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), spots.length), high = instanced(geo('Cone', 0.44, 1, 6), low.material, spots.length);
@@ -77,7 +116,18 @@ function build() {
   });
   trunks.count = low.count = high.count = spots.length;
 
-  for (const [c, r] of ORE) { const p = cellPos(c, r), g = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i * 1.26; put(g, geo('Dodecahedron', 0.2 + (i % 3) * 0.08, 0), mat(COLORS.shade), Math.cos(a) * 0.5, 0.08, Math.sin(a) * 0.5, a); put(g, geo('Octahedron', 0.13), mat(PALETTE.yellow, dark ? 0.8 : 0.15), Math.cos(a + 0.5) * 0.35, 0.16, Math.sin(a + 0.5) * 0.35); } g.position.set(p.x, 0, p.z); scene.add(g); }
+  // What each gathering plot holds, seen until something is built on it.
+  nodeModels = [...nodeCells].map(([key, id]) => {
+    const [c, r] = key.split(',').map(Number), p = cellPos(c, r), g = new THREE.Group();
+    if (id === 'lumber') for (const [x, z, k] of [[-0.5, -0.45, 0.95], [0.45, -0.5, 1.1], [0, 0.05, 1.25], [-0.5, 0.5, 1.05], [0.5, 0.45, 0.9]]) { drum(g, mat(COLORS.wood), 0.07, 0.1, 0.4, x, 0, z, 5); roof(g, mat(mix(COLORS.tree, PALETTE.green, 0.22)), 0.45 * k, 1 * k, x, 0.3, z, 6); roof(g, mat(mix(COLORS.tree, PALETTE.green, 0.22)), 0.32 * k, 0.85 * k, x, 0.3 + 0.55 * k, z, 6); }
+    else for (let i = 0; i < 5; i++) {
+      const a = i * 1.26, grey = id === 'quarry';
+      put(g, geo('Dodecahedron', (grey ? 0.3 : 0.2) + (i % 3) * 0.08, 0), mat(grey ? mix(COLORS.stone, PALETTE.foreground, 0.15) : COLORS.shade), Math.cos(a) * 0.5, 0.1, Math.sin(a) * 0.5, a);
+      if (!grey) put(g, geo('Octahedron', 0.15), mat(PALETTE.yellow, dark ? 0.8 : 0.15), Math.cos(a + 0.5) * 0.35, 0.18, Math.sin(a + 0.5) * 0.35);
+    }
+    g.position.set(p.x, 0, p.z); g.userData.cell = { c, r }; scene.add(g);
+    return g;
+  });
 
   hallModel = buildHall(); scene.add(hallModel);
   castles = [0, 1, 2, 3].map(h => { const g = buildCastle(h); scene.add(g); return g; });
@@ -89,7 +139,7 @@ function build() {
     pole: instanced(geo('Box', 0.05, 1.6, 0.05), skin, MAX_FIGURES, false), flag: instanced(geo('Box', 0.03, 0.42, 0.62), cloth, MAX_FIGURES),
   };
   const flat = () => new THREE.MeshBasicMaterial({ depthTest: false, transparent: true });
-  bars = { back: instanced(new THREE.PlaneGeometry(1, 0.14), flat(), 90), fill: instanced(new THREE.PlaneGeometry(1, 0.09), flat(), 90) };
+  bars = { back: instanced(new THREE.PlaneGeometry(1, 0.14), flat(), 160), fill: instanced(new THREE.PlaneGeometry(1, 0.09), flat(), 160) };
   bars.back.renderOrder = 9; bars.fill.renderOrder = 10; bars.back.castShadow = bars.fill.castShadow = false;
   darts = [instanced(geo('Box', 0.04, 0.04, 0.6), steel, 80, false), instanced(geo('Box', 0.08, 0.08, 1.2), mat(COLORS.wood), 40, false), instanced(geo('Dodecahedron', 0.22, 0), mat(COLORS.stone), 40, false)];
   dust = instanced(geo('Box', 1, 1, 1), new THREE.MeshBasicMaterial(), MAX_DUST); dust.castShadow = false;
@@ -101,9 +151,9 @@ function build() {
   chosenRings = instanced(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), see('#ffffff', 0.9), 60, false); chosenRings.castShadow = chosenRings.receiveShadow = false;
   chosenRings.material.color.set(dark ? '#ffffff' : COLORS.you);
   roadGlow = new THREE.Group();
-  for (const arm of ARMS) for (const p of arm.filter((q, i) => i % 2 === 0 && Math.abs(q.x) < LAND.x && Math.abs(q.z) < LAND.z)) { const d = new THREE.Mesh(geo('Circle', 0.16, 12), see(COLORS.you, 0.8)); d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.08, p.z); roadGlow.add(d); }
+  for (const arm of ARMS) for (const p of arm.filter((q, i) => i % 2 === 0 && inLand(q.x, q.z))) { const d = new THREE.Mesh(geo('Circle', 0.16, 12), see(COLORS.you, 0.8)); d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.08, p.z); roadGlow.add(d); }
   scene.add(roadGlow);
-  castleRings = [0, 1, 2, 3].map(h => { const r = new THREE.Mesh(new THREE.RingGeometry(4.5, 4.75, 48), see(PALETTE.orange, 0.8)); r.rotation.x = -Math.PI / 2; r.position.set(CASTLES[h][0], 0.1, CASTLES[h][1]); scene.add(r); return r; });
+  castleRings = [0, 1, 2, 3].map(h => { const r = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.9, 48), see(PALETTE.orange, 0.8)); r.rotation.x = -Math.PI / 2; r.position.set(CASTLES[h][0], 0.1, CASTLES[h][1]); scene.add(r); return r; });
   ghost = Object.fromEntries(BUILDINGS.map(b => { const g = models[b.id](); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; o.castShadow = false; } }); g.visible = false; scene.add(g); return [b.id, g]; }));
 
   if (dark && launchParam('bloom') !== '0') {

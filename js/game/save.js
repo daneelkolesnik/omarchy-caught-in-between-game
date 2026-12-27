@@ -3,7 +3,7 @@
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 11, SAVE_EVERY = 3;
+const SAVE_VERSION = 12, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -12,9 +12,10 @@ const roadPoint = code => ARMS[Math.floor(code / 1000)][code % 1000];
 function packRound() {
   const unitId = u => living(u)?.slot ?? null, news = $('news');
   return {
-    v: SAVE_VERSION, side, time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report, nextId: _nextId,
+    v: SAVE_VERSION, side, time, gold, wood, stone, blight, truceUntil, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report, nextId: _nextId,
     news: { kind: news.classList.contains('rumour') ? 'rumour' : 'news', head: news.children[0].textContent, body: news.children[1].textContent, left: newsLeft },
     buildings: buildings.map(({ model, flag, type, ...b }) => ({ ...b, type: type.id })),
+    gates: gates.map(({ type, ...g }) => g),
     units: units.filter(u => !u.dead).map(u => ({
       ...u, foe: unitId(u.foe), prey: u.prey?.hp > 0 ? u.prey.id : null, route: u.route && u.route.map(p => roadCodes.get(p)),
       barracks: u.barracks && (u.barracks.id ?? { home: u.barracks.home }),      // an id, or just a place once its barracks is gone
@@ -23,66 +24,23 @@ function packRound() {
   };
 }
 
-// Version 1 had one unit per soldier; as stacks of 1k they merge by themselves. Version 2 had no bands.
-function modernize(data) {
-  if (data.v === 1) {
-    for (const u of data.units) { u.troops = 1; u.each = u.max; delete u.max; }
-    data = { ...data, v: 2, shots: [] };
-  }
-  if (data.v === 2) {
-    for (const u of data.units) u.band = typeof u.barracks === 'number' ? u.barracks : null;
-    data = { ...data, v: 3 };
-  }
-  if (data.v === 3) {          // soldiers of the other houses used to grow stronger with time
-    for (const u of data.units) if (u.house !== YOU) { u.hp *= RULES.soldierHp / u.each; u.each = RULES.soldierHp; u.dmg = RULES.soldierDmg; }
-    data = { ...data, v: 4, report: newReport(data.time) };
-  }
-  if (data.v === 4) {          // castles had endless loot, and the report counted less
-    for (const h of data.houses) h.store = RULES.store;
-    data = { ...data, v: 5, report: newReport(data.time) };
-  }
-  if (data.v === 5) {          // every barracks used to gather 8k
-    for (const b of data.buildings) if (b.type === 'barracks') { b.gather = 8; b.gathered = 0; }
-    data = { ...data, v: 6 };
-  }
-  if (data.v === 6) {          // soldiers used to wait on the road, now they wait inside
-    for (const b of data.buildings) if (b.type === 'barracks') {
-      delete b.gathered; b.held = 0; b.gather = Math.min(b.gather === 16 ? 18 : b.gather, TYPE.barracks.keeps[b.level]);
-      if (b.gather && b.target !== null) for (const u of data.units) if (u.barracks === b.id && u.band === b.id && u.raid === null) { b.held += u.troops; u.inside = true; }
-    }
-    data = { ...data, v: 7, units: data.units.filter(u => !u.inside) };
-  }
-  if (data.v === 7) {          // no news card or log yet, and every rumour had the same title
-    if (data.rumour) data.rumour.tale = ['A rumour reaches you', data.rumour.beat.rumour];
-    data = { ...data, v: 8, card: null, chronicle: [] };
-  }
-  if (data.v === 8) {          // only news had a card, and it had no picture
-    if (data.card) data.card.kind = 'news';
-    if (data.rumour) data.rumour.lines = [];
-    data = { ...data, v: 9 };
-  }
-  if (data.v === 9) {          // castles had no rulers. Halvern's second one arrives with the seventh beat
-    const isCousin = beat => beat.story === 6;
-    data.houses.forEach((h, i) => { h.ruler = i === CROWN && !data.beats.some(isCousin) ? 1 : 0; });
-    if (data.rumour && data.beats[0] && isCousin(data.beats[0])) data.rumour.beat.ruler = { [CROWN]: 1 };
-    data = { ...data, v: 10 };
-  }
-  if (data.v === 10) data = { ...data, v: 11, ravens: newRavens() };          // there were no ravens
-  return data;
-}
+// Turns the shape of an older save into today's. The country map starts at version 12, and nothing older fits it.
+function modernize(data) { return data; }
 
 function unpackRound(data) {
   chooseSide(data.side);
   for (const b of buildings) { if (b !== hall) scene.remove(b.model); if (b.flag) scene.remove(b.flag); }
   buildings = [hall];
-  ({ time, gold, blight, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report } = data);
+  ({ time, gold, wood, stone, blight, truceUntil, score, relation, houses, beats, rumour, card, chronicle, ravens, speed, lastSpeed, report } = data);
   if (beats.some(b => !STORY[b.story]?.ways[b.way])) throw new Error('the story has changed');
   for (const { type, ...rest } of data.buildings) {
     const b = type === 'hall' ? hall : addBuilding(TYPE[type], rest.c, rest.r);
     Object.assign(b, rest);
+    if (b !== hall) dress(b);
     if (b.flag) placeFlag(b);
   }
-  const built = new Map(buildings.map(b => [b.id, b])), alive = new Map(data.units.map(u => [u.slot, u]));
+  gates = data.gates.map(g => ({ ...g, type: GATE_TYPE }));
+  const built = new Map([...buildings, ...gates].map(b => [b.id, b])), alive = new Map(data.units.map(u => [u.slot, u]));
   units = data.units;
   for (const u of units) {
     u.foe = alive.get(u.foe) ?? null; u.prey = built.get(u.prey) ?? null; u.route = u.route && u.route.map(roadPoint);

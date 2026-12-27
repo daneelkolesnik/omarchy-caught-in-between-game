@@ -30,7 +30,7 @@ function sendRaven(h) {
 function offersFor(h) {
   const { name } = HOUSES[h], friend = h === side || friendly(h), r = relation[h], sour = bitter(h) ? 10 : 0;
   const odds = n => THREE.MathUtils.clamp(upTo5(n - sour), 5, 95), push = (n, more = {}) => ({ push: [0, 1, 2, 3].map(i => i === h ? n : more[i] ?? 0) });
-  const pool = [];
+  let pool = [];
   const gift = good => {
     const loved = good === wantedBy(h), amount = good === 'grain' ? Math.round(byDay(RAVENS.grain)) : upTo5(byDay(RAVENS[good]));
     return { kind: 'gift', title: GOODS[good], cost: good === 'grain' ? 0 : amount, meal: good === 'grain' ? { food: -amount, lasts: RAVENS.fast } : null, odds: odds((loved ? 90 : 65) + r * 0.1), yes: push(loved ? RAVENS.wanted : RAVENS.unwanted), no: {} };
@@ -58,6 +58,7 @@ function offersFor(h) {
     { kind: 'gold', title: 'Ask for gold', odds: odds(40 + r * 0.4), yes: { gold: upTo5(byDay(RAVENS.lend)) }, no: push(RAVENS.begging) },
     { kind: 'grain', title: 'Ask for grain', odds: odds(50 + r * 0.4), yes: { food: RAVENS.feast }, no: push(RAVENS.begging) },
     { kind: 'help', title: 'Ask for an army, now', odds: odds(50 + r * 0.4), yes: { strike: true }, no: push(RAVENS.begging) });
+  if (targetOf(h) === null) pool = pool.filter(o => o.kind !== 'help' && o.kind !== 'threat');      // no war, no armies to send or keep home
   const three = [];
   while (pool.length && three.length < 3) three.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
   const payable = o => gold >= (o.cost ?? 0);                         // never three offers you cannot pay for

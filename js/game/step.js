@@ -20,8 +20,8 @@ function update(dt) {
 
 function simulate(dt) {
   time += dt;
-  gold += income() * dt;
-  updateStory(); updateRavens(dt); updateGrudges(dt); updateStores(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateShots(dt); updateReport();
+  for (const what of RESOURCES) gain({ [what]: income(what) * dt });
+  updateStory(); updateRavens(dt); updateGrudges(dt); updateStores(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateGates(dt); updateWatch(dt); updateShots(dt); updateReport();
   if (state === 'playing' && time >= RULES.storyLength) {
     const kept = buildings.length - 1;
     score += 500 + kept * 40;
