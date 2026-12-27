@@ -50,7 +50,7 @@ function offersFor(h) {
   }
   // At peace it still wants its rival bled, as long as that rival has armies in the field to kill.
   const prey = [0, 1, 2, 3].filter(k => k !== side && !friendly(k) && (foes(h, k) || (HOUSES[h].rival === k && targetOf(k) !== null))).sort((a, b) => (houses[h].marches === b) - (houses[h].marches === a))[0];
-  if (prey !== undefined && !taskFor(h) && time + RAVENS.favourTime <= RULES.storyLength) {      // and only while the war lasts long enough to finish it
+  if (prey !== undefined && !taskFor(h) && (lastWar || time + RAVENS.favourTime <= RULES.storyLength)) {      // and only while the war lasts long enough to finish it
     const need = Math.max(4, Math.round(columnOf(prey) * byDay(anger(prey) ? RAVENS.hunted : RAVENS.spared)));
     pool.push({ kind: 'favour', title: `A favour: kill ${need}k of ${HOUSES[prey].name}`, odds: 100, yes: { task: { house: h, foe: prey, need, reward: friend ? { gold: upTo5(byDay(RAVENS.favourPays)) } : push(Math.round(byDay(RAVENS.favourWins))), fail: push(Math.round(byDay(RAVENS.broken))) } }, no: {} });
   }

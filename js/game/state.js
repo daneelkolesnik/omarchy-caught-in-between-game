@@ -4,12 +4,13 @@
 let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, food, hunger, blight, truceUntil = 0, gates = [], watch = [], keeps = [], market = {}, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
 // `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
 let mode = null, selected = null, viewed = null, cursor = { c: 9, r: 7 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
-const foes = (a, b) => a !== b && (houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
+const foes = (a, b) => a !== b && (lastWar ? opposing(a, b) : houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
 // Armies march only in a war. A house marches on its enemy, or on whoever marches on it, and stays home otherwise.
 const atTruce = () => time < truceUntil;
 const inWar = (a, b) => b !== null && foes(a, b);
 function targetOf(h) {
   if (atTruce() || houses[h].might <= 0) return null;
+  if (lastWar) return lastTarget(h);
   if (inWar(h, houses[h].marches)) return houses[h].marches;
   const attacker = houses.findIndex((o, k) => o.marches === h && foes(h, k));
   return attacker < 0 ? null : attacker;
@@ -46,7 +47,7 @@ const canBuild = (type, c, r) => { const k = c + ',' + r; return !blockedCells.h
 const bitter = house => houses[house].bitter > time;       // the news turned it against you not long ago
 const cheer = (house, amount) => { if (!bitter(house) && relation[house] < RULES.cheerLimit) shift(house, Math.min(amount, RULES.cheerLimit - relation[house])); };
 function shift(house, amount) {
-  relation[house] = THREE.MathUtils.clamp(relation[house] + amount, house === side ? RULES.swornFloor : -100, 100);
+  relation[house] = holdSide(house, THREE.MathUtils.clamp(relation[house] + amount, house === side ? RULES.swornFloor : -100, 100));
 }
 
 // What a beat really does to you, given the side you took. The rumour shows the same numbers.
@@ -67,7 +68,7 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; ({ wood, stone, food, gold } = RULES.start); hunger = { wait: 0, left: 0, told: false }; blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens();
+  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens(); carts = []; stalls = [{}, {}, {}, {}]; lastWar = null;
   houses = HOUSES.map((h, i) => ({ marches: h.marches, might: 1, timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0, felled: null, bonds: newBonds(i) }));      // felled: who brought it down, 'story' or 'you'
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (HOUSES[h].rival === side) relation[h] = -36;

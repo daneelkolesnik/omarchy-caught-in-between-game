@@ -23,7 +23,7 @@ function handleInput() {
   if (wasPressed('recall')) command('recall');
   if (wasPressed('repair')) command('repair');
   if (wasPressed('upgrade')) command('upgrade');
-  if (wasPressed('move')) command('move');
+  if (wasPressed('move')) { if (viewed !== null) openTrade(viewed); else command('move'); }
   if (wasPressed('sell')) command('sell');
   if (wasPressed('castle')) viewCastle(viewed === null ? 0 : viewed < 3 ? viewed + 1 : null);
   if (wasPressed('log')) return openHistory(true);
@@ -123,8 +123,9 @@ function command(what, value) {
   }
 }
 
+let _endedAt = 0;      // keys still held from the battle do not start a new war
 function screenInput(key) {
-  if (state !== 'title') { if (key === 'c') { show('title'); return true; } return false; }
+  if (state !== 'title') { if (performance.now() - _endedAt < 1200) return true; if (key === 'f' && canFightOn()) { fightOn(); return true; } if (key === 'c') { show('title'); return true; } return false; }
   const step = ACTIONS.right.includes(key) || ACTIONS.down.includes(key) ? 1 : ACTIONS.left.includes(key) || ACTIONS.up.includes(key) ? -1 : 0;
   if (step) chooseSide((side + step + 4) % 4);
   const digit = key.match(/^Digit([1-4])$/);

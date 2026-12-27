@@ -3,13 +3,15 @@
 // ---- The war report ------------------------------------------------------------------------
 // What happened, minute by minute, for the player to copy after a round or from the pause screen. It stays on
 // this computer. `row` is the minute being counted.
-const REPORT_EVERY = 60;
+// All times in it are those of the player's clock at 1×, like everywhere on the screen. `played` counts the seconds it really took.
+const REPORT_EVERY = 120 * RULES.pace;
 let report;
 const newRow = () => ({ soldiers: [0, 0, 0, 0], towers: [0, 0, 0, 0], guards: 0, raiders: 0, sent: [0, 0, 0, 0], landed: [0, 0, 0, 0], loot: [0, 0, 0, 0] });
-const newReport = (from = 0) => ({ rows: [], notes: [], row: newRow(), next: (Math.floor(from / REPORT_EVERY) + 1) * REPORT_EVERY });
+const newReport = (from = 0) => ({ rows: [], notes: [], row: newRow(), played: 0, next: (Math.floor(from / REPORT_EVERY) + 1) * REPORT_EVERY });
 const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const label = b => b === hall ? 'the town hall' : b.type === KEEP_TYPE ? `castle of ${HOUSES[b.h].name}` : b.type === WATCH_TYPE ? `watchtower of ${HOUSES[b.h].name}` : b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
-function note(text) { if (report.notes.length < 400) report.notes.push(`${clockText(time)} ${text}`); }
+const warClock = () => clockText(time / RULES.pace);
+function note(text) { if (report.notes.length < 400) report.notes.push(`${warClock()} ${text}`); }
 function count(u, lost, by, tower) {
   if (u.house === YOU) report.row[u.raid === null ? 'guards' : 'raiders'] += lost;
   else if (by === YOU) report.row[tower ? 'towers' : 'soldiers'][u.house] += lost;
@@ -24,11 +26,11 @@ function updateReport() { if (time >= report.next) { closeRow(); report.next += 
 function reportText() {
   const names = HOUSES.map(h => h.name).join('/'), rows = [...report.rows];
   if (time > (rows.at(-1)?.t ?? 0) + 1) { const kept = report.row; closeRow(); rows.push(report.rows.pop()); report.row = kept; }
-  return [`Caught in Between: Lords, war report. Times are game time, ${RULES.pace} s per real second at 1x.`,
-    `Sworn to ${HOUSES[side].name}. ${state === 'won' ? 'Won' : state === 'over' ? 'Lost' : 'Still going'} at ${clockText(time)}. Renown ${formatScore(score)}.`,
+  return [`Caught in Between: Lords, war report. All times are minutes and seconds as they pass at 1x.`,
+    `Sworn to ${HOUSES[side].name}. ${state === 'won' ? 'Won' : state === 'over' ? 'Lost' : 'Still going'} at ${warClock()}, played in ${clockText(report.played)} without pauses. Renown ${formatScore(score)}.`,
     `Houses in order: ${names}. Troops in thousands.`, '',
     'time | troops/room in barracks | wood/stone/food/gold | hall | gates % (towards each house, open: no gate) | relations | biggest column | killed by soldiers | killed by towers | lost guards, raiders | raiders sent | raiders arrived | gold looted | buildings (level I, II, III)',
-    ...rows.map(w => [clockText(w.t), `${w.army}/${w.limit}`, w.stock, w.hall + '%', w.gates, w.relation.join('/'), w.columns.join('/'), w.soldiers.join('/'), w.towers.join('/'), `${w.guards}, ${w.raiders}`, w.sent.join('/'), w.landed.join('/'), w.loot.join('/'), Object.entries(w.built).map(([k, n]) => `${k} ${n.join('-')}`).join(', ')].join(' | ')),
+    ...rows.map(w => [clockText(w.t / RULES.pace), `${w.army}/${w.limit}`, w.stock, w.hall + '%', w.gates, w.relation.join('/'), w.columns.join('/'), w.soldiers.join('/'), w.towers.join('/'), `${w.guards}, ${w.raiders}`, w.sent.join('/'), w.landed.join('/'), w.loot.join('/'), Object.entries(w.built).map(([k, n]) => `${k} ${n.join('-')}`).join(', ')].join(' | ')),
     '', ...report.notes].join('\n');
 }
 async function copyReport() {

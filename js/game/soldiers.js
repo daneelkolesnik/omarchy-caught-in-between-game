@@ -99,13 +99,14 @@ const goalOf = u => u.house === YOU ? u.raid : u.aim;      // the house a stack 
 // Raiders and the armies of the houses tear down every watchtower of their enemy that they pass on the way to the castle.
 function watchAhead(u) {
   const h = goalOf(u);
-  if (h === null || h === undefined || houses[h].might <= 0 || (u.house === YOU ? friendly(h) : atTruce() || !foes(u.house, h))) return null;
+  if (h === null || h === undefined || h === YOU || houses[h].might <= 0 || (u.house === YOU ? friendly(h) : atTruce() || !foes(u.house, h))) return null;
   return watch.find(w => w.h === h && !w.broken && dist(u, w) < 3) ?? null;
 }
 
 // Those who reached the castle stay to storm it, yours and those of the houses: first the towers that still stand, then the castle itself.
-const mayStorm = (u, h) => houses[h].might > 0 && (u.house === YOU ? !friendly(h) : !atTruce() && foes(u.house, h));
-const stormAhead = u => mayStorm(u, goalOf(u)) ? watch.findLast(w => w.h === goalOf(u) && !w.broken) ?? keeps[goalOf(u)] : null;
+const mayStorm = (u, h) => h === YOU || houses[h].might > 0 && (u.house === YOU ? !friendly(h) : !atTruce() && foes(u.house, h));
+// In the last war an army may march on you: then it storms your hall.
+const stormAhead = u => goalOf(u) === YOU ? hall : mayStorm(u, goalOf(u)) ? watch.findLast(w => w.h === goalOf(u) && !w.broken) ?? keeps[goalOf(u)] : null;
 
 function think(u) {
   const guard = u.house === YOU && u.raid === null;

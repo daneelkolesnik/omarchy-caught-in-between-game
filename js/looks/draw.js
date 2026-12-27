@@ -97,9 +97,10 @@ function draw(dt) {
 
   drawPointer();
   drawRavens();
+  drawCarts();
   drawTags();
   drawPops(dt);
-  if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; _uiState = state; drawInterface(); }
+  if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; if (state !== _uiState && (state === 'won' || state === 'over')) { _endedAt = performance.now(); drawEnd(); } _uiState = state; drawInterface(); }
 }
 function drawWatch() {
   watch.forEach((w, i) => {
@@ -140,7 +141,7 @@ function drawGates(dt) {
     if (wanted && !gateGhosts[i]) { gateGhosts[i] = seeThrough(buildGate(0, GATES[i].out)); gateGhosts[i].position.set(g.x, 0, g.z); scene.add(gateGhosts[i]); }
     if (gateGhosts[i]) gateGhosts[i].visible = wanted;
     if (g.broken) return;
-    const near = units.filter(u => dist(u, g) < 2.6), open = near.some(u => !shutOut(u)) && !near.some(shutOut);
+    const near = units.filter(u => dist(u, g) < 2.6), open = (near.some(u => !shutOut(u)) || carts.some(c => dist(cartAt(c), g) < 2.6)) && !near.some(shutOut);
     m.open += ((open ? 1 : 0) - m.open) * Math.min(1, dt * 6);
     m.model.userData.leaves.forEach((leaf, s) => { leaf.rotation.y = (s ? 1 : -1) * -GATES[i].out * m.open * 1.45; });
     m.model.scale.y = g.ready > 0 && g.level === 0 ? 1 - 0.75 * g.ready / g.readyFrom : 1;
@@ -215,7 +216,8 @@ function drawTags() {
   const waiting = buildings.filter(b => (b.gather || b.inside) && b.ready <= 0);       // a barracks shows how full it is
   const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, ...(b.inside ? [] : [{ b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }])]);
   const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: `Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
-  const all = [...units, ...waiting, ...numbers, ...clocks];
+  const loads = carts.filter(c => c.s >= 0).map(c => ({ clock: `${c.n} ${c.what}`, house: c.buy ? c.house : YOU, ...cartAt(c), y: 1.7 }));
+  const all = [...units, ...waiting, ...numbers, ...clocks, ...loads];
   all.forEach((u, i) => {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
     tag.unit = u.troops ? u : null;

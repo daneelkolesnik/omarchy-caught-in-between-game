@@ -7,7 +7,10 @@ const EMBLEMS = [
   '<path d="M20 7l4 13 9 4-9 4-4 11-4-11-9-4 9-4z"/>',
   '<path d="M7 18q3.3-5 6.6 0t6.6 0 6.6 0 6.2 0v4q-3 5-6.2 0t-6.6 0-6.6 0-6.6 0zM7 28q3.3-5 6.6 0t6.6 0 6.6 0 6.2 0v3q-3 5-6.2 0t-6.6 0-6.6 0-6.6 0z"/>',
 ];
-const arms = h => `<svg viewBox="0 0 40 47" aria-hidden="true"><path d="M3 3h34v22c0 10-8 16-17 20C11 41 3 35 3 25z" fill="${HOUSES[h].color}" stroke="var(--foreground)" stroke-width="1.6"/><g fill="var(--background)">${EMBLEMS[h]}</g></svg>`;
+// Your own coat, a gate tower, is only needed where you stand alone in the last war.
+const YOUR_EMBLEM = '<path d="M10 11h5v4h3v-4h4v4h3v-4h5v23h-7v-6a3 3 0 0 0-6 0v6h-7z"/>';
+const arms = h => `<svg viewBox="0 0 40 47" aria-hidden="true"><path d="M3 3h34v22c0 10-8 16-17 20C11 41 3 35 3 25z" fill="${h === YOU ? 'var(--green)' : HOUSES[h].color}" stroke="var(--foreground)" stroke-width="1.6"/><g fill="var(--background)">${h === YOU ? YOUR_EMBLEM : EMBLEMS[h]}</g></svg>`;
+const enemyNames = h => [...(lastWar?.theirs.includes(h) ? ['you'] : []), ...warsOf(h).map(k => HOUSES[k].name)].join(', ');
 const TICKS = [RULES.everythingAt, RULES.towersAt, RULES.hostileAt, RULES.friendlyAt].map((v, n) => `<i class="tick" style="left:${50 + v / 2}%;opacity:${n < 2 ? 0.45 : 1}"></i>`).join('') + '<i class="mid"></i>';
 const ICONS = {
   archer: '<path d="M5 3c9 1 15 8 16 16l-2 .3C18 12 12 6 4.700 5zM4 20L16 8l-1-3 5-1-1 5-3-1L6 21z"/>', ballista: '<path d="M11 4h2v16h-2zM3 9q9-5 18 0l-1 2q-8-4-16 0zM9 6l3-4 3 4z"/>',
@@ -41,11 +44,14 @@ function buildInterface() {
   [...$('sides').children].forEach((el, i) => el.addEventListener('click', () => { chooseSide(i); _unlockSound(); startRound(); }));
   for (const el of $('speed').children) el.addEventListener('click', () => setSpeed(Number(el.dataset.s)));
   $('card').addEventListener('click', e => {
+    if (card?.kind === 'trade') { const deal = e.target.closest('[data-deal]'); if (deal) chooseDeal(Number(deal.dataset.deal)); else if (e.target.closest('#cardquiet')) closeCard(false); return; }
     if (card?.kind !== 'offers') return closeCard(Boolean(e.target.closest('#cardhold')));
     const offer = e.target.closest('[data-offer]');
     if (offer) chooseOffer(Number(offer.dataset.offer)); else if (e.target.closest('#cardquiet')) sayNothing();
   });
   $('tasks').addEventListener('click', e => { const i = [...$('tasks').children].indexOf(e.target.closest('.task')); if (i >= 0 && state === 'playing') viewCastle(ravens.tasks[i].house); });
+  $('tradekey').addEventListener('click', () => { if (viewed !== null && state === 'playing' && !card) openTrade(viewed); });
+  $('fighton').addEventListener('click', fightOn);
   $('ravenkey').addEventListener('click', () => { if (viewed !== null && state === 'playing') sendRaven(viewed); });
   $('logkey').addEventListener('click', () => { if (state === 'playing') openHistory(!logOpen); });
   buildHistory();
@@ -137,14 +143,14 @@ function castleFacts(h) {
   const house = houses[h];
   if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none'], ['Castle', keeps[h].broken ? 'in ruins' : 'empty']];
   const next = watch.find(w => w.h === h && w.broken && w.back), keep = keeps[h], hurt = keep.hp > keep.max - 0.5 ? '' : `${Math.ceil(keep.hp / keep.max * 100)}%, `;
-  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', warsOf(h).map(k => HOUSES[k].name).join(', ') || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', (own => own.every(w => w.broken) ? 'all torn down' : `${own.filter(w => !w.broken).length} of ${own.length}, level ${['I', 'II', 'III'][Math.max(...own.filter(w => !w.broken).map(w => w.level))]}`)(watch.filter(w => w.h === h))], ...(next ? [['Next tower in', clockText(Math.max(0, next.back - time) / RULES.pace)]] : []), ['Castle', hurt + (openToAttack(h) ? 'open to attack' : 'behind its towers')], targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(everyOf(h))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', enemyNames(h) || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', (own => own.every(w => w.broken) ? 'all torn down' : `${own.filter(w => !w.broken).length} of ${own.length}, level ${['I', 'II', 'III'][Math.max(...own.filter(w => !w.broken).map(w => w.level))]}`)(watch.filter(w => w.h === h))], ...(next ? [['Next tower in', clockText(Math.max(0, next.back - time) / RULES.pace)]] : []), ['Castle', hurt + (openToAttack(h) ? 'open to attack' : 'behind its towers')], targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(everyOf(h))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ['Sells', Object.keys(HOUSES[h].sells).join(', ')], ['Buys', Object.keys(HOUSES[h].buys).join(', ')], ...(on => on.length ? [['Carts on the road', `${on.length}, next in ${realTime(Math.min(...on.map(c => cartWay(h) - c.s)) / RULES.cartSpeed)}`]] : [])(carts.filter(c => c.house === h)), ...(h === side ? [] : [['Would like', wantedBy(h)]])];
 }
 function drawCastle() {
   const panel = $('castle'), h = viewed;
   panel.hidden = h === null;
   [...$('houses').children].forEach((el, i) => el.classList.toggle('on', i === h));
   if (h === null) return;
-  const fallen = houses[h].might <= 0, [crest, name, ruler, bar, mood, table, send] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler];
+  const fallen = houses[h].might <= 0, [crest, name, ruler, bar, mood, table, send, trade] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler];
   if (crest.dataset.h !== String(h)) { crest.dataset.h = h; crest.innerHTML = arms(h); }
   name.textContent = HOUSES[h].name;
   ruler.innerHTML = fallen ? 'The throne is empty' : `<b>${who}</b><br>${title}`;
@@ -153,10 +159,16 @@ function drawCastle() {
   table.innerHTML = castleFacts(h).map(([fact, value]) => `<tr><td>${fact}</td><td>${value}</td></tr>`).join('');
   const block = ravenBlock(h), next = ravens.ready ? `${ravens.ready} left` : `new in ${realTime(ravens.timer)}`;
   send.disabled = Boolean(block); send.lastElementChild.textContent = block && block !== 'None left' ? block : next;
+  const shut = tradeBlock(h); trade.disabled = Boolean(shut); trade.lastElementChild.textContent = shut ?? '';
 }
 const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
 // A rumour sorts its lines into risks and benefits. News lists them as they are.
-function cardList({ kind, lines, offers }) {
+function cardList({ kind, lines, offers, house }) {
+  if (kind === 'trade') {
+    const coming = carts.filter(c => c.house === house), when = c => realTime((cartWay(house) - c.s) / RULES.cartSpeed);
+    return dealsWith(house).map((d, i) => `<button class="offer deal" data-deal="${i}" ${d.why ? 'disabled' : ''}><span class="key">${i + 1}</span><b>${d.buy ? 'Buy' : 'Sell'} ${goodsIcon(d.what)}${d.n} ${d.what}</b><strong>${goodsIcon('gold')}${d.gold}</strong><span>${d.why ? `Not now: ${d.why}` : d.buy ? 'You pay now, the goods come with the cart' : 'The goods leave now, the gold comes when they arrive'}</span></button>`).join('')
+      + `<p class="roads">A cart needs ${realTime(cartTime(house))}. ${coming.length ? `On the road: ${coming.map(c => `${c.n} ${c.what} ${c.buy ? 'to you' : `for ${c.gold} gold`} (${when(c)})`).join(', ')}. ` : ''}${HOUSES[house].name} has ${Math.floor(houses[house].store)} gold to spend.</p>`;
+  }
   if (kind === 'offers') return offers.map((o, i) => `<button class="offer" data-offer="${i}" ${canPay(o.cost) ? '' : 'disabled'}><span class="key">${i + 1}</span><b>${o.title}</b><strong>${o.odds === 100 ? 'up to you' : o.odds + '%'}</strong><span>${priceWords(o)}${canPay(o.cost) ? '' : `, you have ${lacking(o.cost).map(r => `${Math.floor(stockOf(r))} ${r}`).join(' and ')}`}</span><span class="good">${o.odds === 100 ? 'The deal' : 'Yes'}: ${effectWords(o.yes, card.house)}</span>${o.odds === 100 ? '' : `<span class="bad">No: ${effectWords(o.no, card.house) || 'nothing happens'}</span>`}</button>`).join('');
   if (kind !== 'rumour') return `<ul>${newsLines(lines)}</ul>`;
   const part = (title, key) => { const some = lines.filter(l => l[0] === key); return some.length ? `<h2>${title}</h2><ul>${newsLines(some)}</ul>` : ''; };
@@ -166,10 +178,12 @@ function drawCard() {
   const on = Boolean(card) && state === 'playing', el = $('card');
   el.classList.toggle('show', on); el.classList.toggle('ready', cardAge >= CARD_GUARD);
   if (!card) el.dataset.head = '';
-  if (!on || el.dataset.head === card.kind + card.head) return;
-  el.dataset.head = card.kind + card.head; el.classList.toggle('rumour', card.kind === 'rumour'); el.classList.toggle('offers', card.kind === 'offers');
+  const fresh = card && card.kind + card.head + (card.turn ?? '');
+  if (!on || el.dataset.head === fresh) return;
+  el.dataset.head = fresh; el.classList.toggle('rumour', card.kind === 'rumour'); el.classList.toggle('offers', card.kind === 'offers' || card.kind === 'trade');
+  $('cardquiet').lastElementChild.textContent = card.kind === 'trade' ? 'Done' : 'Say nothing';
   const pace = speed || lastSpeed, wait = rumour ? Math.round((rumour.at - time) / RULES.pace / pace) : 0;
-  $('cardkind').textContent = card.kind === 'rumour' ? `Rumour · about ${wait} s to prepare at ${pace}×` : { news: 'News', offers: 'Raven · choose one', answer: 'The answer' }[card.kind];
+  $('cardkind').textContent = card.kind === 'rumour' ? `Rumour · about ${wait} s to prepare at ${pace}×` : { news: 'News', offers: 'Raven · choose one', answer: 'The answer', trade: 'Market · time stands still' }[card.kind];
   $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
   paintCard(card.picture);
 }
@@ -180,6 +194,12 @@ function flagHint() {
   if (h !== undefined && houses[h].might <= 0) return `${HOUSES[h].name} has fallen. Nobody is left to raid`;
   if (h !== undefined && anger(h) === 0) return `${HOUSES[h].name} is neutral. It turns hostile as soon as your raiders fight its soldiers`;
   return 'Click anywhere on your land to guard it, or a castle to raid it (keys 1–4). Raiders tear down its three watchtowers, then the castle itself';
+}
+// The screen after a war: fight on, as long as an enemy still has a castle.
+function drawEnd() {
+  const more = canFightOn(), { yours, theirs } = more ? lineUp() : {};
+  $('fighton').hidden = !more; $('lineup').hidden = state !== 'won' || Boolean(lastWar);
+  $('lineup').textContent = more ? `Or fight on, with no end but the last castle. With you: ${sideNames(yours) || 'nobody'}. Against you: ${sideNames(theirs)}.` : 'No enemy has a castle left, so there is nobody to fight on against.';
 }
 function drawInterface() {
   drawCard();
@@ -192,7 +212,7 @@ function drawInterface() {
     setBar(el.fill, 0, r, color);
     el.st.textContent = moodOf(h) + (!friendly(h) && houses[h].might > 0 && forgiving(houses[h]) && !bitter(h) ? ', calming' : '');
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
-    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : atTruce() ? 'Truce, armies stay home' : warsOf(h).length ? `At war: ${warsOf(h).map(k => HOUSES[k].name).join(', ')}` : 'At peace'; el.war.title = el.war.textContent;
+    el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : atTruce() ? 'Truce, armies stay home' : enemyNames(h) ? `At war: ${enemyNames(h)}` : 'At peace'; el.war.title = el.war.textContent;
     el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
     for (const t of el.ties) { const [word, tint] = bondWord(h, t.k), v = houses[h].bonds[t.k]; t.word.textContent = word; t.word.style.color = tint; setBar(t.fill, 0, v, v < 0 ? 'var(--orange)' : 'var(--green)'); }
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
@@ -203,7 +223,10 @@ function drawInterface() {
   $('army').textContent = `${armySize()}k / ${troopRoom()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
   $('ravens').textContent = ravens.ready;
   $('flagkey').classList.toggle('on', showFlags); $('flagkey').setAttribute('aria-pressed', showFlags);
-  $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
+  const down = lastWar ? lastWar.theirs.filter(h => !stands(h)).length : 0;
+  $('story').firstElementChild.style.width = (lastWar ? down / lastWar.theirs.length : Math.min(1, time / RULES.storyLength)) * 100 + '%';
+  $('left').textContent = lastWar ? `${down} / ${lastWar.theirs.length} castles` : clockText(Math.max(0, RULES.storyLength - time) / RULES.pace);
+  $('story').title = lastWar ? 'Enemy castles that have fallen in the last war' : 'How long the war still lasts at 1×';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
   [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); const poor = !canPay(BUILDINGS[i].cost[0]), key = RESOURCES.map(r => stockOf(r) >= (BUILDINGS[i].cost[0][r] ?? 0)).join(); el.classList.toggle('poor', poor); if (el.dataset.key !== key) { el.dataset.key = key; el.querySelector('.cost').innerHTML = priceTag(BUILDINGS[i].cost[0]); } });
   $('hint').textContent = state !== 'playing' ? '' : mode?.kind === 'build' ? mode.type.about + (mode.type.from ? '. All of these lie outside the wall' : '') : mode?.kind === 'move' ? `Pick a new plot. Moving costs ${costWords(moveFee(mode.b))} and some time` : mode?.kind === 'flag' ? flagHint() : speed === 0 ? 'Time is held. You can still build' : '';
@@ -215,7 +238,7 @@ function drawInterface() {
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
   panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name).replace(b.broken ? 'gate' : '', b.broken ? 'passage' : '') + (b.broken ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
-  const facts = b === hall ? (b.ready > 0 ? 'Under construction. The next level opens once it is done.' : 'Lose it and the round is over. Its level is the highest anything in town can reach. Traders here sell goods for gold.') : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? `${b.fell ? 'The gate has fallen' : 'No gate stands here'}, so anyone can enter. A gate lets friends and neutrals through and holds everyone hostile until it breaks.` : b.type.about + '.';
+  const facts = b === hall ? (b.ready > 0 ? 'Under construction. The next level opens once it is done.' : 'Lose it and the round is over. Its level is the highest anything in town can reach. Traders here sell goods at once, but the houses are cheaper.') : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? `${b.fell ? 'The gate has fallen' : 'No gate stands here'}, so anyone can enter. A gate lets friends and neutrals through and holds everyone hostile until it breaks.` : b.type.about + '.';
   panel.children[1].textContent = !b.broken && b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE && !b.broken ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
   panel.children[2].innerHTML = factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;

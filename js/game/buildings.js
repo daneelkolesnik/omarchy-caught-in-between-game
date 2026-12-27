@@ -17,8 +17,7 @@ function destroy(b, by) {
   note(`lost ${b === hall ? 'the hall' : label(b)}`);
   if (b === hall) {
     scene.remove(hall.model);
-    const minutes = Math.floor(time / 60), seconds = String(Math.floor(time % 60)).padStart(2, '0');
-    endRound(false, { title: 'Your hall has fallen', detail: `You held the Crossing for ${minutes}:${seconds}. The war goes on without you, as wars do.` });
+    endRound(false, { title: 'Your hall has fallen', detail: `You held the Crossing for ${warClock()}. The war goes on without you, as wars do.` });
   }
 }
 
@@ -80,6 +79,7 @@ function fellWatch(w, by = YOU) {
 function raiseWatch(w, level) { const was = w.max; w.level = level; w.max = stat(w, 'hp'); w.hp = w.broken ? w.max : w.hp + w.max - was; }
 // Only the innermost gap has a clock (`back`). If a tower nearer to the castle falls, the clock starts anew there.
 function planRebuilding(dt) {
+  if (lastWar) return;                          // in the last war nothing is built up again, so every tower that falls counts
   houses.forEach((house, h) => {
     const next = house.might > 0 ? watch.findLast(w => w.h === h && w.broken) : null;
     for (const w of watch) if (w.h === h && w !== next) w.back = 0;
@@ -98,7 +98,7 @@ function updateWatch(dt) {
       raiseWatch(w, watchTier(i)); w.broken = false; w.back = 0; w.calm = 99;
     } else if (w.calm > 8) {
       if (w.level < watchTier(i)) raiseWatch(w, w.level + 1);
-      w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
+      if (!lastWar) w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
     }
     if ((w.cool -= dt) > 0) return;
     let target = null, near = stat(w, 'range');
@@ -118,7 +118,7 @@ function updateKeeps(dt) {
     if (houses[k.h].might <= 0) continue;
     if (k.calm > RULES.keepRest) {
       if (k.level < watchTier(0)) raiseWatch(k, k.level + 1);
-      k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
+      if (!lastWar) k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
     }
     if ((k.cool -= dt) > 0) continue;
     const near = units.filter(u => u.storm && goalOf(u) === k.h && !u.dead && mayStorm(u, k.h) && dist(k, u) < k.type.range);
@@ -140,6 +140,7 @@ function fellKeep(k, by = YOU) {
   disband(h);
   for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
   noise(1.1, 0.4, 380); sound(130, 0.9, 'sawtooth', 50, 0.14); shake = Math.max(shake, 0.7);
+  aimArmies();
   const returns = planComeback(h), lines = [['good', `Plunder: ${costWords(spoils)}`], ...changes(was, [0, 0, 0, 0])];
   if (thankful.length) lines.push(['good', `${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`]);
   record('news', 'ruin', `You broke ${name}`, `Your soldiers tore down the castle of ${name}.`, lines);
@@ -154,6 +155,7 @@ function lostToWar(k, by) {
   disband(h);
   for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
   noise(0.9, 0.3, 380); sound(130, 0.9, 'sawtooth', 50, 0.1); shake = Math.max(shake, 0.3);
+  aimArmies();
   const returns = planComeback(h), lines = changes(was, [0, 0, 0, 0]);
   record('news', 'ruin', `${winner} broke ${name}`, `The army of ${winner} tore down the castle of ${name}.`, lines);
   openCard({ kind: 'news', head: `${winner} breaks ${name}`, body: `The army of ${winner} stood before the castle until its gate gave way. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, picture: ['ruin', h], lines });
@@ -173,7 +175,7 @@ function restoreKeep(h) {
 }
 
 // ---- What gold buys ---------------------------------------------------------------------
-const lotPrice = what => Math.round(RULES.trade[what] * (1 + RULES.trade.dearer * market[what]));
+const lotPrice = what => Math.round(RULES.trade[what] * famine(what) * (1 + RULES.trade.dearer * market[what]));
 function updateMarket(dt) { for (const what in market) market[what] = Math.max(0, market[what] - dt / RULES.trade.calmsIn); }
 function buyLot(what) {
   const price = lotPrice(what);

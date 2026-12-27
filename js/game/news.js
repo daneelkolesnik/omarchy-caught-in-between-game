@@ -2,12 +2,12 @@
 
 // ---- The other houses and the story --------------------------------------------------
 const everyOf = h => byDay(RULES.every) * HOUSES[h].haste;
-const columnOf = h => Math.round(byDay(HOUSES[h].column) * houses[h].might);      // how many thousand it sends at a time
+const columnOf = h => Math.round(byDay(HOUSES[h].column) * houses[h].might * weariness());      // how many thousand it sends at a time
 function updateHouses(dt) {
   houses.forEach((house, h) => {
     if (house.might <= 0) return;
     const target = targetOf(h), goal = target ?? h;
-    for (const u of units) if (u.house === h && u.aim !== goal) { u.aim = goal; u.route = routeTo(u, goal); u.step = 0; if (u.storm) { u.storm = false; u.prey = null; } }      // a new war turns columns round, peace sends them home
+    for (const u of units) if (u.house === h && u.aim !== goal) { u.aim = goal; u.route = goal === YOU ? routeHome(u) : routeTo(u, goal); u.step = 0; if (u.storm) { u.storm = false; u.prey = null; } }      // a new war turns columns round, peace sends them home
     if (target === null) { house.timer = Math.max(6 + h * 2, (house.halt ?? 0) - time); defendCastle(h); return; }
     house.timer -= dt;
     if (house.timer <= 0) {
@@ -15,7 +15,7 @@ function updateHouses(dt) {
       const troops = columnOf(h);
       if (troopsOf(h) < troops * 2 && troops > 0) {                  // the whole column leaves the gate as one stack
         const gate = ARMS[h].at(-1), u = addUnit(h, gate.x + (random() - 0.5) * 0.4, gate.z + (random() - 0.5) * 0.4, 1, troops);
-        u.route = routeFrom(h, target); u.aim = target; u.lead = true;
+        u.route = target === YOU ? [...ARMS[h]].reverse() : routeFrom(h, target); u.aim = target; u.lead = true;
       }
     }
   });

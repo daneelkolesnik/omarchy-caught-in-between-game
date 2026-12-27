@@ -43,6 +43,22 @@ Filled in by Claude, open to change:
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
 
+### Flags that command everyone, trade, and the last war (after playtest 14, not played yet)
+
+Asked for by Daniel. The numbers are Claude's.
+
+- **The flag comes first**: every soldier of a barracks follows its flag at any moment, on an enemy road or storming a castle too (`follow()` runs each step, `sendRaid()`, `comeHome()`). A click on soldiers selects their barracks (`stackAt()`). B recalls everyone (`recall()`, `inside`): they walk home without picking fights and stay inside until the flag moves or R sends them out. Daniel has more ideas for the barracks and wants to try this first.
+- Raiders fill their `bags` once per trip. Soldiers whose barracks is gone join the next one built and count towards its limit.
+- 60 of 60 orders from all roads were obeyed, the slowest in 63 game seconds, and nobody crossed the wall, river or ridge.
+- **Trade** (`js/game/trade.js`, `js/looks/carts.js`, numbers in `RULES.trade`): G in a castle's panel. Each house `sells` and `buys` in lots of 40. Halvern sells stone (dear) and pays best for food and wood, Greymarch sells stone, Thornspire food, Saltreach wood. Friends give better prices, each lot moves the price for a while, a famine makes food dearer. Hostile and fallen houses do not trade. A house pays from its loot.
+- A cart drives from seller to buyer, about 35 s at 1x, through troops and gates. Nobody can attack it. The buyer's part is set aside at once, and both sides get theirs when the cart arrives. It never drives back.
+- The hall stays as a dear last resort: 60, 75 and 50 gold for wood, stone and food. Buying from one house and selling to another never pays.
+- **Clock**: the war report used game seconds, so playtest 14 read 12:20 for a war of 27:24 at 1x. Now the report and the top bar use the clock at 1x, and the report also says how long was really played. **Times in the playtest notes up to 14 are game time.**
+- **The last war** (`js/game/lastwar.js`, `lastWar`): after a won war, F on the end screen fights on. The sworn house, friends not at war with it, and neutral houses that fight the player's enemies stand with the player. Everyone else who has a castle stands against (`lineUp()`), a neutral house without a war too. Sides never change and there is no more news. It is won when no enemy castle stands, lost when the hall falls. Enemies with no ally of yours left to march on storm the hall.
+- In it no house mends or rebuilds, and house armies shrink to 40% over 450 game seconds (`RULES.weary`). Without this one test war in six had no end after 33 minutes. An attacking bot won 6 of the 7 last wars it reached, in 5 to 23 minutes at 1x.
+- Bots, 20 wars each: 11 won before, 11 without trading, 15 with trading.
+- `SAVE_VERSION` is 21, older saves are dropped.
+
 ### Food, troops, smaller armies, storming houses and History (after playtest 13, played in playtest 14)
 
 Asked for by Daniel. The numbers are Claude's.
@@ -59,7 +75,7 @@ Asked for by Daniel. The numbers are Claude's.
 - Bots, 64 wars on the final rules: 40 won. Before all this 53 of 96. No army stuck or outside its zone.
 - `SAVE_VERSION` is 20, older saves are dropped.
 
-Daniel's idea, not decided and not built: buy goods from other houses instead of at the hall, with a second button beside "Send a raven" in the castle panel. Claude's proposal: each house sells what its land has (Greymarch stone, Thornspire food, Saltreach wood, Halvern takes goods and pays gold), friends sell cheaper, hostile houses do not sell, and a cart has to travel their road. The news would then change prices too. The danger: a player with no friends has nobody to buy food from, so the hall could stay as a dear last resort.
+Trading with the houses, first Daniel's idea here, is built: see the section above.
 
 ### Slower, and gold with a purpose (after playtest 10, played in playtest 11)
 
@@ -162,8 +178,8 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
 - Castles can be destroyed but not captured. The story brings the house back (Daniel, 27 Dec 2026; before that castles had no health).
 - Barracks replace the fallen without end, up to their own limit and as long as there is food. Food is a stock that soldiers eat from (Daniel, after playtest 13; before that it was a limit on army size).
 - A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
-- One flag per barracks. Anywhere on your own land: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
-- Soldiers already sent out cannot be recalled.
+- One flag per barracks. Anywhere on your own land: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a raid.
+- All soldiers of a barracks follow its flag at any time, wherever they are, and can be recalled into the barracks (Daniel, after playtest 14; before that, soldiers sent out could not be called back).
 - Gathering happens inside the barracks: new soldiers wait there until the chosen number is reached, then march to the flag together. No second flag.
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
 - First blood: when raiders fight soldiers of a neutral house, it turns hostile at once. That anger fades like other raid anger.
@@ -182,7 +198,7 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
 - The hall. Losing it ends the round, since there was no other way to lose. Its level is the highest any building may reach (Daniel, after playtest 11).
 - The sworn house never turns on you, but the story can make it collapse for a while.
 - Thanks for good deeds stop at `RULES.cheerLimit`, so the news still matters.
-- A war lasts 740 seconds of game time, about 27:24 at 1x. Surviving it wins.
+- A war lasts 740 seconds of game time, about 27:24 at 1x. Surviving it wins, and the player may then fight on until the last castle (Daniel, after playtest 14).
 
 ## Names
 
@@ -195,9 +211,9 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `index.html`: the page and the list of scripts, in order. `css/style.css`: all looks of the panels.
 - `js/frame/`: `core.js` (settings, theme, saves, keys, sound) and `loop.js` (screens, rounds, the loop, always after the game).
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
-- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
+- `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `trade.js` (carts and prices), `lastwar.js` (fighting on after the end), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
-- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `history.js` (the timeline).
+- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `carts.js`, `history.js` (the timeline).
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
 
@@ -566,7 +582,7 @@ A house falls when it runs dry (Daniel's idea): tie a castle's fall to running o
 ## To think about after ravens (Daniel's ideas, nothing decided)
 
 - Different kinds of troops, for the player and the houses.
-- Commanding armies directly: select one or several and send them where you want. This would replace a "send everyone" key, so do not build one. It also touches the rules "one flag per barracks" and "soldiers sent out cannot be recalled", which Daniel would have to settle first.
+- Commanding armies directly: select one or several and send them where you want. This would replace a "send everyone" key, so do not build one. It also touches the rule "one flag per barracks", which Daniel would have to settle first. Since playtest 14 the flag already commands everyone.
 
 ## Later
 

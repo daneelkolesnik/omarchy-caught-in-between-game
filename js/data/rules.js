@@ -32,8 +32,12 @@ const RULES = {
   // Food is a stock. Each thousand soldiers eats `eats` a second. Barracks train only while the farms can feed one thousand more, or
   // the stores would last `lasts` seconds with them. With nothing left, one thousand goes home every `deserts` seconds, until the rest can eat.
   eats: 0.2, lasts: 90, deserts: 8,
-  // What gold buys. Goods come in lots at the hall; every lot raises the price by `dearer`, and one step fades every `calmsIn` seconds.
-  trade: { lot: 40, wood: 45, stone: 55, food: 35, dearer: 0.25, calmsIn: 30 },
+  // What gold buys. Goods come in lots; every lot raises the price by `dearer`, and one step fades every `calmsIn` seconds. wood, stone
+  // and food are the prices at the hall, at once and from nobody in particular. The houses reckon with what a lot is worth: see `sells`
+  // and `buys` in HOUSES. friend, neutral: what they ask and give, compared to that. Every lot you sell lowers their price by `cheaper`.
+  trade: { lot: 40, wood: 60, stone: 75, food: 50, dearer: 0.25, calmsIn: 30, worth: { wood: 45, stone: 55, food: 35 }, friend: [0.9, 1.1], neutral: [1.15, 0.9], cheaper: 0.15 },
+  weary: [450, 0.4],         // in the last war the houses run out of people: over this many seconds their armies shrink to this share
+  famine: 1.6, cartSpeed: 3,  // how much dearer food is after a bad harvest, and how fast a cart drives; soldiers walk at soldierSpeed
   repair: { gate: [60, 110, 180], hall: [200, 300, 420], worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
   firstMarch: 38,            // seconds of quiet before the first armies leave
   siegeSeconds: 10, siegeMore: 1.5,   // how long a stack keeps attacking buildings, and how much longer per thousand
@@ -86,10 +90,12 @@ const BOND_WAR = -70, BOND_PEACE = -15;      // a war pushes it down to this, an
 // compared to the others. The war grows by numbers alone, and each house in its own way:
 //   Halvern buys a big army at once, but gold does not raise sons · Greymarch starts modest and keeps growing
 //   Thornspire has only its sworn few, until the news brings it a foreign army · Saltreach sends small bands, often
+// sells, buys: goods it trades, and for what part of their worth. A house buys for less than anyone sells, so nobody gets rich by
+// carting goods in a circle · market: what its traders say
 // rulers: who sits in the castle, as [name, title]. The story moves on to the next one with `ruler`.
 const HOUSES = [
-  { name: 'Halvern',    color: PALETTE.yellow,  marches: 1, rival: 1, column: [11, 12], haste: 1.05, rulers: [['Odile', 'Queen Regent'], ['Tancred', 'Cousin of the dead regent']], card: 'The queen regent, rich and hated. At war with Greymarch from the first day, and Thornspire wants its throne.' },
-  { name: 'Greymarch',  color: PALETTE.blue,    marches: 0, rival: 0, column: [8, 18], haste: 1.1, rulers: [['Edda Rusk', 'Marshal of the Wall Fort']], card: 'The old wall fort of the north. Slow to anger, and already at war with Halvern.' },
-  { name: 'Thornspire', color: SOOT,            marches: null, rival: 0, column: [4, 14], haste: 1, rulers: [['Isaura', 'The exiled heir']], card: 'The exiled heir and her sworn few. At peace for now, with a claim on Halvern and Saltreach watching.' },
-  { name: 'Saltreach',  color: PALETTE.red,     marches: null, rival: 2, column: [5, 11], haste: 0.7, rulers: [['Dunstan Marr', 'High Captain of the Coast']], card: 'Raiders of the drowned coast. At peace today, no friend of Thornspire, and for sale tomorrow.' },
+  { name: 'Halvern',    color: PALETTE.yellow,  marches: 1, rival: 1, column: [11, 12], haste: 1.05, sells: { stone: 1 }, buys: { food: 0.62, wood: 0.62 }, market: 'The desert gives sandstone and nothing to eat. Its traders pay better than anyone.', rulers: [['Odile', 'Queen Regent'], ['Tancred', 'Cousin of the dead regent']], card: 'The queen regent, rich and hated. At war with Greymarch from the first day, and Thornspire wants its throne.' },
+  { name: 'Greymarch',  color: PALETTE.blue,    marches: 0, rival: 0, column: [8, 18], haste: 1.1, sells: { stone: 0.8 }, buys: { food: 0.5, wood: 0.5 }, market: 'The mountains have more stone than anyone could stack, and a long winter to feed people through.', rulers: [['Edda Rusk', 'Marshal of the Wall Fort']], card: 'The old wall fort of the north. Slow to anger, and already at war with Halvern.' },
+  { name: 'Thornspire', color: SOOT,            marches: null, rival: 0, column: [4, 14], haste: 1, sells: { food: 0.8 }, buys: { stone: 0.5, wood: 0.5 }, market: 'The meadows feed half the realm. An exile with a claim is always building something.', rulers: [['Isaura', 'The exiled heir']], card: 'The exiled heir and her sworn few. At peace for now, with a claim on Halvern and Saltreach watching.' },
+  { name: 'Saltreach',  color: PALETTE.red,     marches: null, rival: 2, column: [5, 11], haste: 0.7, sells: { wood: 0.8 }, buys: { food: 0.5, stone: 0.5 }, market: 'Ship timber, straight and dry. Nobody asks whose ships it came from.', rulers: [['Dunstan Marr', 'High Captain of the Coast']], card: 'Raiders of the drowned coast. At peace today, no friend of Thornspire, and for sale tomorrow.' },
 ];

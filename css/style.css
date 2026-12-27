@@ -98,7 +98,7 @@ body:not(.ingame) #hud { display: none; }
 #card .go.quiet, #card.offers .go { display: none; } #card.offers .go.quiet { display: flex; margin-top: 12px; }
 #card.offers #cardlines { border: 0; padding: 0; display: grid; gap: 8px; }
 .offer { display: grid; grid-template-columns: auto 1fr auto; gap: 1px 10px; text-align: left; padding: 9px 12px; font-size: 14px; line-height: 1.4; } .offer b { font: 600 18px/1.25 var(--head); } .offer strong { font-size: 18px; color: var(--accent); }
-.offer > span + b ~ span { grid-column: 2 / -1; } .offer .good { color: var(--green); } .offer .bad { color: var(--orange); } .offer[disabled] { opacity: .45; cursor: default; }
+.offer > span + b ~ span { grid-column: 2 / -1; } .offer .good { color: var(--green); } .offer .bad { color: var(--orange); } .offer.deal strong .good-icon, .offer.deal b .good-icon { width: 15px; height: 15px; vertical-align: -1px; margin-right: 5px; } #card .roads { font: 13px/1.45 var(--ui, inherit); margin: 4px 0 0; opacity: .8; } .offer[disabled] { opacity: .45; cursor: default; }
 body.pointing canvas { cursor: pointer; }
 #tags span { position: absolute; left: 0; top: 0; padding: 0 5px; border: 1.5px solid; border-radius: 7px; background: var(--background); color: var(--foreground); font-weight: 700; font-size: 12px; line-height: 16px; will-change: transform; }
 #tags span[hidden] { display: none; }

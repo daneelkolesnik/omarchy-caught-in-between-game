@@ -23,7 +23,7 @@
     <span title="Soldiers alive, and how many your barracks can keep">Troops <b id="army">0</b></span>
     <span>Hall <b id="hall">100%</b></span>
     <span title="Open a castle to send one">Ravens <b id="ravens">3</b></span>
-    <span id="story" title="How far the story has run"><i></i></span>
+    <span id="story"><i></i></span><b id="left"></b>
   </div>
   <div id="right" class="panel">
     <div>Renown <b id="score">0</b> <span class="dim">best <span id="best">—</span></span></div>
@@ -35,7 +35,7 @@
   <div id="hint" class="panel"></div>
   <div id="build" class="panel"></div>
   <div id="sel" class="panel" hidden><h3></h3><p></p><table></table><div></div></div>
-  <div id="castle" class="panel" hidden><div class="crest"></div><h3></h3><p class="ruler"></p><div class="bar"></div><p class="mood"></p><table></table><button id="ravenkey"><span><span class="key">R</span> Send a raven</span><span></span></button></div>
+  <div id="castle" class="panel" hidden><div class="crest"></div><h3></h3><p class="ruler"></p><div class="bar"></div><p class="mood"></p><table></table><button id="ravenkey"><span><span class="key">R</span> Send a raven</span><span></span></button><button id="tradekey"><span><span class="key">G</span> Trade</span><span></span></button></div>
   <div id="pops"></div>
 </div>
 
@@ -57,7 +57,7 @@
     <p id="cardbody"></p>
     <div id="cardlines"></div>
     <div class="go"><button><span class="key">Space</span> Go on</button><button id="cardhold"><span class="key">H</span> Keep time held</button></div>
-    <div class="go quiet"><button id="cardquiet"><span class="key">Esc</span> Say nothing</button></div>
+    <div class="go quiet"><button id="cardquiet"><span class="key">Esc</span> <span>Say nothing</span></button></div>
   </div>
 </div></div>
 <div id="history" class="screen" role="dialog" aria-labelledby="historyhead"><div>
@@ -78,6 +78,8 @@
   <h1 id="over-title">GAME OVER</h1>
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
+  <p id="lineup" class="dim" hidden></p>
+  <p><button id="fighton" hidden><span class="key">F</span> Fight on until the last castle</button></p>
   <p><button id="again"><span class="key">Space</span> Play again</button> <button id="other"><span class="key">C</span> Choose another house</button> <button class="report"><span class="key">R</span> <span>Copy war report</span></button></p>
 </div></div>
 
@@ -92,12 +94,13 @@
     <tr><td class="key">Click your soldiers</td><td>Select their barracks</td></tr>
     <tr><td class="key">V</td><td>Barracks: how many wait inside before they march to the flag (or click a number)</td></tr>
     <tr><td class="key">R</td><td>Barracks: send everyone inside to the flag now, full or not · Castle: send a raven</td></tr>
+    <tr><td class="key">G</td><td>Castle: trade. Carts bring the goods, so order early</td></tr>
     <tr><td class="key">Click a castle / C</td><td>See who rules it, how it feels about you, its army and its loot</td></tr>
     <tr><td class="key">N</td><td>Show or hide the flags of all barracks, numbered from oldest to newest</td></tr>
     <tr><td class="key">Click a passage</td><td>Build a gate in the wall (U), then upgrade or sell it like any building</td></tr>
     <tr><td class="key">U · G · X</td><td>Upgrade · move a tower · sell</td></tr>
     <tr><td class="key">E</td><td>Repair a building, a gate or the hall for gold, once nobody is hitting it</td></tr>
-    <tr><td class="key">Click the hall</td><td>Buy wood (V), stone (R) or food (G) for gold</td></tr>
+    <tr><td class="key">Click the hall</td><td>Buy wood (V), stone (R) or food (G) for gold at once. The houses are cheaper</td></tr>
     <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
     <tr><td class="key">L</td><td>History: every rumour, piece of news and war on a timeline. Time stops while it is open</td></tr>
     <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">Z</span> switches between your land and the whole country</td></tr>
@@ -120,6 +123,8 @@
 <script src="js/game/news.js"></script>
 <script src="js/game/ravens.js"></script>
 <script src="js/game/history.js"></script>
+<script src="js/game/trade.js"></script>
+<script src="js/game/lastwar.js"></script>
 <script src="js/game/step.js"></script>
 <script src="js/game/report.js"></script>
 <script src="js/game/save.js"></script>
@@ -131,6 +136,7 @@
 <script src="js/looks/camera.js"></script>
 <script src="js/looks/draw.js"></script>
 <script src="js/looks/ravens.js"></script>
+<script src="js/looks/carts.js"></script>
 <script src="js/looks/pictures.js"></script>
 <script src="js/looks/panels.js"></script>
 <script src="js/looks/history.js"></script>
