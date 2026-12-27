@@ -20,6 +20,7 @@ function handleInput() {
   if (wasPressed('flag')) command('flag');
   if (wasPressed('gather')) command('gather');
   if (wasPressed('release')) { if (viewed !== null) sendRaven(viewed); else command('release'); }
+  if (wasPressed('recall')) command('recall');
   if (wasPressed('repair')) command('repair');
   if (wasPressed('upgrade')) command('upgrade');
   if (wasPressed('move')) command('move');
@@ -76,7 +77,8 @@ function act() {
     noise(0.15, 0.15, 450); mode = null;
     return;
   }
-  selected = (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null) || gates.find(g => onGate(p, g)) || null;
+  const stack = stackAt(p);
+  selected = stack?.barracks?.type ? stack.barracks : (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null) || gates.find(g => onGate(p, g)) || null;
   viewed = null;
   if (!selected && _hover) { const h = castleAt(p); if (h !== null) viewCastle(h); }
   if (selected) sound(620, 0.04, 'triangle', 700, 0.06);
@@ -103,8 +105,9 @@ function command(what, value) {
   }
   if (what === 'release' && b.type.id === 'barracks') {
     if (!b.held) return refuse(b, 'Nobody inside');
-    note(`${label(b)} sends ${b.held}k out early`); release(b); sound(392, 0.12, 'sawtooth', 587, 0.08);
+    note(`${label(b)} sends ${b.held}k out early`); b.inside = false; release(b); sound(392, 0.12, 'sawtooth', 587, 0.08);
   }
+  if (what === 'recall' && b.type.id === 'barracks') recall(b);
   if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
   if (what === 'sell' && b.type === GATE_TYPE) { if (!b.broken) { note(`sold ${label(b)}`); gain(sellGain(b)); openPassage(b); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); noise(0.2, 0.15, 600); } return; }
   if (what === 'sell') { note(`sold ${label(b)}`); gain(sellGain(b)); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }

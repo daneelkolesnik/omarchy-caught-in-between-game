@@ -104,6 +104,8 @@ function routeTo(p, target) {
   const near = nearestRoad(p, false, true);
   return near.a === target ? ARMS[target].slice(near.i) : ARMS[near.a].slice(0, near.i + 1).reverse().concat(ARMS[target].slice(1));
 }
+// From wherever p is, back along its road to the crossing.
+function routeHome(p) { const near = nearestRoad(p, false, true); return ARMS[near.a].slice(0, near.i + 1).reverse(); }
 // The watchtowers of the houses: three along every road, on alternating sides, the first a little behind the border.
 const WATCHTOWERS = ARMS.flatMap((arm, h) => {
   const first = arm.findIndex(p => depthIn(h, p) > 1.2), last = arm.length - 9;

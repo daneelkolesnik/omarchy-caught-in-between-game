@@ -55,7 +55,7 @@ function draw(dt) {
   // The flag of the selected barracks, or all of them.
   const raised = [];
   for (const b of allBarracks()) {
-    b.flag.visible = state !== 'title' && (showFlags || b === selected);
+    b.flag.visible = state !== 'title' && !b.inside && (showFlags || b === selected);
     if (b.flag.visible) { placeFlag(b, raised); raised.push(b); }
   }
 
@@ -162,7 +162,7 @@ function drawPointer() {
   const playing = state === 'playing', flagging = playing && mode?.kind === 'flag';
   landGlow.visible = flagging;
   castleRings.forEach((r, h) => { const aim = flagging && !friendly(h) && houses[h].might > 0; r.visible = aim || (playing && viewed === h); r.material.opacity = aim ? 0.5 + Math.sin(_t * 5) * 0.3 : 0.8; r.material.color.set(aim ? PALETTE.orange : PALETTE.foreground); });
-  document.body.classList.toggle('pointing', playing && !mode && Boolean(_hover) && castleAt(_hover) !== null);
+  document.body.classList.toggle('pointing', playing && !mode && Boolean(_hover) && (castleAt(_hover) !== null || Boolean(stackAt(_hover))));
   // A ring round the building you have selected, so there is no doubt which one the panel is about.
   pickRing.visible = Boolean(selected) && state !== 'title';
   if (selected) { pickRing.position.set(selected.x, 0.12, selected.z); pickRing.scale.setScalar((selected === hall ? 2.6 : selected.type === GATE_TYPE ? 2.3 : 1.35) * (1 + Math.sin(_t * 4) * 0.035)); }
@@ -204,15 +204,23 @@ function drawPops(dt) {
 
 // ---- The number above every stack ----------------------------------------------------------
 const tags = [];
+// Your soldiers under the pointer, by their figures or by the number above them. A click on them selects their barracks.
+function stackAt(p) {
+  const mine = units.filter(u => u.house === YOU && !u.dead), near = (q, more) => mine.filter(u => dist(q, u) < girth(u) + more).sort((a, b) => dist(q, a) - dist(q, b))[0];
+  if (!_hover) return near(p, 0.5);
+  const x = (pointer.x + 1) / 2 * innerWidth, y = (1 - pointer.y) / 2 * innerHeight, tag = tags.find(t => !t.hidden && t.unit?.house === YOU && !t.unit.dead && Math.abs(t.x - x) < 19 && Math.abs(t.y - y) < 12);
+  return tag?.unit ?? near(pickPlane(0.4) ?? p, 0.2) ?? near(p, 0.1);
+}
 function drawTags() {
-  const waiting = buildings.filter(b => b.gather && b.ready <= 0);       // a barracks shows how full it is
-  const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, { b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }]);
+  const waiting = buildings.filter(b => (b.gather || b.inside) && b.ready <= 0);       // a barracks shows how full it is
+  const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, ...(b.inside ? [] : [{ b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }])]);
   const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: `Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
   const all = [...units, ...waiting, ...numbers, ...clocks];
   all.forEach((u, i) => {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
+    tag.unit = u.troops ? u : null;
     const inside = u.type !== undefined, size = inside || u.number || u.clock ? 0 : sizeOf(u);
-    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
+    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${u.inside ? stat(u, 'keeps') : u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
     if (tag.text !== text) tag.el.textContent = tag.text = text;
     if (tag.color !== color) tag.el.style.borderColor = tag.color = color;
     const look = (u.clock ? 'clock' : u.number ? 'number' : 'size' + size) + (selected?.type.id === 'barracks' && !u.clock && (u.number ? u.b === selected : inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');

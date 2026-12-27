@@ -60,6 +60,7 @@ function barracksFacts(b, full) {
   const [guards, raiders] = [sum(false), sum(true)], out = guards || raiders ? 'Out now: ' + [guards && `${guards}k on guard`, raiders && `${raiders}k raiding`].filter(Boolean).join(', ') + '.' : 'Nobody is out now.';
   const goal = b.target === null ? 'guard the flag' : `raid ${HOUSES[b.target].name}`;
   const hungry = ' Food is short, so nobody new is trained: build farms or buy food at the hall.', room = soldiersOf(b) < stat(b, 'keeps');
+  if (b.inside) return `Called back: everyone stays inside, ${b.held}k so far, until you move the flag or send them out.${guards ? ` ${guards}k are on their way.` : ''}${full && room ? hungry : ''}`;
   if (!b.gather) return `Every new soldier leaves at once to ${goal}. ${out}${full && room ? hungry : ''}`;
   return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}. ${out}` + (b.held >= b.gather ? '' : full && room ? hungry : !room ? ' It keeps no more soldiers until some outside fall or arrive.' : '');
 }
@@ -210,7 +211,7 @@ function drawInterface() {
   const panel = $('sel'), b = selected; panel.hidden = !b;
   drawTasks();
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = upgradeCost(b), locked = needsHall(b), full = !canFeedMore(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && blight + Object.keys(market).map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
+  const cost = upgradeCost(b), locked = needsHall(b), full = !canFeedMore(), key = [b.id, b.level, b.target, b.inside, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && blight + Object.keys(market).map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
   panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name).replace(b.broken ? 'gate' : '', b.broken ? 'passage' : '') + (b.broken ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
@@ -223,7 +224,7 @@ function drawInterface() {
   const lot = (what, k, does) => button(does, k, `Buy ${RULES.trade.lot} ${what}`, priceTag({ gold: lotPrice(what) }), gold < lotPrice(what));
   const roman = ['I', 'II', 'III'][b.level + 1], parts = [mending];
   if (b === hall) parts.push(lot('wood', 'V', 'gather'), lot('stone', 'R', 'release'), lot('food', 'G', 'move'));
-  if (b.type.id === 'barracks') parts.push(button('flag', 'T', 'Move flag'), waits, b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '');
+  if (b.type.id === 'barracks') parts.push(button('flag', 'T', 'Move flag'), button('recall', 'B', b.inside ? 'Called back' : 'Recall to barracks', '', b.inside), waits, b.gather || b.inside ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '');
   if (cost !== null) parts.push(locked ? button('upgrade', 'U', `Needs town hall ${roman}`, '', true) : button('upgrade', 'U', b.broken ? 'Build a gate' : 'Upgrade', priceTag(cost), !canPay(cost) || b.ready > 0));
   if (b.type.tower) parts.push(button('move', 'G', 'Move', priceTag(moveFee(b), true)));
   if (b !== hall && !b.broken) parts.push(button('sell', 'X', 'Sell', priceTag(sellGain(b), true)));

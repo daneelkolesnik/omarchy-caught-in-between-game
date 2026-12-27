@@ -69,7 +69,7 @@ function merge(a, b) {
   const blend = key => (big[key] * big.troops + small[key] * small.troops) / all;
   big.each = blend('each'); big.dmg = blend('dmg'); big.siege = blend('siege');
   if (!inFight(big)) { big.foe = small.foe; big.prey = small.prey; }
-  big.hp += small.hp; big.troops = all; big.lead ||= small.lead; big.joined = 0.3;
+  big.hp += small.hp; big.troops = all; big.lead ||= small.lead; big.bags ||= small.bags; big.joined = 0.3;
   small.dead = true; small.into = big;                // arrows in the air follow it into the new stack
 }
 const living = u => { while (u?.into) u = u.into; return u && !u.dead ? u : null; };
@@ -111,6 +111,7 @@ function think(u) {
   const guard = u.house === YOU && u.raid === null;
   let reach = guard ? 4.2 : 2.5;
   u.foe = null;
+  if (guard && u.barracks.inside) { u.prey = null; return; }          // called back: they look for no fight
   const out = shutOut(u);
   for (const v of units) {
     if (v.dead || !areEnemies(u, v) || (out && inWalls(v))) continue;
@@ -155,6 +156,7 @@ function updateUnits(dt) {
   const all = units;
   for (const u of units) {
     if (u.dead) continue;
+    if (u.house === YOU && u.raid === null && inLand(u.x, u.z)) { u.route = null; u.bags = false; u.sent = null; }      // home again
     u.moving = false; u.cool -= dt; u.slow -= dt; u.hit -= dt;
     if ((u.think -= dt) <= 0) { u.think = 0.22; think(u); }
     if (u.foe?.dead) u.foe = living(u.foe);
@@ -177,8 +179,8 @@ function updateUnits(dt) {
       if (!gate && u.siege > patience(u)) u.prey = null;
     } else if (u.route) { u.prey = gateAhead(u); if (!u.prey) followRoute(u, dt); }
     else if (u.barracks) {
-      const spot = post(u);
-      walk(u, spot.x, spot.z, dt, 0.2);
+      const spot = u.barracks.inside ? doorOf(u.barracks) : post(u);
+      if (walk(u, spot.x, spot.z, dt, u.barracks.inside ? 0.35 : 0.2) && u.barracks.inside) goInside(u);
     }
   }
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
@@ -223,13 +225,15 @@ function followRoute(u, dt) {
   }
 }
 
-// Raiders fill their bags once, then storm the castle until they fall or it does. The army of a house storms it too.
+// Raiders fill their bags once before they come home again, then storm the castle until they fall or it does. The army of a house storms it too.
 function arrive(u) {
+  if (u.house === YOU && u.raid === null) { u.route = null; return; }
   if (u.storm && stormAhead(u)) return;
   u.dead = !stormAhead(u);                            // back at its own gate an army goes inside
   if (!u.dead) u.storm = true;
   burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 5, 2);
-  if (u.house !== YOU || friendly(u.raid)) return;
+  if (u.house !== YOU || friendly(u.raid) || u.bags) return;
+  u.bags = true;
   const castle = houses[u.raid], fallen = castle.might <= 0, loot = fallen ? 0 : Math.min(RULES.raidGold * u.troops, Math.floor(castle.store));
   castle.store -= loot; gold += loot; score += loot * 2;
   report.row.landed[u.raid] += u.troops; report.row.loot[u.raid] += loot;

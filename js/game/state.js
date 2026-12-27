@@ -105,10 +105,11 @@ function addBuilding(type, c, r) {
   dress(b);
   if (type.id === 'barracks') {
     const spot = nearestRoad(b, true, true);
-    b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.gather = 0; b.held = 0;
+    b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.gather = 0; b.held = 0; b.inside = false;
     b.flag = makeFlag(COLORS.you); scene.add(b.flag); placeFlag(b);
   }
   buildings.push(b);
+  if (type.id === 'barracks') for (const u of units) if (u.house === YOU && u.barracks?.id === undefined) u.barracks = b;      // whoever lost their barracks joins the new one
   return b;
 }
 
@@ -139,23 +140,38 @@ function setFlag(b, spot) {
     if (friendly(spot.house)) { popAt(b.x, 2, b.z, 'They are friends', PALETTE.orange); return false; }
     if (houses[spot.house].might <= 0) { popAt(b.x, 2, b.z, 'Nobody is left there', PALETTE.orange); return false; }
     b.target = spot.house;
-    follow(b);
   } else { b.target = null; b.home = { x: spot.x, z: spot.z }; }
-  placeFlag(b); b.wave = 1;
+  if (b.inside) { b.inside = false; release(b); }
+  follow(b); placeFlag(b); b.wave = 1;
   note(`flag of ${label(b)} to ${b.target === null ? `your land at ${Math.round(b.home.x)},${Math.round(b.home.z)}` : HOUSES[b.target].name}`);
   sound(520, 0.12, 'triangle', 780, 0.12);
   return true;
 }
 // New soldiers wait inside until `gather` thousand are there, then march to the flag as one stack.
-const soldiersOf = b => b.held + units.reduce((n, u) => n + (u.band === b.id && !u.dead ? u.troops : 0), 0);
+const soldiersOf = b => b.held + units.reduce((n, u) => n + (belongs(u, b) ? u.troops : 0), 0);
+const doorOf = b => { const front = { x: b.x, z: b.z + 0.9 }; return inWalls(front) === inWalls(b) && !apart(b, front) ? front : { x: b.x, z: b.z - 0.9 }; };
 function release(b) {
   if (!b.held) return;
-  const door = { x: b.x, z: b.z + 0.9 }, u = addUnit(YOU, b.x, inWalls(door) === inWalls(b) && !apart(b, door) ? door.z : b.z - 0.9, stat(b, 'skill'), b.held);
+  const door = doorOf(b), u = addUnit(YOU, door.x, door.z, stat(b, 'skill'), b.held);
   u.barracks = b; u.band = b.id; b.held = 0;
   if (b.target !== null) sendRaid(u, b.target);
 }
-// Checked all the time: an order given once would miss whoever is out of reach just then, and leave them idle for good.
-function follow(b) { for (const u of units) if (u.barracks === b && u.raid === null && !u.dead) sendRaid(u, b.target); }
-// Everyone who belongs to a barracks: those it trained, and those it took over from a lost one.
-const belongs = (u, b) => u.house === YOU && !u.dead && (u.band === b.id || (u.raid === null && u.barracks === b));
-function sendRaid(u, house) { report.row.sent[house] += u.troops; u.raid = house; u.route = routeTo(u, house); u.step = 0; }
+// The flag rules everyone who belongs to a barracks, wherever they are and whatever they are doing. Checked all the time, so nobody
+// is missed. They are the soldiers it trained, and those it took over from a lost barracks.
+const belongs = (u, b) => u.house === YOU && !u.dead && u.barracks === b;
+function follow(b) { for (const u of units) if (belongs(u, b) && u.raid !== b.target) { if (b.target === null) comeHome(u); else sendRaid(u, b.target); } }
+const newOrder = { foe: null, prey: null, storm: false, siege: 0, step: 0, think: 0 };      // it drops whatever it was fighting
+function sendRaid(u, house) {
+  if (u.sent !== house) { report.row.sent[house] += u.troops; u.sent = house; }       // turning back and forth counts once
+  Object.assign(u, newOrder, { raid: house, route: routeTo(u, house) });
+}
+// Back along the road until they stand on your land; from there they find the flag by themselves.
+function comeHome(u) { Object.assign(u, newOrder, { raid: null, route: inLand(u.x, u.z) ? null : routeHome(u) }); }
+// Recall: everyone walks back into the barracks, and stays there with the new ones until the flag moves or they are sent out.
+function recall(b) {
+  if (b.inside) return refuse(b, 'They are called back already');
+  b.inside = true; b.target = null;
+  follow(b); placeFlag(b);
+  note(`${label(b)} calls its soldiers back`); sound(587, 0.12, 'sawtooth', 392, 0.08);
+}
+function goInside(u) { u.barracks.held += u.troops; u.dead = true; }

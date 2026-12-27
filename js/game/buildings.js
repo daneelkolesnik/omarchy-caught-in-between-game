@@ -163,7 +163,7 @@ function lostToWar(k, by) {
 function disband(h) {
   for (const u of units) {
     if (u.house === h) { u.dead = true; burst(u.x, 0.5, u.z, HOUSES[h].color, 5, 2); }
-    else if (u.house === YOU && u.raid === h) Object.assign(u, { raid: null, storm: false, route: null, prey: null });
+    else if (u.house === YOU && u.raid === h) comeHome(u);
   }
 }
 function restoreKeep(h) {
@@ -237,8 +237,8 @@ function updateBuildings(dt) {
       if (fed && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
         b.train = stat(b, 'trains'); b.held++; fed = canFeedMore();
       }
-      if (b.held >= b.gather) release(b);
-      if (b.target !== null) follow(b);
+      if (b.held >= b.gather && !b.inside) release(b);
+      follow(b);
     }
     if (!b.type.tower) continue;
     const range = stat(b, 'range');
