@@ -1,17 +1,13 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after the eight changes from playtest 11. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 12. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
-- [ ] Armies at war break the watchtowers they pass
-- [ ] Towers last longer (about 11 seconds against one army, was 2 to 4) and hit about 12% softer. Is that the right direction?
-- [ ] Town hall levels II and III open the next tier for everything else
-- [ ] The rumour stays on the right, with a countdown to its news
-- [ ] Hover a house at the top left to see what it thinks of the others
-- [ ] Every building looks different at each level
-- [ ] Barracks flags go anywhere on your land
-- [ ] A ring shows which building is selected
+- [ ] No gates at the start. Click a passage in the wall to build one, or leave it open
+- [ ] A gate that falls is gone, and a new one starts at level I
+- [ ] A market square where the roads meet, with your hall beside it
+- [ ] Straight streets inside the wall, so buildings fit in clean blocks
 
 ## To decide
 
@@ -22,7 +18,6 @@
 ## Parked: for you to rethink
 
 - [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
-- [ ] Gates: no gate broke in playtest 10. Weaker, or fine as they are?
 - [ ] Should a waiting barracks march once food runs out, even if it is not full?
 
 ## Next: life outside the wall
@@ -61,6 +56,7 @@ We settle the design before any code.
 
 ## Done in the country (branch `territories`)
 
+- [x] **After playtest 11** (played once): armies break the towers they pass, sturdier towers, town hall levels, rumour countdown, relations between houses, a model per level, flags anywhere on your land, a ring round the selected building
 - [x] **A country**: territories with borders and no man's land, walls and gates, watchtowers, armies that march only in a war, wood and stone (played once)
 - [x] **From the first game**: favours that fit the stage of the war, the task panel, a raven every 2 minutes (played once)
 
@@ -94,3 +90,4 @@ We settle the design before any code.
 | 9 | Lost at 6:09 | Faster ravens, fair favours, task panel, the slower RTS plan |
 | 10 | Won, 5,602, first of the country | More variety in raven offers; gold, gates and life outside the wall to settle |
 | 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; sturdier towers, town hall levels, rumour countdown, relations between houses, models per level, free flags |
+| 12 | Won, 9,516 | Gates you build yourself, a market square with the hall beside it, straight streets in town |

@@ -66,7 +66,7 @@ function draw(dt) {
 
   let bar = 0; _q.copy(camera.quaternion);
   for (const b of [...buildings, ...gates, ...watch, ...keeps]) {
-    if (b.broken && b.type !== GATE_TYPE) continue;
+    if (b.broken) continue;
     const isGate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(b.type);
     const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, tall = 2.9 + b.level * 0.75;
     if (!isGate) b.model.scale.y = b === hall ? 1 : grow;
@@ -125,16 +125,22 @@ function drawKeeps() {
     if (k.broken && puff) burst(x + Math.sin(_t * 7) * 2.2, 1.6, z + Math.cos(_t * 5) * 2.2, COLORS.stoneHex, 2, 1.6);
   });
 }
-// Gates swing open for anyone who may pass, and stay shut while an enemy stands in front.
+// Gates swing open for anyone who may pass, and stay shut while an enemy stands in front. Pointing at an open passage shows the
+// gate you could build there.
+let gateGhosts = [];
 function drawGates(dt) {
+  const at = state === 'playing' && !mode ? hovering() : null;
   gates.forEach((g, i) => {
+    const look = g.broken ? g.fell ? 'fell' : 'open' : g.level, wanted = g.broken && (selected === g || (at && (_hover || cursorShown) && onGate(at, g)));
     let m = gateModels[i];
-    if (!m || m.level !== g.level) { if (m) scene.remove(m.model); m = gateModels[i] = { level: g.level, model: buildGate(g.level, GATES[i].out), open: 0 }; m.model.position.set(g.x, 0, g.z); scene.add(m.model); }
+    if (m?.look !== look) { if (m) scene.remove(m.model); m = gateModels[i] = { look, model: g.broken ? buildPassage(g.fell) : buildGate(g.level, GATES[i].out), open: 0 }; m.model.position.set(g.x, 0, g.z); scene.add(m.model); }
+    if (wanted && !gateGhosts[i]) { gateGhosts[i] = seeThrough(buildGate(0, GATES[i].out)); gateGhosts[i].position.set(g.x, 0, g.z); scene.add(gateGhosts[i]); }
+    if (gateGhosts[i]) gateGhosts[i].visible = wanted;
+    if (g.broken) return;
     const near = units.filter(u => dist(u, g) < 2.6), open = near.some(u => !shutOut(u)) && !near.some(shutOut);
     m.open += ((open ? 1 : 0) - m.open) * Math.min(1, dt * 6);
-    const { leaves, rubble } = m.model.userData;
-    leaves.forEach((leaf, s) => { leaf.visible = !g.broken; leaf.rotation.y = (s ? 1 : -1) * -GATES[i].out * m.open * 1.45; });
-    rubble.visible = g.broken;
+    m.model.userData.leaves.forEach((leaf, s) => { leaf.rotation.y = (s ? 1 : -1) * -GATES[i].out * m.open * 1.45; });
+    m.model.scale.y = g.ready > 0 && g.level === 0 ? 1 - 0.75 * g.ready / g.readyFrom : 1;
     m.model.position.z = g.z + (g.shaken > 0 ? Math.sin(_t * 90) * 0.05 : 0);
   });
 }

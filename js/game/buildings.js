@@ -35,21 +35,28 @@ function removeBuilding(b) {
 }
 
 // ---- Gates ----------------------------------------------------------------------------
-// A broken gate lets everyone in. Once its enemies are gone it is rebuilt, and closes again long before it is whole.
+// You choose which passages to close. A gate that falls is gone for good: the passage is open until you build a new one.
+const openPassage = g => Object.assign(g, { hp: 0, broken: true, level: 0, max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), ready: 0, spent: {} });
 function breakGate(g) {
-  g.hp = 0; g.broken = true;
+  note(`lost ${label(g)}, level ${['I', 'II', 'III'][g.level]}`);
+  openPassage(g); g.fell = true;
   burst(g.x, 0.8, g.z, COLORS.stoneHex, 26, 4.5); burst(g.x, 0.8, g.z, '#' + COLORS.wood.getHexString(), 18, 4);
   noise(0.6, 0.35, 420); shake = Math.max(shake, 0.4);
-  note(`lost ${label(g)}`);
-  announce('news', `The ${label(g)} is broken`, 'The enemy is coming in. It is rebuilt once nobody hostile stands near it.', 6);
+  announce('news', `The ${label(g)} has fallen`, 'The passage is open to everyone. Click it to build a new gate.', 6);
+}
+function raiseGate(g) {
+  const cost = GATE_TYPE.cost[0];
+  if (units.some(u => isThreat(u) && !u.dead && dist(u, g) < RULES.gateRoom)) return refuse(g, 'Enemies are too close');
+  if (!canPay(cost)) return refuse(g, notEnough(cost));
+  pay(cost);
+  Object.assign(g, { hp: g.max, broken: false, fell: false, calm: 99, ready: 1.6, readyFrom: 1.6, spent: { ...cost } });
+  burst(g.x, 0.2, g.z, COLORS.roadHex, 8, 2); noise(0.12, 0.15, 500);
+  note(`built ${label(g)}`);
 }
 function updateGates(dt) {
   for (const g of gates) {
     g.calm += dt; g.shaken = Math.max(0, (g.shaken ?? 0) - dt); g.ready = Math.max(0, g.ready - dt);
-    if (g.broken && units.some(u => isThreat(u) && dist(u, g) < 4)) g.calm = 0;
-    if (g.calm < (g.broken ? RULES.gateRepair : RULES.gateRest) || g.hp >= g.max) continue;
-    g.hp = Math.min(g.max, g.hp + g.max * stat(g, 'heals') * (g.broken ? 2 : 1) * dt);
-    if (g.broken && g.hp >= g.max * RULES.gateBack) { g.broken = false; popAt(g.x, 2.4, g.z, 'Gate rebuilt', PALETTE.green); note(`${label(g)} rebuilt`); sound(330, 0.2, 'triangle', 500, 0.1); }
+    if (!g.broken && g.calm >= RULES.gateRest) g.hp = Math.min(g.max, g.hp + g.max * stat(g, 'heals') * dt);
   }
 }
 
@@ -163,7 +170,7 @@ function buyLot(what) {
 // Mending is at once, but never under blows: gold buys time between two attacks, not a gate that cannot fall.
 function repairPrice(b) {
   const all = b === hall ? RULES.repair.hall[b.level] : b.type === GATE_TYPE ? RULES.repair.gate[b.level] : RESOURCES.reduce((n, r) => n + (b.spent[r] ?? 0), 0) * RULES.repair.worth;
-  return b.hp >= b.max - 0.5 || b.ready > 0 ? 0 : Math.max(1, Math.ceil(all * (1 - b.hp / b.max)));
+  return b.broken || b.hp >= b.max - 0.5 || b.ready > 0 ? 0 : Math.max(1, Math.ceil(all * (1 - b.hp / b.max)));
 }
 const underBlows = b => b.calm < RULES.repair.calm;
 function repair(b) {
@@ -171,7 +178,7 @@ function repair(b) {
   if (!price) return;
   if (underBlows(b)) return refuse(b, 'Not while it is attacked');
   if (gold < price) return refuse(b, 'Not enough gold');
-  gold -= price; b.hp = b.max; b.broken = false;
+  gold -= price; b.hp = b.max;
   popAt(b.x, 2.4, b.z, 'Repaired', PALETTE.green); noise(0.12, 0.15, 900); sound(440, 0.15, 'triangle', 660, 0.1);
   note(`repaired ${b === hall ? 'the hall' : label(b)} for ${price} gold`);
 }

@@ -80,7 +80,7 @@ const factsAt = (b, level) => {
   return [...FACTS[b.type.id](at), ...(b.type.range ? [['Reach', stat(at, 'range').toFixed(1)]] : []), ['Strength', Math.round(stat(at, 'hp'))]];
 };
 function factsTable(b) {
-  const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
+  const next = b.level < 2 && !b.broken ? factsAt(b, b.level + 1) : [];
   return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
 }
 // What two houses think of each other, as [word, colour].
@@ -215,9 +215,9 @@ function drawInterface() {
   const cost = upgradeCost(b), locked = needsHall(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && ['wood', 'stone'].map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
-  panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name) + ` ${['I', 'II', 'III'][b.level]}` + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
-  const facts = b === hall ? (b.ready > 0 ? 'Under construction. The next level opens once it is done.' : 'Lose it and the round is over. Its level is the highest anything in town can reach. Traders here sell goods for gold.') : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? 'Broken: anyone can enter. It is rebuilt once no enemy stands near it.' : b.type.about + '.';
-  panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
+  panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name).replace(b.broken ? 'gate' : '', b.broken ? 'passage' : '') + (b.broken ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
+  const facts = b === hall ? (b.ready > 0 ? 'Under construction. The next level opens once it is done.' : 'Lose it and the round is over. Its level is the highest anything in town can reach. Traders here sell goods for gold.') : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? `${b.fell ? 'The gate has fallen' : 'No gate stands here'}, so anyone can enter. A gate lets friends and neutrals through and holds everyone hostile until it breaks.` : b.type.about + '.';
+  panel.children[1].textContent = !b.broken && b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE && !b.broken ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
   panel.children[2].innerHTML = factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
   const waits = b.type.id !== 'barracks' ? '' : `<span class="waits"><span><span class="key">V</span> Wait inside for (thousands)</span><span>${waitChoices(b).map(n => `<button data-do="gather" data-value="${n}" class="${n === b.gather ? 'on' : ''}" aria-pressed="${n === b.gather}" title="${n ? `Leave together once ${n}k are inside` : 'Everyone leaves at once'}">${n}</button>`).join('')}</span></span>`;
@@ -226,8 +226,8 @@ function drawInterface() {
   const roman = ['I', 'II', 'III'][b.level + 1], parts = [mending];
   if (b === hall) parts.push(lot('wood', 'V', 'gather'), lot('stone', 'R', 'release'));
   if (b.type.id === 'barracks') parts.push(button('flag', 'T', 'Move flag'), waits, b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '');
-  if (cost !== null) parts.push(locked ? button('upgrade', 'U', `Needs town hall ${roman}`, '', true) : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken || b.ready > 0));
+  if (cost !== null) parts.push(locked ? button('upgrade', 'U', `Needs town hall ${roman}`, '', true) : button('upgrade', 'U', b.broken ? 'Build a gate' : 'Upgrade', priceTag(cost), !canPay(cost) || b.ready > 0));
   if (b.type.tower) parts.push(button('move', 'G', 'Move', priceTag(moveFee(b), true)));
-  if (b.type !== GATE_TYPE && b !== hall) parts.push(button('sell', 'X', 'Sell', priceTag(sellGain(b), true)));
+  if (b !== hall && !b.broken) parts.push(button('sell', 'X', 'Sell', priceTag(sellGain(b), true)));
   panel.children[3].innerHTML = parts.join('');
 }

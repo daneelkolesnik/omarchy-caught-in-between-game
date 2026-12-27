@@ -24,6 +24,16 @@ function paintGround() {
     for (const arm of ARMS) { c.beginPath(); arm.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X(p.x), Z(p.z))); c.stroke(); }
   }
   for (const arm of ARMS) for (const p of arm) for (let i = 0; i < 9; i++) { c.fillStyle = css(rnd() < 0.6 ? COLORS.shade : PALETTE.foreground, 0.2); c.beginPath(); c.ellipse(X(p.x + (rnd() - 0.5) * 1.4), Z(p.z + (rnd() - 0.5) * 1.4), 1 + rnd() * 3, 1 + rnd() * 2, 0, 0, 7); c.fill(); }
+  // The market square: rows of cobbles in a stone frame, with a compass in the middle where the roads meet.
+  const sx = SQUARE.x - SQUARE.w, sz = SQUARE.z - SQUARE.d, stone = 0.35, paved = mix(COLORS.road, COLORS.stone, 0.45);
+  c.fillStyle = css(COLORS.shade, 0.9); c.beginPath(); c.roundRect(X(sx) - 3, Z(sz) - 3, SQUARE.w * 2 * k + 6, SQUARE.d * 2 * k + 6, 9); c.fill();
+  c.save(); c.beginPath(); c.roundRect(X(sx), Z(sz), SQUARE.w * 2 * k, SQUARE.d * 2 * k, 7); c.clip();
+  c.fillStyle = css(mix(COLORS.shade, paved, 0.55)); c.fillRect(X(sx), Z(sz), SQUARE.w * 2 * k, SQUARE.d * 2 * k);
+  for (let j = 0; j < SQUARE.d * 2 / stone; j++) for (let i = -1; i < SQUARE.w * 2 / stone; i++) { c.fillStyle = css(mix(paved, rnd() < 0.5 ? COLORS.shade : PALETTE.foreground, rnd() * 0.22)); c.beginPath(); c.roundRect(X(sx + (i + (j % 2) / 2) * stone) + 0.6, Z(sz + j * stone) + 0.6, stone * k - 1.2, stone * k - 1.2, 1.5); c.fill(); }
+  c.restore();
+  const disc = (r, color, a = 1) => { c.fillStyle = css(color, a); c.beginPath(); c.arc(X(SQUARE.x), Z(SQUARE.z), r * k, 0, 7); c.fill(); };
+  disc(1.25, COLORS.shade); disc(1.15, mix(paved, PALETTE.foreground, 0.12)); disc(0.95, COLORS.shade, 0.75);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? 0.6 : 0.92; c.fillStyle = css(i % 2 ? paved : mix(COLORS.you, COLORS.shade, 0.25)); c.beginPath(); for (const [t, r] of [[a, l], [a + 0.4, 0.24], [a - 0.4, 0.24]]) c.lineTo(X(SQUARE.x + Math.cos(t) * r), Z(SQUARE.z + Math.sin(t) * r)); c.closePath(); c.fill(); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
@@ -34,6 +44,7 @@ let _dust = 0;
 function burst(x, y, z, color, n, power) {
   for (let i = 0; i < n; i++) { const p = particles[_dust = (_dust + 1) % MAX_DUST], a = Math.random() * 6.28, v = Math.random() * power; Object.assign(p, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random() * power, life: 0.5 + Math.random() * 0.4, color, size: 0.09 + Math.random() * 0.12 }); }
 }
+function seeThrough(g) { g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; o.castShadow = false; } }); return g; }
 function instanced(geometry, material, count, colored = true) {
   const m = new THREE.InstancedMesh(geometry, material, count);
   m.frustumCulled = false; m.count = 0; m.castShadow = true;
@@ -89,6 +100,10 @@ function build() {
   posts.forEach((p, i) => { _e.set(0, Math.abs(Math.abs(p.x) - wx) < 0.01 ? Math.PI / 2 : 0, 0); stones.setMatrixAt(i, _m.compose(_p.set(p.x, 0.42 + (i % 2) * 0.13, p.z), _q.setFromEuler(_e), _s.set(1, 1, 1))); });
   stones.count = posts.length;
   for (const x of [-wx, wx]) for (const z of [-wz, wz]) { const t = new THREE.Group(); drum(t, wall, 0.55, 0.65, 1.7, 0, 0, 0, 8); roof(t, mat(COLORS.you), 0.78, 0.8, 0, 1.7, 0, 8); t.position.set(x, 0, z); scene.add(t); }
+
+  // Stalls and a well along the edges of the market square, out of the way of the roads.
+  for (const [x, z, turn, color] of [[-4.55, 0.2, Math.PI / 2, PALETTE.red], [-4.55, 1.6, Math.PI / 2, PALETTE.yellow], [4.55, 0.2, -Math.PI / 2, PALETTE.blue], [4.55, 1.6, -Math.PI / 2, COLORS.you], [-1.7, 2.85, Math.PI, PALETTE.yellow], [1.7, 2.85, Math.PI, PALETTE.red]]) { const m = buildStall(color); m.position.set(x, 0, z); m.rotation.y = turn; scene.add(m); }
+  const well = buildWell(); well.position.set(0, 0, 2.85); scene.add(well);
 
   drawBorders();
 
@@ -153,7 +168,7 @@ function build() {
   for (const p of YOUR_BORDER) { const d = new THREE.Mesh(geo('Circle', 0.16, 12), see(COLORS.you, 0.8)); d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.08, p.z); landGlow.add(d); }
   scene.add(landGlow);
   castleRings = [0, 1, 2, 3].map(h => { const r = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.9, 48), see(PALETTE.orange, 0.8)); r.rotation.x = -Math.PI / 2; r.position.set(CASTLES[h][0], 0.1, CASTLES[h][1]); scene.add(r); return r; });
-  ghost = Object.fromEntries(BUILDINGS.map(b => { const g = models[b.id](); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; o.castShadow = false; } }); g.visible = false; scene.add(g); return [b.id, g]; }));
+  ghost = Object.fromEntries(BUILDINGS.map(b => { const g = seeThrough(models[b.id]()); g.visible = false; scene.add(g); return [b.id, g]; }));
 
   if (dark && launchParam('bloom') !== '0') {
     composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));

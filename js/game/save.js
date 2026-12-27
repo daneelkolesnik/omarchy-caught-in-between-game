@@ -3,7 +3,7 @@
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 15, SAVE_EVERY = 3;
+const SAVE_VERSION = 16, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -26,20 +26,8 @@ function packRound() {
   };
 }
 
-// Turns the shape of an older save into today's. The country map starts at version 12, and nothing older fits it.
-function modernize(data) {
-  // Watchtowers could not be hurt, and gold bought no goods. The towers of the fresh round behind this one stand in.
-  if (data.v === 12) data = { ...data, v: 13, market: { wood: 0, stone: 0 }, watch: watch.map(({ type, ...w }) => ({ ...w })) };
-  // Castles could not be hurt, and every lost watchtower had its own clock.
-  if (data.v === 13) data = { ...data, v: 14, keeps: newKeeps().map(({ type, ...k }) => k), watch: data.watch.map(w => ({ ...w, back: 0 })), houses: data.houses.map(h => ({ ...h, felled: h.might > 0 ? null : 'story' })) };
-  // Towers held less, and there was no level on the hall: it gets the highest level anything in town already has.
-  if (data.v === 14) {
-    const level = Math.max(0, ...data.buildings.map(b => b.level), ...data.gates.map(g => g.level));
-    const fit = (b, type) => { const max = stat({ type, level: b.level }, 'hp'); return { ...b, max, hp: b.hp / b.max * max }; };
-    data = { ...data, v: 15, buildings: data.buildings.map(b => b.type === 'hall' ? fit({ ...b, level, spent: {} }, HALL_TYPE) : fit(b, TYPE[b.type])), watch: data.watch.map(w => fit(w, WATCH_TYPE)), houses: data.houses.map((h, i) => ({ ...h, bonds: newBonds(i).map((v, k) => k !== i && (h.marches === k || data.houses[k].marches === i) ? Math.min(v, BOND_WAR) : v) })) };
-  }
-  return data;
-}
+// Turns the shape of an older save into today's. The town with the market square starts at version 16, and nothing older fits it.
+const modernize = data => data;
 
 function unpackRound(data) {
   chooseSide(data.side);

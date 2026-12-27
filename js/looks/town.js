@@ -197,6 +197,32 @@ const models = {
   },
 };
 
+// A market stall with a striped awning, open to the front, and the well of the town.
+function buildStall(color) {
+  const g = new THREE.Group(), w = timber(), pale = mat(mix(PALETTE.foreground, color, 0.15));
+  for (const x of [-0.5, 0.5]) { box(g, w, 0.06, 0.95, 0.06, x, 0, 0.25); box(g, w, 0.06, 1.15, 0.06, x, 0, -0.25); }
+  box(g, w, 1.05, 0.36, 0.4, 0, 0, 0.05);
+  for (let i = 0; i < 5; i++) box(g, i % 2 ? pale : mat(color), 0.24, 0.05, 0.8, (i - 2) * 0.24, 1, 0).rotation.x = 0.28;
+  for (let i = 0; i < 4; i++) put(g, geo('Dodecahedron', 0.09, 0), mat([PALETTE.orange, PALETTE.green, PALETTE.yellow, PALETTE.red][i]), -0.36 + i * 0.24, 0.42, 0.1);
+  return g;
+}
+function buildWell() {
+  const g = new THREE.Group(), w = timber();
+  drum(g, mat(COLORS.stone), 0.42, 0.46, 0.4, 0, 0, 0, 10); drum(g, mat(COLORS.water), 0.32, 0.32, 0.03, 0, 0.39, 0, 10);
+  for (const x of [-0.38, 0.38]) box(g, w, 0.07, 1.05, 0.07, x, 0.2, 0);
+  gable(g, yours(), 0.36, 1, 0, 1.2, 0);
+  return g;
+}
+// An open passage: a low post on either side, and what is left of a gate if one fell here.
+function buildPassage(fell) {
+  const g = new THREE.Group(), s = mat(COLORS.stone), w = timber();
+  for (const x of [-1.75, 1.75]) { box(g, s, 0.55, 1.25, 0.6, x, 0, 0); box(g, shade(), 0.68, 0.14, 0.73, x, 1.25, 0); }
+  if (fell) {
+    for (const [x, z, k] of [[-1.15, 0.35, 0.24], [1.2, -0.3, 0.28], [0.95, 0.6, 0.16], [-0.9, -0.5, 0.18]]) put(g, geo('Dodecahedron', k, 0), s, x, k * 0.4, z, x);
+    for (const [x, z, r] of [[-0.75, 0.1, 0.5], [0.7, 0.2, -0.8]]) box(g, w, 0.9, 0.08, 0.16, x, 0.02, z, r);
+  }
+  return g;
+}
 // A gate in the wall: two towers and two leaves that swing toward the town.
 function buildGate(level, out) {
   const g = new THREE.Group(), s = frameOf(level), w = timber(), band = level === 2 ? mat(PALETTE.yellow, 0.1) : shade();
@@ -216,9 +242,6 @@ function buildGate(level, out) {
     for (const y of [0.25, 0.85]) box(leaf, band, 1.14, 0.1, 0.18, -s2 * 0.57, y, 0);
     return leaf;
   });
-  const rubble = g.userData.rubble = new THREE.Group(); g.add(rubble);
-  for (const [x, z, k] of [[-0.8, 0.3, 0.24], [0.9, -0.2, 0.28], [0.5, 0.6, 0.16], [-0.5, -0.5, 0.18]]) put(rubble, geo('Dodecahedron', k, 0), s, x, k * 0.4, z, x);
-  for (const [x, z, r] of [[-0.6, 0.1, 0.5], [0.4, 0.2, -0.8]]) box(rubble, w, 0.9, 0.08, 0.16, x, 0.02, z, r);
   return g;
 }
 function buildWatchtower(h, level) {

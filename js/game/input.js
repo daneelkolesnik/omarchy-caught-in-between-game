@@ -50,6 +50,7 @@ function flagSpot() {
   return inLand(p.x, p.z) ? { x: p.x, z: p.z } : null;            // anywhere on your own land; beyond it only castles
 }
 
+const onGate = (p, g) => Math.abs(p.x - g.x) < 1.7 && Math.abs(p.z - g.z) < 0.9;
 function act() {
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
   if (mode?.kind === 'flag') { const spot = flagSpot(); if (!spot) refuse(p, 'Only on your land, or on a castle'); else if (setFlag(mode.b, spot)) mode = null; return; }
@@ -75,7 +76,7 @@ function act() {
     noise(0.15, 0.15, 450); mode = null;
     return;
   }
-  selected = (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null) || (_hover && gates.find(g => Math.abs(p.x - g.x) < 1.7 && Math.abs(p.z - g.z) < 0.9)) || null;
+  selected = (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null) || gates.find(g => onGate(p, g)) || null;
   viewed = null;
   if (!selected && _hover) { const h = castleAt(p); if (h !== null) viewCastle(h); }
   if (selected) sound(620, 0.04, 'triangle', 700, 0.06);
@@ -83,8 +84,8 @@ function act() {
 function refuse(p, text) { popAt(p.x, 1.2, p.z, text, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); }
 
 const waitChoices = b => RULES.gather.filter(n => n <= stat(b, 'keeps'));
-const needsHall = b => b !== hall && b.level >= hallTier();
-const upgradeCost = b => b.type.cost?.[b.level + 1] ?? null, moveFee = b => partOf(b.spent, RULES.moveCost), sellGain = b => partOf(b.spent, RULES.sellBack);
+const needsHall = b => b !== hall && !b.broken && b.level >= hallTier();
+const upgradeCost = b => b.type.cost?.[b.broken ? 0 : b.level + 1] ?? null, moveFee = b => partOf(b.spent, RULES.moveCost), sellGain = b => partOf(b.spent, RULES.sellBack);
 const notEnough = cost => 'Not enough ' + list(lacking(cost), 'and');
 function command(what, value) {
   let b = selected;
@@ -105,7 +106,9 @@ function command(what, value) {
     note(`${label(b)} sends ${b.held}k out early`); release(b); sound(392, 0.12, 'sawtooth', 587, 0.08);
   }
   if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
-  if (what === 'sell' && b.type !== GATE_TYPE) { note(`sold ${label(b)}`); gain(sellGain(b)); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
+  if (what === 'sell' && b.type === GATE_TYPE) { if (!b.broken) { note(`sold ${label(b)}`); gain(sellGain(b)); openPassage(b); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); noise(0.2, 0.15, 600); } return; }
+  if (what === 'sell') { note(`sold ${label(b)}`); gain(sellGain(b)); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
+  if (what === 'upgrade' && b.type === GATE_TYPE && b.broken) return raiseGate(b);
   if (what === 'upgrade') {
     const cost = upgradeCost(b);
     if (cost === null || b.ready > 0 || b.broken) return;

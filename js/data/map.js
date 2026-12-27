@@ -5,14 +5,18 @@
 const GAP = 9.2, REALM = { x: 62, z: 45 };
 const LAND = { x: 17.5, z: 12.25 }, CELL = 1.75, COLS = 20, ROWS = 14;      // the grid of plots, over all your territory
 const WALL = { x: 8.75, z: 5.25 };                                         // half the size of the walled town
+// The market square, whole plots long and wide, with the hall on its north side. All four roads meet in its middle. They leave
+// it at the corners and run straight through the wall along the plots, so no plot inside is lost to a slanting road.
+const SQUARE = { x: 0, z: 0.875, w: 5.25, d: 2.625 }, STREET = 4.375;      // its middle, half its size, and how far the streets lie to each side
+const MEET = [SQUARE.x, SQUARE.z], street = (sx, sz) => [MEET, [sx * 2.2, SQUARE.z + sz * 1.1], [sx * (STREET - 0.35), sz < 0 ? -1.3 : 2.9], [sx * STREET, sz < 0 ? -2.4 : 3.8], [sx * STREET, sz * 4.6], [sx * STREET, sz * 5.9]];
 const ARMS = [
-  [[0, 0], [-2, -0.9], [-4, -2.6], [-5.2, -5.25], [-6.4, -8], [-10, -11], [-16, -13.5], [-24, -17], [-31, -21], [-35.5, -23.2]],
-  [[0, 0], [0.8, -1.6], [2.6, -3.2], [4.4, -5.25], [6.6, -8], [11, -10.6], [18, -13], [26, -16.5], [33, -21], [37, -23.4]],
-  [[0, 0], [2.4, 0.8], [4.4, 2.6], [5.3, 5.25], [6.6, 8], [10.5, 11], [17, 13.5], [25, 17], [31.5, 21], [35.5, 23.2]],
-  [[0, 0], [-0.6, 1.8], [-2.2, 3.6], [-4.3, 5.25], [-7, 7.6], [-11.6, 10.4], [-18, 13], [-26, 17], [-32.5, 20.8], [-36.5, 22.8]],
+  [...street(-1, -1), [-5.6, -8.2], [-10, -11], [-16, -13.5], [-24, -17], [-31, -21], [-35.5, -23.2]],
+  [...street(1, -1), [6, -8.2], [11, -10.6], [18, -13], [26, -16.5], [33, -21], [37, -23.4]],
+  [...street(1, 1), [6, 8.2], [10.5, 11], [17, 13.5], [25, 17], [31.5, 21], [35.5, 23.2]],
+  [...street(-1, 1), [-6.4, 7.9], [-11.6, 10.4], [-18, 13], [-26, 17], [-32.5, 20.8], [-36.5, 22.8]],
 ].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110).map(p => ({ x: p.x, z: p.z })));
 const CASTLES = [[-39.6, -25.2], [37.9, -25.4], [38.5, 24.6], [-39, 23.9]], SEA = { x: -55, z: 22.5 };
-const HALL = { x: -5.25, z: 1.75 };
+const HALL = { x: 0, z: -3.5 };
 // Plots that hold something worth gathering, by the building that gathers it. All of them lie outside the wall.
 const NODES = {
   lumber: [[1, 5], [1, 6], [9, 1], [10, 1], [18, 7], [18, 8], [8, 12], [9, 12]],
@@ -77,10 +81,10 @@ const WATCHTOWERS = ARMS.flatMap((arm, h) => {
   });
 });
 
-// ---- The wall and its gates -------------------------------------------------------------------------------
+// ---- The wall and its passages -------------------------------------------------------------------------------
 const inWalls = p => Math.abs(p.x) < WALL.x && Math.abs(p.z) < WALL.z;
 const GATE_HALF = 1.15;             // half the width of the opening
-// One gate per road, where it meets the wall. `out` is the direction away from the town.
+// One passage per road, where it meets the wall. It is open until you build a gate in it. `out` is the direction away from the town.
 const GATES = ARMS.map((arm, a) => {
   const i = arm.findIndex(p => Math.abs(p.z) >= WALL.z), p = arm[i - 1], q = arm[i], k = (WALL.z - Math.abs(p.z)) / (Math.abs(q.z) - Math.abs(p.z));
   return { a, x: p.x + (q.x - p.x) * k, z: Math.sign(q.z) * WALL.z, out: Math.sign(q.z) };
@@ -113,8 +117,9 @@ function wayAround(p, q, { points, far, next }) {
   return i === j ? q : points[next[i][j]];
 }
 
+const inSquare = p => Math.abs(p.x - SQUARE.x) < SQUARE.w && Math.abs(p.z - SQUARE.z) < SQUARE.d;
 const blockedCells = new Set();
 for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
   const p = cellPos(c, r), corner = [-1, 1].some(x => [-1, 1].some(z => !inLand(p.x + x * CELL * 0.4, p.z + z * CELL * 0.4)));
-  if (corner || nearestRoad(p).d < 1.42 || (Math.abs(p.x - HALL.x) < 1.7 && Math.abs(p.z - HALL.z) < 1.7)) blockedCells.add(c + ',' + r);
+  if (corner || nearestRoad(p).d < 1.42 || inSquare(p) || (Math.abs(p.x - HALL.x) < 1.7 && Math.abs(p.z - HALL.z) < 1.7)) blockedCells.add(c + ',' + r);
 }

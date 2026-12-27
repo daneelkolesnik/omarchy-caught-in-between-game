@@ -18,7 +18,7 @@ Decided by Daniel:
 
 - Every faction has a territory, the player included, marked on the map with dashed lines in its colour. The player's reaches well beyond the wall. His sketch: `~/Pictures/example_sketch.jpg`.
 - A strip of no man's land parts all territories, just wide enough that towers cannot shoot into the next one.
-- The wall is part of the level. Gates let friends and neutrals through by themselves and hold enemies. They have health, regenerate, and must be broken to get in. (The dropped idea was gates the player works by hand. These work alone.)
+- The wall is part of the level, with four open passages. The player builds gates in those he wants to block (since playtest 12, before that all four stood from the start). Gates let friends and neutrals through by themselves and hold enemies. They have health, regenerate, and must be broken to get in. A broken one is gone: a new one starts at level I. (The dropped idea was gates the player works by hand. These work alone.)
 - All houses have towers along the roads of their territory.
 - Armies march between territories only in a war.
 - Wood and stone besides gold. Each building and each level has its own mix: first timber and hardly any gold, later stone and gold.
@@ -29,7 +29,7 @@ How it is built:
 
 - `js/data/map.js` holds it all: `GAP` (9.2, the longest tower reaches 8.8), `YOUR_BORDER`, `BORDERS`, `depthIn()`, `NODES` (plots for gathering), `WALL`, `GATES`, `WATCHTOWERS`. Borders are worked out from the castles and the player's oval, so moving those keeps the gap.
 - `wallBetween()`, `wayAround()`: nobody walks through the wall. `shutOut(u)`: hostile and outside, with the nearest gate standing. Anyone may leave through a gate.
-- A gate is not in `buildings` but in `gates`, with the type `GATE_TYPE`. A broken one rebuilds after `gateRepair` seconds without enemies near it, and closes at `gateBack` of its strength.
+- A gate is not in `buildings` but in `gates`, with the type `GATE_TYPE`. `broken` means nothing stands in the passage, see "The market square".
 - `targetOf(h)`: whom a house marches on, or null for peace. A house that is attacked marches back. `rival` in `HOUSES` is whom it hates at the start, war or not. Only Halvern and Greymarch start at war.
 - The King's Burial (`truce` in a beat): every army goes home for 34 game seconds.
 - Prices are bundles like `{ wood: 40, gold: 5 }`: `canPay()`, `pay()`, `gain()`, `priceTag()`.
@@ -70,14 +70,25 @@ Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself,
 - Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
 - `SAVE_VERSION` is 14.
 
-### Sturdier towers, hall levels and clearer houses (after playtest 11, waiting for Daniel to play it)
+### The market square and gates you build (after playtest 12, waiting for Daniel to play it)
+
+Daniel's ideas: no gates at the start, build them where he wants to block a passage, a fallen one starts again at level I. Roads inside the wall that waste no plots, and a square like a Ukrainian rynok in the middle of the crossroads with the hall beside it, so there is room to fight.
+
+- `SQUARE`, `STREET`, `street()` in `map.js`: 6 by 3 plots of open square, all roads meet in its middle (0, 0.875), leave at the corners and run straight through the wall. The hall is on the north side. 32 free plots inside, was 33 but scattered. Stalls and the well are looks only and stand clear of the roads.
+- All four `gates` always exist as places. `broken`: the passage is open, `fell`: a gate was destroyed there. `raiseGate()` builds one (55 wood, 20 stone), not with enemies within `gateRoom`. `openPassage()` clears it when it falls or is sold. U builds, upgrades as before. Nothing rebuilds by itself.
+- An army still breaks the gate on its own road, even if another passage is open. Going round to an open passage instead is not built: ask Daniel if he expects it.
+- Every hostile army now crosses the square beside the hall. With nobody defending, one army reaches and fells the hall in 46 to 98 real seconds at 1x, with a gate of the hall's level in 88 to 223.
+- Bots, 40 wars each (building only and upgrading together): 32 won without gates, 30 with gates against hostile houses, 25 of 40 on the old map. So gates have not proved their worth to simple bots: watch in playtests whether they are worth building.
+- `SAVE_VERSION` is 16, and older saves are dropped, since the town has moved.
+
+### Sturdier towers, hall levels and clearer houses (after playtest 11, played in playtest 12)
 
 Daniel asked for eight things: other armies break the towers they pass, towers balanced for how fast they fall, hall levels that open the next tier, rumours that stay on screen with a countdown, relations between houses, a different model per level for every building, barracks flags anywhere on his land, and a ring round the selected building.
 
 - `watchAhead()`: house armies at war also attack the watchtowers they pass, not in a truce. `fellWatch(w, by)`: when another house does it, the player gets no spoils and no anger, only a line in the report. A tower's clock pauses while any enemy is near it.
 - Daniel said the "TTK of towers is too high". They fell in 2 to 4 real seconds at 1x, so Claude read it as "they die too fast". Towers got more health (a list per level in `BUILDINGS`) and about 12% less damage; costs did not change. **Ask Daniel whether that reading was right.**
 - One army against one tower, real seconds at 1x: archers I early 4, now 11. Archers II mid war 2, now 11. Archers III late 2, now 16. Ballista II mid war 9. A level I archer tower late still falls in 2, and a farm at once: only towers changed.
-- `HALL_TYPE`: the hall has levels I to III. No building or gate may pass its level (`hallTier()`, `needsHall()`). It also feeds more and gets stronger. Bots reach level II at about 3:00 on the war clock; none was seen reaching III, so watch its price.
+- `HALL_TYPE`: the hall has levels I to III. No building or gate may pass its level (`hallTier()`, `needsHall()`). It also feeds more and gets stronger. Bots reach level II at about 3:00 on the war clock and never III, but Daniel had III at 6:05.
 - `bonds` in a house: what the houses think of each other, -100 to 100, saved. `BONDS` at the start, moved by wars and by `bond` in a beat. Display only so far: hover a house in the list to see them.
 - `drawRumour()`: the panel on the right with the countdown. Hidden while the log is open.
 - `flagSpot()`: a flag stands on any point of the player's land. Outside it only on castles, until there are bandits, predators and other neutral mobs to hunt.
@@ -284,6 +295,15 @@ Daniel won, sworn to Greymarch, renown 7,692, and asked for a check for odd bala
 - Food was the brake, not gold: 12k until 6:00, 26k at most, with never more than 3 farms. At the end 1,007 wood, 463 stone and 1,358 gold were unspent.
 - Gold for raids: 221 loot, 150 from three watchtowers, 250 for the castle (plus wood and stone).
 - The south west gate was lost at 2:04 and mended for 58 gold. In tests a level I gate held a 66k column for about 36 seconds late in the war, whatever stood behind it.
+
+## Playtest 12 (27 Dec 2026, sturdier towers and hall levels)
+
+"This was actually fun!" Daniel won, sworn to Greymarch, renown 9,516. He loves flags anywhere on his land: before, buildings away from the roads could hardly be defended. The rest is from the war report:
+
+- The hall stayed at 100%. Five gates fell: south west 2:20, north west 3:15, 4:07 and 11:28, south east 6:20. The north west one was still broken at the end.
+- He could not break Saltreach's castle. All three of its towers were down at 7:55 (one his, two Halvern's), and the King's Burial at 8:02 sent the armies home, so it was open until about 9:15. But he had one level II barracks (18k at most), 14k arrived, and the flag went home at 8:36. Tests at mid war needed 36k of level II. The second barracks came at 8:48.
+- Hall level III was ready at 6:05, so its price is fine.
+- 98 and 140 gold were his only loot. At the end 765 wood, 449 stone and 801 gold were unspent.
 
 ## Next: round 1
 

@@ -17,7 +17,7 @@ function count(u, lost, by, tower) {
 function closeRow() {
   const built = {};
   for (const b of buildings) if (b !== hall) (built[b.type.id] ??= [0, 0, 0])[b.level]++;
-  report.rows.push({ ...report.row, t: time, army: armySize(), limit: armyLimit(), stock: [wood, stone, gold].map(Math.floor).join('/'), gates: gates.map(g => g.broken ? 'broken' : Math.round(g.hp / g.max * 100)).join('/'), hall: Math.max(0, Math.round(hall.hp / hall.max * 100)), relation: relation.map(Math.round), columns: [0, 1, 2, 3].map(h => Math.max(0, ...units.filter(u => u.house === h).map(u => u.troops))), built });
+  report.rows.push({ ...report.row, t: time, army: armySize(), limit: armyLimit(), stock: [wood, stone, gold].map(Math.floor).join('/'), gates: gates.map(g => g.broken ? 'open' : Math.round(g.hp / g.max * 100)).join('/'), hall: Math.max(0, Math.round(hall.hp / hall.max * 100)), relation: relation.map(Math.round), columns: [0, 1, 2, 3].map(h => Math.max(0, ...units.filter(u => u.house === h).map(u => u.troops))), built });
   report.row = newRow();
 }
 function updateReport() { if (time >= report.next) { closeRow(); report.next += REPORT_EVERY; } }
@@ -27,7 +27,7 @@ function reportText() {
   return [`Caught in Between: Lords, war report. Times are game time, ${RULES.pace} s per real second at 1x.`,
     `Sworn to ${HOUSES[side].name}. ${state === 'won' ? 'Won' : state === 'over' ? 'Lost' : 'Still going'} at ${clockText(time)}. Renown ${formatScore(score)}.`,
     `Houses in order: ${names}. Troops in thousands.`, '',
-    'time | army/food | wood/stone/gold | hall | gates % (towards each house) | relations | biggest column | killed by soldiers | killed by towers | lost guards, raiders | raiders sent | raiders arrived | gold looted | buildings (level I, II, III)',
+    'time | army/food | wood/stone/gold | hall | gates % (towards each house, open: no gate) | relations | biggest column | killed by soldiers | killed by towers | lost guards, raiders | raiders sent | raiders arrived | gold looted | buildings (level I, II, III)',
     ...rows.map(w => [clockText(w.t), `${w.army}/${w.limit}`, w.stock, w.hall + '%', w.gates, w.relation.join('/'), w.columns.join('/'), w.soldiers.join('/'), w.towers.join('/'), `${w.guards}, ${w.raiders}`, w.sent.join('/'), w.landed.join('/'), w.loot.join('/'), Object.entries(w.built).map(([k, n]) => `${k} ${n.join('-')}`).join(', ')].join(' | ')),
     '', ...report.notes].join('\n');
 }

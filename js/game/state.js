@@ -72,7 +72,8 @@ function reset() {
   hall = { id: 0, type: HALL_TYPE, x: HALL.x, z: HALL.z, hp: HALL_TYPE.hp[0], max: HALL_TYPE.hp[0], level: 0, ready: 0, readyFrom: 1, calm: 99, size: 1.7, spent: {} };
   dress(hall);
   buildings.push(hall);
-  gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: stat({ type: GATE_TYPE, level: 0 }, 'hp'), max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
+  // `broken`: nothing stands in the passage, whether a gate fell there (`fell`) or none was built yet.
+  gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: 0, max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: true, fell: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
   watch = WATCHTOWERS.map(({ h, x, z }, i) => ({ id: 'watch' + i, h, x, z, type: WATCH_TYPE, level: 0, hp: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), max: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), broken: false, back: 0, cool: 0, calm: 99, size: 0.95, ready: 0, readyFrom: 1 }));
   keeps = newKeeps();
   market = { wood: 0, stone: 0 };
@@ -88,7 +89,7 @@ function reset() {
   start(TYPE.lumber, HALL, false);
   for (const p of particles) p.life = 0;
   report = newReport();
-  announce('news', 'The king is dead', `You are sworn to ${HOUSES[side].name}. ${HOUSES[HOUSES[side].rival].name} is its enemy, so it is yours too. Your gates hold whoever is hostile. Wood, stone and gold lie outside them.`, 12);
+  announce('news', 'The king is dead', `You are sworn to ${HOUSES[side].name}. ${HOUSES[HOUSES[side].rival].name} is its enemy, so it is yours too. Every passage in your wall is open: click one to build a gate. Wood, stone and gold lie outside.`, 12);
 }
 
 function addBuilding(type, c, r) {

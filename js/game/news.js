@@ -124,9 +124,9 @@ function updateStory() {
 
 // What a news beat changed for you, or will change (`soon`), as [good, bad or plain, text]. The cards and the log show it.
 const MOODS = ['Neutral', 'Hostile', 'Hits towers', 'Hits everything'];
-const DEEDS = ['passes through', 'is held at your gates and tries to break in', 'breaks gates, and attacks towers near its way', 'attacks everything: your works outside, then the town and the hall'];
+const DEEDS = ['passes through', 'fights your soldiers, and breaks any gate in its way', 'breaks gates, and attacks towers near its way', 'attacks everything: your works outside, then the town and the hall'];
 // The same moods when a house has calmed down to them: what it stops doing comes first, since that is the good part.
-const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still tries to break your gates', 'leaves your farms, works and hall alone, but still attacks gates and towers'];
+const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still breaks any gate in its way', 'leaves your farms, works and hall alone, but still attacks gates and towers'];
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
 const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
 const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: armyLimit(), blight, truce: truceUntil });

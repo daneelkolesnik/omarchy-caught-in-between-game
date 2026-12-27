@@ -22,7 +22,7 @@ const RULES = {
   soldierSpeed: 2.1,
   siege: [2, 10],            // how hard soldiers hit buildings: rams and ladders arrive as the war goes on
   gateSiege: [2, 3],         // the same against gates: they hold longer than houses do
-  gateRest: 6, gateRepair: 14, gateBack: 0.35,   // seconds of peace before a gate heals, before a broken one is rebuilt, and the strength it closes with
+  gateRest: 6, gateRoom: 4,  // seconds of peace before a gate heals, and how far enemies must be from a passage before you can build a gate in it
   watchRebuild: 80, watchAnger: 4,           // seconds a house needs for one lost watchtower, always the one nearest to its castle, and what it thinks of the loss
   // A castle heals once left alone for `keepRest` seconds. If you break it, its house is gone for `comeback` seconds, then
   // returns angry; news keeps at least `newsGap` apart. Its enemies thank you with `keepCheer`.
@@ -59,8 +59,8 @@ const BUILDINGS = [
 // The town hall stands from the start. Nothing can be upgraded past its level, so it opens each tier for the whole town.
 // builds: seconds an upgrade takes, and only then the new tier opens
 const HALL_TYPE = { id: 'hall', name: 'Town hall', cost: [null, { wood: 90, stone: 50, gold: 50 }, { wood: 120, stone: 190, gold: 200 }], hp: [700, 1500, 3000], feeds: [8, 11, 15], builds: 10, about: 'Opens the next level for everything you own' };
-// Your four gates stand from the start. They cannot be built, sold or moved, only strengthened.
-const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [null, { wood: 60, stone: 80, gold: 15 }, { stone: 170, gold: 90 }], hp: [600, 1250, 2400], heals: [0.012, 0.015, 0.018], about: 'Lets friends and neutrals through and holds everyone hostile' };
+// The four passages in the wall are open until you build a gate in them. One that falls is gone, and starts again at level I.
+const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [{ wood: 55, stone: 20 }, { wood: 60, stone: 80, gold: 15 }, { stone: 170, gold: 90 }], hp: [600, 1250, 2400], heals: [0.012, 0.015, 0.018], about: 'Lets friends and neutrals through and holds everyone hostile' };
 // The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders. They grow a level
 // with each third of the war. spoils: what your raiders send home when they tear one down.
 const WATCH_TYPE = { id: 'watch', name: 'Watchtower', hp: [170, 320, 560], range: 5.5, dmg: 2.5, every: [0.85, 0.62, 0.46], spoils: [{ wood: 25, gold: 30 }, { wood: 30, stone: 25, gold: 50 }, { wood: 30, stone: 40, gold: 80 }] };
