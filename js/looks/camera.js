@@ -2,7 +2,7 @@
 
 // The camera looks at (x, z) from `_fit` away, the distance that shows the whole map, divided by the zoom.
 // `view` glides toward `goal`. Dragging moves both at once, so the ground stays under the pointer.
-const TILT = 0.93, MAX_ZOOM = 6, HOME_ZOOM = 1.9, view = { x: 0, z: 0, zoom: HOME_ZOOM }, goal = { x: 0, z: 0, zoom: HOME_ZOOM };
+const TILT = 0.93, MAX_ZOOM = 7.3, HOME_ZOOM = 2.32, view = { x: 0, z: 0, zoom: HOME_ZOOM }, goal = { x: 0, z: 0, zoom: HOME_ZOOM };
 // Z: from anywhere to your own land, and from there to the whole country.
 function toggleCountry() {
   const home = Math.abs(goal.zoom - HOME_ZOOM) < 0.05 && Math.hypot(goal.x, goal.z) < 1;
@@ -13,14 +13,14 @@ function applyView() {
   const d = _fit / view.zoom;
   camera.position.set(view.x, d * Math.sin(TILT), view.z + d * Math.cos(TILT)); camera.lookAt(view.x, 0, view.z); camera.updateMatrixWorld();
   scene.fog.near = d + 40; scene.fog.far = d + 130;
-  const s = THREE.MathUtils.clamp(66 / view.zoom, 20, 66), c = sun.shadow.camera;
+  const s = THREE.MathUtils.clamp(80 / view.zoom, 20, 80), c = sun.shadow.camera;
   sun.target.position.set(view.x, 0, view.z); sun.position.set(view.x - 28, 52, view.z + 28);
   Object.assign(c, { left: -s, right: s, top: s * 0.85, bottom: -s * 0.85, near: 1, far: 150 }); c.updateProjectionMatrix();
   if (_hover && !cursorShown) _pointerMoved = true;      // the plot under a still pointer changed
 }
 function keepOnMap(v) {
   const free = Math.min(1, (1 - 1 / v.zoom) * 1.8);          // enough to pull a corner out from behind the panels
-  v.x = THREE.MathUtils.clamp(v.x, -42 * free, 42 * free); v.z = THREE.MathUtils.clamp(v.z, -28 * free, 28 * free);
+  v.x = THREE.MathUtils.clamp(v.x, -52 * free, 52 * free); v.z = THREE.MathUtils.clamp(v.z, -33 * free, 33 * free);
 }
 function zoomTo(zoom, at) {
   const before = goal.zoom;
@@ -70,7 +70,7 @@ function resized() {
   const w = innerWidth, h = innerHeight, small = h <= 560 || w <= 1000, pad = small ? { l: 184, r: 8, t: 34, b: 66 } : { l: 270, r: 14, t: 74, b: 128 };
   const uw = w - pad.l - pad.r, uh = h - pad.t - pad.b, tilt = TILT, target = new THREE.Vector3(0, 0, 0);
   camera.clearViewOffset(); camera.fov = 32; camera.aspect = w / h; camera.updateProjectionMatrix();
-  const corners = [[-44, 0, 29], [44, 0, 29], [-44.5, 0, -28], [44.5, 0, -28], [-39.6, 7, -25.2], [38, 7, -28]].map(p => new THREE.Vector3(...p));
+  const corners = [[-54, 0, 34.4], [54, 0, 34.4], [-54.6, 0, -33.4], [54.6, 0, -33.4], [-49.7, 7, -30.6], [48, 7, -33.4]].map(p => new THREE.Vector3(...p));
   let near = 10, far = 400;
   for (let i = 0; i < 40; i++) {
     const d = (near + far) / 2;

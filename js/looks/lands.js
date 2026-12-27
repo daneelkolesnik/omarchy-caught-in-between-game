@@ -26,7 +26,7 @@ const SAND = dark ? mix(PALETTE.background, mix(PALETTE.yellow, '#ffffff', 0.3),
 function biomeAt(x, z) {
   const wave = Math.sin(x * 0.21 + z * 0.13) + Math.sin(z * 0.29 - x * 0.09 + 2) + Math.sin((x + z) * 0.47) * 0.5;
   const out = (((Math.abs(x) / OVAL.x) ** OVAL.n + (Math.abs(z) / OVAL.z) ** OVAL.n) ** (1 / OVAL.n) - 1) * 14 + wave * 0.9;
-  const mine = 1 - THREE.MathUtils.smoothstep(out, 1.5, 9.5), rest = 1 - mine;
+  const mine = 1 - THREE.MathUtils.smoothstep(out, 5, 14.5), rest = 1 - mine;
   const east = THREE.MathUtils.smoothstep(x - DIVIDE.x + wave * 0.9, -4.5, 4.5), south = THREE.MathUtils.smoothstep(z - DIVIDE.z + wave * 0.9, -4.5, 4.5);
   return [(1 - east) * south * rest, east * (1 - south) * rest, east * south * rest, (1 - east) * (1 - south) * rest, mine];
 }
@@ -48,13 +48,13 @@ function paintBiomes(w, d, k) {
 function paintDetails(c, X, Z, k, css, rnd) {
   const pick = (x, z) => { let t = rnd(); const parts = biomeAt(x, z); for (let n = 0; n < 5; n++) if ((t -= parts[n]) < 0) return n; return FOREST; };
   const blob = (x, z, w, h, turn) => { c.beginPath(); c.ellipse(X(x), Z(z), w * k, h * k, turn, 0, 7); c.fill(); };
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 4600; i++) {
     const x = (rnd() - 0.5) * GW, z = (rnd() - 0.5) * GD, b = pick(x, z), r = 1 + rnd() * 4;
     c.fillStyle = css(BIOMES[b].spots[rnd() < 0.5 ? 0 : 1], 0.06); blob(x, z, r, r * 0.6, rnd() * 3);
   }
   const bloom = [PALETTE.red, PALETTE.yellow, PALETTE.magenta, PALETTE.foreground];
   c.lineCap = 'round';
-  for (let i = 0; i < 15000; i++) {
+  for (let i = 0; i < 19000; i++) {
     const x = (rnd() - 0.5) * GW, z = (rnd() - 0.5) * GD, b = pick(x, z);
     if (b === CROWN) {                                   // ripples in the sand
       if (i % 3) continue;
@@ -118,14 +118,14 @@ function buildWilds(rnd, cottages) {
   const free = (p, r) => !(nearestRoad(p).d < r + 1.3 || nearAny(RIVER, p) < r + 1.4 || nearAny(RIDGE, p) < r + 1.6 || WATCHTOWERS.some(w => dist(w, p) < r + 1.1) || cottages.some(q => dist(q, p) < r + 1.1) || borderDots.some(q => dist(q, p) < r + 0.3) || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < r + 7) || inSea(p, r + 0.8));
   const add = (kind, p, k) => (spots[kind] ??= []).push({ ...p, k, turn: rnd() * 6 });
   // Mountains and rock pillars first. The view is from the south, so a tall one hides what lies north of it.
-  for (const [b, kinds, tries, most] of [[GREY, ['peak', 'peaks'], 1600, 22], [THORN, ['pillar', 'pillars'], 1600, 38]]) for (let i = 0, n = 0; i < tries && n < most; i++) {
-    const p = { x: rnd() * 74, z: (b === GREY ? -1 : 1) * rnd() * 53 }, kind = kinds[rnd() < 0.5 ? 0 : 1], k = b === GREY ? 0.8 + rnd() * 0.95 : 0.6 + rnd() * 0.7, r = BULK[kind][0] * k, tall = BULK[kind][1] * k;
+  for (const [b, kinds, tries, most] of [[GREY, ['peak', 'peaks'], 1600, 26], [THORN, ['pillar', 'pillars'], 1600, 46]]) for (let i = 0, n = 0; i < tries && n < most; i++) {
+    const p = { x: rnd() * (GW / 2 - 1), z: (b === GREY ? -1 : 1) * rnd() * (GD / 2 - 2) }, kind = kinds[rnd() < 0.5 ? 0 : 1], k = b === GREY ? 0.8 + rnd() * 0.95 : 0.6 + rnd() * 0.7, r = BULK[kind][0] * k, tall = BULK[kind][1] * k;
     if (biomeAt(p.x, p.z)[b] < 0.93 || big.some(q => dist(p, q) < (r + q.r) * 0.95)) continue;
     if (![0, 0.35, 0.7, 1].every(t => free({ x: p.x, z: p.z - tall * t }, r))) continue;
     add(kind, p, k); big.push({ ...p, r }); n++;
   }
-  for (let i = 0, n = 0; i < 15000 && n < 1500; i++) {
-    const p = { x: (rnd() - 0.5) * 142, z: (rnd() - 0.5) * 104 }, parts = biomeAt(p.x, p.z);
+  for (let i = 0, n = 0; i < 19000 && n < 1900; i++) {
+    const p = { x: (rnd() - 0.5) * (GW - 8), z: (rnd() - 0.5) * (GD - 6) }, parts = biomeAt(p.x, p.z);
     let t = rnd(), b = 0; while (b < FOREST && (t -= parts[b]) >= 0) b++;
     const grove = Math.sin(p.x * 0.31 + 1) + Math.sin(p.z * 0.37) + Math.sin((p.x + p.z) * 0.17);
     if (grove < [-9, 0.1, 0.2, -0.5, -0.9][b]) continue;
@@ -149,7 +149,7 @@ function buildWilds(rnd, cottages) {
 
 // A few dry bushes that the wind rolls across the desert.
 let weedMesh = null;
-const WEEDS = [[14.8, 1.5], [16.2, 1.1], [31.5, 1.7], [35, 1.3], [39, 1.9], [42.5, 1.2]].map(([z, pace], i) => ({ x: -62 + i * 8.3, z, pace, k: 0.3 + (i % 3) * 0.07, roll: i }));
+const WEEDS = [[14.8, 1.5], [16.2, 1.1], [31.5, 1.7], [35, 1.3], [39, 1.9], [42.5, 1.2]].map(([z, pace], i) => ({ x: -72 + i * 10, z, pace, k: 0.3 + (i % 3) * 0.07, roll: i }));
 function buildWeeds() {
   const twig = mix(COLORS.wood, PALETTE.yellow, 0.4), rings = [];
   for (let i = 0; i < 7; i++) rings.push([geo('Torus', 1, 0.07, 4, 11), i % 2 ? twig : COLORS.wood, 0, 0, 0, 0.75 + (i % 3) * 0.12, undefined, undefined, i * 1.3, i * 0.9, i * 2.1]);
@@ -160,8 +160,8 @@ function drawWeeds(dt) {
   WEEDS.forEach((w, i) => {
     const gust = w.pace * (1 + 0.6 * Math.sin(w.roll * 0.35 + i));
     w.x += gust * dt; w.roll += gust * dt / w.k;
-    if (w.x > -14) w.x = -66;
-    const k = w.k * THREE.MathUtils.smoothstep(biomeAt(w.x, w.z)[CROWN], 0.35, 0.75) * THREE.MathUtils.smoothstep(w.x, -66, -63);
+    if (w.x > -14) w.x = -76;
+    const k = w.k * THREE.MathUtils.smoothstep(biomeAt(w.x, w.z)[CROWN], 0.35, 0.75) * THREE.MathUtils.smoothstep(w.x, -76, -73);
     _e.set(0, 0, -w.roll); _m.compose(_p.set(w.x, w.k + Math.abs(Math.sin(w.roll * 0.45)) * 0.35, w.z + Math.sin(w.x * 0.2 + i) * 0.7), _q.setFromEuler(_e), _s.setScalar(Math.max(0.001, k)));
     weedMesh.setMatrixAt(i, _m);
   });

@@ -1,9 +1,10 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after the fight with Halvern. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after making room for the bandits. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] A wider no man's land round your territory, and more space between house towers and before their castles. Are the walks too long now?
 - [ ] Armies stay outside the castles, Halvern's above all
 - [ ] Click a castle: its wood, stone, food and gold stand over the relation bar, and the news moves them
 - [ ] A shared prize when several houses attack the same tower or castle
@@ -27,6 +28,7 @@
 
 ## Next: life outside the wall
 
+- [x] Make room for them: a wider no man's land
 - [ ] Bandits in your woods, to be cleared now and then
 - [ ] News that hits your land: hungry houses attack your farmers, robbed traders blame you
 - [ ] A house that declares war on you marches on you, not just through
@@ -65,6 +67,7 @@ We settle the design before any code.
 
 ## Done in the country (branch `territories`)
 
+- [x] **Groundwork for the bandits** (not played yet): a wider wild strip round your land, longer house territories
 - [x] **After the fight with Halvern** (not played yet): solid castles, shared prizes, house stores, towers that specialize, stronger house towers and castles, barracks without waiting
 - [x] **After playtest 14** (played once): flags that command everyone, recall, trade with carts, the clock at 1x, the last war
 - [x] **After playtest 13** (played once): food as a stock with its own count for troops, food at the hall, smaller armies by lore, houses that storm castles, castles that shoot like two towers, refills that join a fight, History, the Flags button with an eye

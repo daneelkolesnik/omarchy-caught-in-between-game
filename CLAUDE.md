@@ -17,7 +17,7 @@ The question every change should serve: **when the news turns a house against yo
 Decided by Daniel:
 
 - Every faction has a territory, the player included, marked on the map with dashed lines in its colour. The player's reaches well beyond the wall. His sketch: `~/Pictures/example_sketch.jpg`.
-- A strip of no man's land parts all territories, just wide enough that towers cannot shoot into the next one.
+- A strip of no man's land parts all territories, just wide enough that towers cannot shoot into the next one. Round the player's land it is wider, to make room for bandits.
 - The wall is part of the level, with four open passages. The player builds gates in those he wants to block (since playtest 12, before that all four stood from the start). Gates let friends and neutrals through by themselves and hold enemies. They have health, regenerate, and must be broken to get in. A broken one is gone: a new one starts at level I. (The dropped idea was gates the player works by hand. These work alone.)
 - All houses have towers along the roads of their territory.
 - Armies march between territories only in a war.
@@ -27,7 +27,7 @@ Decided by Daniel:
 
 How it is built:
 
-- `js/data/map.js` holds it all: `GAP` (9.2, the longest tower reaches 8.8), `YOUR_BORDER`, `BORDERS`, `depthIn()`, `NODES` (plots for gathering), `WALL`, `GATES`, `WATCHTOWERS`. Borders are worked out from the castles and the player's oval, so moving those keeps the gap.
+- `js/data/map.js` holds it all: `GAP` (9.2, the longest tower reaches 8.8), `WILDS` (15, round the player's land), `YOUR_BORDER`, `BORDERS`, `depthIn()`, `NODES` (plots for gathering), `WALL`, `GATES`, `WATCHTOWERS`. Borders are worked out from the castles and the player's oval, so moving those keeps the gap.
 - `wallBetween()`, `wayAround()`: nobody walks through the wall. `shutOut(u)`: hostile and outside, with the gate of its zone standing. Anyone may leave through a gate.
 - A gate is not in `buildings` but in `gates`, with the type `GATE_TYPE`. `broken` means nothing stands in the passage, see "The market square".
 - `targetOf(h)`: whom a house marches on, or null for peace. A house that is attacked marches back. `rival` in `HOUSES` is whom it hates at the start, war or not. Only Halvern and Greymarch start at war.
@@ -42,6 +42,17 @@ Filled in by Claude, open to change:
 - Every hostile house attacks gates, even at -30. Towers and other buildings follow the old three steps.
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
+
+### A wider no man's land and longer house lands (groundwork for the bandits, not played yet)
+
+Asked for by Daniel before starting on the bandits. The numbers are Claude's.
+
+- `WILDS` (15) is the strip round the player's land, `GAP` (9.2) stays the strip between two houses. Along the roads the wild part is now about 17 long, was 11. The green forest reaches through it, so the bandits will have woods to live in.
+- Castles stand about 11.5 further out. Towers of a house are 7 to 7.6 apart (was 5.4 to 6), and the last one is 5.6 to 5.9 from the gate (was 3.2 to 3.4).
+- The player's land, its plots and the home view did not change. `HOME_ZOOM` and `MAX_ZOOM` went up because zoom counts from the whole country, which is bigger now.
+- A road takes a quarter longer: about 12 s more at 1x from the town to a castle. `cartSpeed` went up, so a cart still needs about 35 s.
+- Bots, 24 wars: 17 won, the same as before. One march fells about as many towers as before. No army stuck, in the water, outside its zone or inside a castle, and 60 of 60 flag orders were obeyed.
+- `SAVE_VERSION` is 23, older saves are dropped.
 
 ### Towers that specialize, stores, and shared prizes (after the flags and trade, not played yet)
 

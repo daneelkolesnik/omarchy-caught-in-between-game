@@ -39,7 +39,7 @@ const RULES = {
   // and `buys` in HOUSES. friend, neutral: what they ask and give, compared to that. Every lot you sell lowers their price by `cheaper`.
   trade: { lot: 40, wood: 60, stone: 75, food: 50, dearer: 0.25, calmsIn: 30, worth: { wood: 45, stone: 55, food: 35 }, friend: [0.9, 1.1], neutral: [1.15, 0.9], cheaper: 0.15 },
   weary: [200, 0.3],         // in the last war the houses run out of people: over this many seconds their armies shrink to this share
-  famine: 1.6, cartSpeed: 3,  // how much dearer food is after a bad harvest, and how fast a cart drives; soldiers walk at soldierSpeed
+  famine: 1.6, cartSpeed: 3.7,  // how much dearer food is after a bad harvest, and how fast a cart drives; soldiers walk at soldierSpeed
   repair: { gate: [60, 110, 180], hall: [200, 300, 420], worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
   firstMarch: 38,            // seconds of quiet before the first armies leave
   siegeSeconds: 10, siegeMore: 1.5,   // how long a stack keeps attacking buildings, and how much longer per thousand

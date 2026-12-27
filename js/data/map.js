@@ -1,8 +1,9 @@
 'use strict';
 
 // ---- The map: a small country. Your land lies round the crossing, a house in every corner ----------------
-// GAP is the strip of no man's land between any two territories: a little more than the longest tower can shoot.
-const GAP = 9.2, REALM = { x: 62, z: 45 };
+// GAP is the strip of no man's land between two houses: a little more than the longest tower can shoot. WILDS is the wider one all
+// round your land, which belongs to nobody.
+const GAP = 9.2, WILDS = 15, REALM = { x: 72, z: 50.5 };
 const LAND = { x: 17.5, z: 12.25 }, CELL = 1.75, COLS = 20, ROWS = 14;      // the grid of plots, over all your territory
 const WALL = { x: 8.75, z: 5.25 };                                         // half the size of the walled town
 // The market square, whole plots long and wide, with the hall on its north side. All four roads meet in its middle. They leave
@@ -10,14 +11,14 @@ const WALL = { x: 8.75, z: 5.25 };                                         // ha
 const SQUARE = { x: 0, z: 0.875, w: 5.25, d: 2.625 }, STREET = 4.375;      // its middle, half its size, and how far the streets lie to each side
 const MEET = [SQUARE.x, SQUARE.z], street = (sx, sz) => [MEET, [sx * 2.2, SQUARE.z + sz * 1.1], [sx * (STREET - 0.35), sz < 0 ? -1.3 : 2.9], [sx * STREET, sz < 0 ? -2.4 : 3.8], [sx * STREET, sz * 4.6], [sx * STREET, sz * 5.9]];
 const ARMS = [
-  [...street(-1, 1), [-6.4, 7.9], [-11.6, 10.4], [-18, 13], [-26, 17], [-32.5, 20.8], [-36.5, 22.8]],
-  [...street(1, -1), [6, -8.2], [11, -10.6], [18, -13], [26, -16.5], [33, -21], [37, -23.4]],
-  [...street(1, 1), [6, 8.2], [10.5, 11], [17, 13.5], [25, 17], [31.5, 21], [35.5, 23.2]],
-  [...street(-1, -1), [-5.6, -8.2], [-10, -11], [-16, -13.5], [-24, -17], [-31, -21], [-35.5, -23.2]],
-].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110).map(p => ({ x: p.x, z: p.z })));
+  [...street(-1, 1), [-6.4, 7.9], [-11.6, 10.4], [-18, 13], [-26, 17], [-34.3, 21.7], [-42.6, 26.2], [-46.6, 28.2]],
+  [...street(1, -1), [6, -8.2], [11, -10.6], [18, -13], [26, -16.5], [34.5, -21.2], [43.1, -26.4], [47.1, -28.8]],
+  [...street(1, 1), [6, 8.2], [10.5, 11], [17, 13.5], [25, 17], [33.3, 21.5], [41.6, 26.4], [45.6, 28.6]],
+  [...street(-1, -1), [-5.6, -8.2], [-10, -11], [-16, -13.5], [-24, -17], [-32.5, -21.5], [-41.1, -26.4], [-45.6, -28.6]],
+].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(138).map(p => ({ x: p.x, z: p.z })));
 // Halvern has the desert in the south west, Greymarch the snow in the north east, Thornspire the meadows in the south east and
 // Saltreach the warm coast in the north west.
-const CASTLES = [[-42.7, 24.6], [38.3, -25.8], [40, 25.5], [-39.6, -25.2]], SEA = [[-55.6, -26, 12.75, 13.5], [-68, -38, 22, 19], [-72, -17, 17, 15]];      // the sea is a few ovals: middle and half size
+const CASTLES = [[-52.8, 30], [48.4, -31.2], [50.1, 30.9], [-49.7, -30.6]], SEA = [[-65.7, -31.4, 12.75, 13.5], [-78, -43.4, 22, 19], [-82, -22.4, 17, 15]];      // the sea is a few ovals: middle and half size
 // The ground a castle covers, the same as its model stands on (buildCastle), so nobody walks through its walls. `turn` is how the model
 // is turned and `gate` the side its gate is on; a body is a circle of radius r, or a box from its left back to its right front corner.
 const CASTLE_SIZE = 1.05, CASTLE_BODY = [
@@ -62,7 +63,7 @@ const cellAt = (x, z) => { const c = Math.floor((x + LAND.x) / CELL), r = Math.f
 const cellPos = (c, r) => ({ x: -LAND.x + (c + 0.5) * CELL, z: -LAND.z + (r + 0.5) * CELL });
 
 // ---- Territories -----------------------------------------------------------------------------------------
-// Yours is a rounded shape. A house owns what is GAP away from you and half a GAP from the lines that part the houses.
+// Yours is a rounded shape. A house owns what is WILDS away from you and half a GAP from the lines that part the houses.
 const OVAL = { x: 18.4, z: 13, n: 2.6 };
 const inLand = (x, z) => (Math.abs(x) / OVAL.x) ** OVAL.n + (Math.abs(z) / OVAL.z) ** OVAL.n <= 1;
 const YOUR_BORDER = Array.from({ length: 180 }, (_, i) => {
@@ -74,7 +75,7 @@ const softMin = (a, b, k = 5) => { const h = Math.max(0, k - Math.abs(a - b)) / 
 function depthIn(h, p) {
   if (inLand(p.x, p.z)) return -GAP;
   const sx = CASTLES[h][0] > 0 ? 1 : -1, sz = CASTLES[h][1] > 0 ? 1 : -1;
-  const fromYou = Math.min(...YOUR_BORDER.map(q => dist(p, q))) - GAP;
+  const fromYou = Math.min(...YOUR_BORDER.map(q => dist(p, q))) - WILDS;
   const fromX = sx * (p.x - Math.sin(p.z * 0.16) * 1.6) - GAP / 2 - 0.4, fromZ = sz * (p.z - Math.sin(p.x * 0.14) * 1.3) - GAP / 2 - 0.4;
   return softMin(fromYou, softMin(fromX, fromZ));
 }
@@ -98,7 +99,7 @@ const smooth = (points, n) => new THREE.CatmullRomCurve3(points.map(([x, z]) => 
 // Both parts run the way the water flows: from the east under the town into the sea.
 const RIVER = [
   smooth([[112, -2], [75, -1], [60, 1.6], [48, -0.6], [36, 1.8], [26, 0.3], [19, 0.875], [14, 0.875], [WALL.x + 0.1, 0.875]], 160),
-  smooth([[-WALL.x - 0.1, 0.875], [-14, 0.875], [-19, 0.875], [-26, 0], [-34, 1.7], [-42, 0], [-48.5, -3.6], [-52.5, -9.5], [-54.4, -16.5]], 110),
+  smooth([[-WALL.x - 0.1, 0.875], [-14, 0.875], [-19, 0.875], [-26, 0], [-34, 1.7], [-42, 0], [-51, 0.4], [-58.6, -5], [-62.6, -12], [-64.5, -20.5]], 135),
 ];
 const RIDGE = [-1, 1].map(s => smooth([[0.875, s * 5.9], [0.875, s * 9], [0.875, s * 13], [1.8, s * 20], [-0.4, s * 28], [1.4, s * 38], [0.2, s * 54]], 90));
 function nearAny(lines, p) { let d = Infinity; for (const line of lines) for (const q of line) d = Math.min(d, (p.x - q.x) ** 2 + (p.z - q.z) ** 2); return Math.sqrt(d); }
@@ -136,9 +137,10 @@ function routeTo(p, target) {
 }
 // From wherever p is, back along its road to the crossing.
 function routeHome(p) { const near = nearestRoad(p, false, true); return ARMS[near.a].slice(0, near.i + 1).reverse(); }
-// The watchtowers of the houses: three along every road, on alternating sides, the first a little behind the border.
+// The watchtowers of the houses: three along every road, on alternating sides, the first a little behind
+// the border and the last far enough from the castle that they do not stand in one heap.
 const WATCHTOWERS = ARMS.flatMap((arm, h) => {
-  const first = arm.findIndex(p => depthIn(h, p) > 1.2), last = arm.length - 9;
+  const first = arm.findIndex(p => depthIn(h, p) > 1.2), last = arm.length - 15;
   return [0, 1, 2].map(n => {
     const i = Math.round(first + (last - first) * n / 2), p = arm[i], q = arm[i + 1], d = dist(p, q), s = n % 2 ? -1.75 : 1.75;
     return { h, x: p.x - (q.z - p.z) / d * s, z: p.z + (q.x - p.x) / d * s };

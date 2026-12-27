@@ -1,6 +1,6 @@
 'use strict';
 
-const GW = 150, GD = 110;                             // the painted ground, in world units
+const GW = 172, GD = 122;                             // the painted ground, in world units
 // Streets and square are one shape, so nothing shows where they meet: two streets a plot wide along the sides of the square and
 // on through the wall, their outer edges flush with it. `inset` draws it smaller, `reach` is how far the streets go north and south.
 function townPath(c, X, Z, k, reach, inset = 0) {
@@ -230,8 +230,8 @@ function build() {
   let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   // A few homes in every territory, so it looks lived in.
   const cottages = [];
-  for (let h = 0; h < 4; h++) for (let tries = 0, n = 0; tries < 300 && n < 7; tries++) {
-    const p = { x: CASTLES[h][0] + (rnd() - 0.5) * 34, z: CASTLES[h][1] + (rnd() - 0.5) * 26 }, road = nearestRoad(p).d, castle = Math.hypot(p.x - CASTLES[h][0], p.z - CASTLES[h][1]);
+  for (let h = 0; h < 4; h++) for (let tries = 0, n = 0; tries < 300 && n < 9; tries++) {
+    const p = { x: CASTLES[h][0] + (rnd() - 0.5) * 42, z: CASTLES[h][1] + (rnd() - 0.5) * 30 }, road = nearestRoad(p).d, castle = Math.hypot(p.x - CASTLES[h][0], p.z - CASTLES[h][1]);
     if (depthIn(h, p) < 1.5 || nearAny(RIVER, p) < 2.6 || nearAny(RIDGE, p) < 3 || road < 2 || road > 8 || castle < 7.5 || cottages.some(q => dist(p, q) < 2) || WATCHTOWERS.some(w => dist(w, p) < 2) || inSea(p, 1.6)) continue;
     const m = buildCottage(h); m.position.set(p.x, 0, p.z); m.rotation.y = rnd() * 6; scene.add(m); cottages.push(p); n++;
   }
