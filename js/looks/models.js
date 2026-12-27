@@ -112,6 +112,7 @@ function buildCastle(h) {
     gate(-1.3, 0.1); banner(g, c, -2.8, 3.7, -1); banner(g, c, 2.8, 4.4, -1);
   }
   g.position.set(CASTLES[h][0], 0, CASTLES[h][1]);
-  g.rotation.y = [1.05, -0.5, 1.1, -1.1][h]; g.scale.setScalar(1.05);
+  g.rotation.y = [1.85, -0.5, 1.1, -1.95][h]; g.scale.setScalar(1.05);      // the gate towards the road
+  if (h === SALT) g.scale.x *= -1;                      // and the ship on the side of the sea
   return g;
 }

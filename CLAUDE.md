@@ -70,6 +70,19 @@ Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself,
 - Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
 - `SAVE_VERSION` is 14.
 
+### Five lands, and houses that swapped corners (waiting for Daniel to play it)
+
+Decided by Daniel, who wants to see it in action and may rethink parts: each corner looks different, his own land in the middle is green forest, and Halvern and Saltreach swapped places so the lands fit together. The square had to meet the streets without a seam.
+
+- North west: Saltreach, warm coast (cypresses, olives, pale stone, the sea and the river mouth). North east: Greymarch, snowy mountains. South east: Thornspire, meadows with narrow rock pillars, no houses on them. South west: Halvern, desert with cacti and a few tumbleweeds. Playtests up to 12 were on the old map, with Halvern in the north west and Saltreach in the south west.
+- House numbers did not change, only their places: `ARMS`, `CASTLES`, `zoneOf()`. `SEA` is now a list of ovals. The free farm at the start lies in Halvern's zone now, not Saltreach's.
+- `js/looks/lands.js`, looks only: `biomeAt()` gives the share of each land at a point, `BIOMES` their colours, `WILD` what grows where and how often, `wildShapes()` the models. `buildWilds()` keeps mountains and pillars from hiding roads, towers and castles behind them.
+- Each kind of plant is one draw call (`moulded()`), so draw calls stayed the same (841, now 855). Triangles went from 93k to 208k.
+- Colours come from the theme. Only sand and clay lean on fixed browns, since some themes have a pale yellow and a pink orange.
+- `townPath()` is the outline of streets and square as one shape. Earth, paving and kerbs all use it. The paving thins out just outside the passages.
+- Bots, 168 wars on each map with the same seeds: 116 won, 129 on the map before. On 96 of them it was 73 against 76, so probably chance, but watch it. No army left its zone.
+- `SAVE_VERSION` is 18, older saves are dropped.
+
 ### The river, the ridge and paved streets (Daniel's answer to the open passages, waiting for him to play it)
 
 Decided by Daniel: a hostile army always uses the passage of its own road, never another one that happens to be open. Natural obstacles split his land into one zone per house, so no army can be lured from its road to another passage. His example was a river from the east, under the town, into Saltreach's sea, flowing right to left. The streets and the square are dirt at first and get rough stones with hall II, fine cobbles with hall III.
@@ -166,7 +179,7 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
 - `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
-- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
+- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
 

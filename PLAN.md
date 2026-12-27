@@ -1,9 +1,12 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after playtest 12, with the river and the ridge. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 12, with five different lands. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] Five lands: snow, meadows with rock pillars, desert, warm coast, and your green forest in the middle
+- [ ] Halvern now comes from the bottom left, Saltreach from the top left
+- [ ] Streets and square are one shape, with no seam
 - [ ] A river and a ridge split your land into four zones, one for each house. The town is the only way between them, for your soldiers too
 - [ ] Hostile armies always use their own passage
 - [ ] Streets and the square: dirt, then rough stones with hall II, fine cobbles with hall III

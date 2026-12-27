@@ -10,12 +10,14 @@ const WALL = { x: 8.75, z: 5.25 };                                         // ha
 const SQUARE = { x: 0, z: 0.875, w: 5.25, d: 2.625 }, STREET = 4.375;      // its middle, half its size, and how far the streets lie to each side
 const MEET = [SQUARE.x, SQUARE.z], street = (sx, sz) => [MEET, [sx * 2.2, SQUARE.z + sz * 1.1], [sx * (STREET - 0.35), sz < 0 ? -1.3 : 2.9], [sx * STREET, sz < 0 ? -2.4 : 3.8], [sx * STREET, sz * 4.6], [sx * STREET, sz * 5.9]];
 const ARMS = [
-  [...street(-1, -1), [-5.6, -8.2], [-10, -11], [-16, -13.5], [-24, -17], [-31, -21], [-35.5, -23.2]],
+  [...street(-1, 1), [-6.4, 7.9], [-11.6, 10.4], [-18, 13], [-26, 17], [-32.5, 20.8], [-36.5, 22.8]],
   [...street(1, -1), [6, -8.2], [11, -10.6], [18, -13], [26, -16.5], [33, -21], [37, -23.4]],
   [...street(1, 1), [6, 8.2], [10.5, 11], [17, 13.5], [25, 17], [31.5, 21], [35.5, 23.2]],
-  [...street(-1, 1), [-6.4, 7.9], [-11.6, 10.4], [-18, 13], [-26, 17], [-32.5, 20.8], [-36.5, 22.8]],
+  [...street(-1, -1), [-5.6, -8.2], [-10, -11], [-16, -13.5], [-24, -17], [-31, -21], [-35.5, -23.2]],
 ].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110).map(p => ({ x: p.x, z: p.z })));
-const CASTLES = [[-39.6, -25.2], [37.9, -25.4], [38.5, 24.6], [-39, 23.9]], SEA = { x: -55, z: 22.5 };
+// Halvern has the desert in the south west, Greymarch the snow in the north east, Thornspire the meadows in the south east and
+// Saltreach the warm coast in the north west.
+const CASTLES = [[-39, 23.9], [37.9, -25.4], [38.5, 24.6], [-39.6, -25.2]], SEA = [[-55.6, -26, 12.75, 13.5], [-68, -38, 22, 19], [-72, -17, 17, 15]];      // the sea is a few ovals: middle and half size
 const HALL = { x: 0, z: -3.5 };
 // Plots that hold something worth gathering, by the building that gathers it. All of them lie outside the wall.
 const NODES = {
@@ -66,7 +68,7 @@ const smooth = (points, n) => new THREE.CatmullRomCurve3(points.map(([x, z]) => 
 // Both parts run the way the water flows: from the east under the town into the sea.
 const RIVER = [
   smooth([[112, -2], [75, -1], [60, 1.6], [48, -0.6], [36, 1.8], [26, 0.3], [19, 0.875], [14, 0.875], [WALL.x + 0.1, 0.875]], 160),
-  smooth([[-WALL.x - 0.1, 0.875], [-14, 0.875], [-19, 0.875], [-26, 1.8], [-34, 0], [-42, 1.4], [-48.5, 4.6], [-52.5, 9.5], [-54, 15]], 110),
+  smooth([[-WALL.x - 0.1, 0.875], [-14, 0.875], [-19, 0.875], [-26, 0], [-34, 1.7], [-42, 0], [-48.5, -3.6], [-52.5, -9.5], [-54.4, -16.5]], 110),
 ];
 const RIDGE = [-1, 1].map(s => smooth([[0.875, s * 5.9], [0.875, s * 9], [0.875, s * 13], [1.8, s * 20], [-0.4, s * 28], [1.4, s * 38], [0.2, s * 54]], 90));
 function nearAny(lines, p) { let d = Infinity; for (const line of lines) for (const q of line) d = Math.min(d, (p.x - q.x) ** 2 + (p.z - q.z) ** 2); return Math.sqrt(d); }
@@ -84,7 +86,7 @@ function onDryLand(p, from = p) {
   return p;
 }
 // The number of the passage, and of the house, whose zone a point lies in.
-const zoneOf = p => p.z < DIVIDE.z ? p.x < DIVIDE.x ? 0 : 1 : p.x < DIVIDE.x ? 3 : 2;
+const zoneOf = p => p.z < DIVIDE.z ? p.x < DIVIDE.x ? 3 : 1 : p.x < DIVIDE.x ? 0 : 2;
 
 // ---- Roads -----------------------------------------------------------------------------------------------
 // `reach`: only roads you can get to without going round the river, the ridge or through the town.

@@ -1,16 +1,26 @@
 'use strict';
 
 const GW = 150, GD = 110;                             // the painted ground, in world units
+// Streets and square are one shape, so nothing shows where they meet: two streets a plot wide along the sides of the square and
+// on through the wall, their outer edges flush with it. `inset` draws it smaller, `reach` is how far the streets go north and south.
+function townPath(c, X, Z, k, reach, inset = 0) {
+  const out = STREET + CELL / 2 - inset, inn = STREET - CELL / 2 + inset, top = SQUARE.z - SQUARE.d + inset, bottom = SQUARE.z + SQUARE.d - inset, r = 0.5 * k;
+  c.beginPath(); c.moveTo(X(-out), Z(-reach)); c.lineTo(X(-inn), Z(-reach));
+  for (const [x, z, x2, z2] of [[-inn, top, inn, top], [inn, top, inn, -reach]]) c.arcTo(X(x), Z(z), X(x2), Z(z2), r);
+  c.lineTo(X(inn), Z(-reach)); c.lineTo(X(out), Z(-reach)); c.lineTo(X(out), Z(reach)); c.lineTo(X(inn), Z(reach));
+  for (const [x, z, x2, z2] of [[inn, bottom, -inn, bottom], [-inn, bottom, -inn, reach]]) c.arcTo(X(x), Z(z), X(x2), Z(z2), r);
+  c.lineTo(X(-inn), Z(reach)); c.lineTo(X(-out), Z(reach)); c.closePath();
+}
 function paintGround() {
   const k = 18, cv = document.createElement('canvas'); cv.width = GW * k; cv.height = GD * k;
   const c = cv.getContext('2d'), X = x => (x + GW / 2) * k, Z = z => (z + GD / 2) * k, css = (col, a = 1) => { const { r, g, b } = new THREE.Color(col).getRGB({}, THREE.SRGBColorSpace); return `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; };
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  c.fillStyle = css(COLORS.ground); c.fillRect(0, 0, cv.width, cv.height);
-  for (let i = 0; i < 2800; i++) { const x = rnd() * cv.width, y = rnd() * cv.height, r = 20 + rnd() * 90; c.fillStyle = css(rnd() < 0.5 ? COLORS.shade : COLORS.tree, 0.045); c.beginPath(); c.ellipse(x, y, r, r * 0.6, rnd() * 3, 0, 7); c.fill(); }
+  c.imageSmoothingQuality = 'high'; c.drawImage(paintBiomes(GW, GD, 2), 0, 0, cv.width, cv.height);
+  paintDetails(c, X, Z, k, css, rnd);
   const shape = points => { c.beginPath(); points.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X(p.x), Z(p.z))); c.closePath(); };
-  BORDERS.forEach((line, h) => { shape(line); c.fillStyle = css(h === THORN ? mix(PALETTE.background, '#000000', 0.5) : HOUSES[h].color, h === THORN ? 0.24 : 0.085); c.fill(); });
+  BORDERS.forEach((line, h) => { shape(line); c.fillStyle = css(h === THORN ? mix(PALETTE.background, '#000000', 0.5) : HOUSES[h].color, h === THORN ? 0.12 : 0.05); c.fill(); });
   c.save(); shape(YOUR_BORDER); c.clip();
-  c.fillStyle = css(mix(COLORS.ground, COLORS.land, 0.6)); c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = css(mix(COLORS.ground, COLORS.land, 0.6), 0.55); c.fillRect(0, 0, cv.width, cv.height);
   c.fillStyle = css(COLORS.land); c.fillRect(X(-WALL.x), Z(-WALL.z), WALL.x * 2 * k, WALL.z * 2 * k);
   for (let q = 0; q < COLS; q++) for (let r = 0; r < ROWS; r++) {     // plots, softly
     if (blockedCells.has(q + ',' + r)) continue;
@@ -19,15 +29,23 @@ function paintGround() {
   }
   for (let i = 0; i < 5200; i++) { c.fillStyle = css(rnd() < 0.5 ? PALETTE.green : PALETTE.background, 0.14); c.fillRect(X((rnd() - 0.5) * 38), Z((rnd() - 0.5) * 27), 2, 2 + rnd() * 4); }
   c.restore();
-  for (const [width, color, alpha] of [[2.0, COLORS.shade, 0.45], [1.6, COLORS.road, 1], [0.95, mix(COLORS.road, PALETTE.foreground, 0.16), 0.5]]) {
-    c.lineWidth = width * k; c.strokeStyle = css(color, alpha); c.lineCap = c.lineJoin = 'round';
-    for (const arm of ARMS) { c.beginPath(); arm.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X(p.x), Z(p.z))); c.stroke(); }
+  // The shore, then the roads and the square. Each layer is drawn whole on a sheet of its own first, so that where two roads meet
+  // the edge of one never crosses the other.
+  for (const [more, color, alpha] of [[2.4, SAND, 0.35], [1.6, SAND, 1], [0.5, mix(SAND, COLORS.shade, 0.6), 1]]) { c.fillStyle = css(color, alpha); c.beginPath(); for (const [x, z, w, d] of SEA) { c.moveTo(X(x + w + more), Z(z)); c.ellipse(X(x), Z(z), (w + more) * k, (d + more) * k, 0, 0, 7); } c.fill(); }
+  const sheet = document.createElement('canvas'); sheet.width = cv.width; sheet.height = cv.height; const o = sheet.getContext('2d');
+  for (const [width, inset, tone, alpha] of [[1.95, -0.1, () => COLORS.shade, 0.45], [1.6, 0, b => b.road, 1], [0.95, 0.36, b => mix(b.road, PALETTE.foreground, 0.16), 0.5]]) {
+    o.clearRect(0, 0, sheet.width, sheet.height); o.lineWidth = width * k; o.lineCap = o.lineJoin = 'round';
+    ARMS.forEach((arm, h) => {
+      const from = arm.findIndex(p => Math.abs(p.z) > WALL.z), a = arm[from], b = arm.at(-1), fade = o.createLinearGradient(X(a.x), Z(a.z), X(b.x), Z(b.z));
+      fade.addColorStop(0, css(tone(BIOMES[FOREST]))); fade.addColorStop(0.3, css(tone(BIOMES[FOREST]))); fade.addColorStop(0.62, css(tone(BIOMES[h])));
+      o.strokeStyle = fade; o.beginPath(); arm.slice(from).forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](X(p.x), Z(p.z))); o.lineTo(X((b.x + CASTLES[h][0]) / 2), Z((b.z + CASTLES[h][1]) / 2)); o.stroke();      // up to the gate
+    });
+    o.fillStyle = css(tone(BIOMES[FOREST])); townPath(o, X, Z, k, WALL.z + 0.5, inset); o.fill();
+    c.globalAlpha = alpha; c.drawImage(sheet, 0, 0); c.globalAlpha = 1;
   }
-  for (const arm of ARMS) for (const p of arm) for (let i = 0; i < 9; i++) { c.fillStyle = css(rnd() < 0.6 ? COLORS.shade : PALETTE.foreground, 0.2); c.beginPath(); c.ellipse(X(p.x + (rnd() - 0.5) * 1.4), Z(p.z + (rnd() - 0.5) * 1.4), 1 + rnd() * 3, 1 + rnd() * 2, 0, 0, 7); c.fill(); }
-  // The market square is trodden earth like the roads. Paving comes with the levels of the hall, see paintPaving().
-  c.fillStyle = css(COLORS.shade, 0.45); c.beginPath(); c.roundRect(X(SQUARE.x - SQUARE.w) - 3, Z(SQUARE.z - SQUARE.d) - 3, SQUARE.w * 2 * k + 6, SQUARE.d * 2 * k + 6, 16); c.fill();
-  c.fillStyle = css(COLORS.road); c.beginPath(); c.roundRect(X(SQUARE.x - SQUARE.w), Z(SQUARE.z - SQUARE.d), SQUARE.w * 2 * k, SQUARE.d * 2 * k, 14); c.fill();
-  for (let i = 0; i < 1500; i++) { c.fillStyle = css(rnd() < 0.6 ? COLORS.shade : PALETTE.foreground, 0.16); c.beginPath(); c.ellipse(X(SQUARE.x + (rnd() - 0.5) * (SQUARE.w * 2 - 0.3)), Z(SQUARE.z + (rnd() - 0.5) * (SQUARE.d * 2 - 0.3)), 1 + rnd() * 4, 1 + rnd() * 2, 0, 0, 7); c.fill(); }
+  const speck = (x, z) => { c.fillStyle = css(rnd() < 0.6 ? COLORS.shade : PALETTE.foreground, 0.18); c.beginPath(); c.ellipse(X(x), Z(z), 1 + rnd() * 3, 1 + rnd() * 2, 0, 0, 7); c.fill(); };
+  for (const arm of ARMS) for (const p of arm) if (Math.abs(p.z) > WALL.z) for (let i = 0; i < 9; i++) speck(p.x + (rnd() - 0.5) * 1.4, p.z + (rnd() - 0.5) * 1.4);
+  c.save(); townPath(c, X, Z, k, WALL.z + 0.3, 0.05); c.clip(); for (let i = 0; i < 2600; i++) speck((rnd() - 0.5) * 10.5, (rnd() - 0.5) * 11.1); c.restore();
   // The banks of the river: wet earth, then a pale edge of sand.
   c.save(); c.beginPath(); c.rect(0, 0, cv.width, cv.height); c.rect(X(-WALL.x), Z(-WALL.z), WALL.x * 2 * k, WALL.z * 2 * k); c.clip('evenodd');
   RIVER.forEach((line, n) => { for (const [more, color, alpha] of [[0.75, COLORS.shade, 0.3], [0.42, mix(COLORS.road, COLORS.ground, 0.35), 0.9], [0.16, mix(COLORS.shade, COLORS.water, 0.5), 1]]) { c.fillStyle = css(color, alpha); for (let i = 1; i < line.length; i++) { const p = line[i], w = riverHalf(n, i) + more; c.beginPath(); c.arc(X(p.x), Z(p.z), w * k, 0, 7); if (alpha < 1 && i % 2) continue; c.fill(); } } });
@@ -41,37 +59,41 @@ const riverHalf = (n, i) => { const line = RIVER[n], x = Math.abs(line[i].x), ou
 
 // What the streets and the square inside the wall are paved with. Level II of the hall brings rough field stones with earth
 // between them, level III even cobbles with kerbs, and the compass where the roads meet.
-const PAVED = { w: WALL.x * 2, d: WALL.z * 2 + 0.3 };
+// It thins out into the earth of the road just outside the passages.
+const PAVED = { w: WALL.x * 2, d: 13.2 };
 function paintPaving(level) {
   const k = 64, cv = document.createElement('canvas'); cv.width = PAVED.w * k; cv.height = PAVED.d * k;
   const c = cv.getContext('2d'), X = x => (x + PAVED.w / 2) * k, Z = z => (z + PAVED.d / 2) * k, css = (col, a = 1) => { const { r, g, b } = new THREE.Color(col).getRGB({}, THREE.SRGBColorSpace); return `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; };
-  let s = 23; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const top = SQUARE.z - SQUARE.d, bottom = SQUARE.z + SQUARE.d, half = 0.8, edge = PAVED.d / 2;
-  const areas = [...[-STREET, STREET].flatMap(x => [[x - half, -edge, half * 2, edge + top + 0.1], [x - half, bottom - 0.1, half * 2, edge - bottom + 0.1]]), [SQUARE.x - SQUARE.w, top, SQUARE.w * 2, SQUARE.d * 2]];
-  const paved = mix(COLORS.road, COLORS.stone, level === 1 ? 0.3 : 0.45), stone = (size, x, z, w, h, r) => { c.beginPath(); c.roundRect(X(x), Z(z), w * k, h * k, r); c.fill(); };
-  for (const [x, z, w, d] of areas) {
-    c.save(); c.beginPath(); c.roundRect(X(x), Z(z), w * k, d * k, w > 2 ? 20 : 0); c.clip();
-    if (level === 1) {
-      const size = 0.44;
-      for (let j = -1; j < d / size + 1; j++) for (let i = -1; i < w / size + 1; i++) {
-        if (rnd() < 0.13) continue;                      // earth shows where a stone is missing
-        const cx = x + (i + 0.5 + (j % 2) * 0.5 + (rnd() - 0.5) * 0.3) * size, cz = z + (j + 0.5 + (rnd() - 0.5) * 0.3) * size, r = size * (0.34 + rnd() * 0.16), turn = rnd() * 6, n = 6;
-        for (const [grow, color] of [[1.18, mix(COLORS.shade, COLORS.road, 0.25)], [1, mix(paved, rnd() < 0.55 ? COLORS.shade : COLORS.stone, rnd() * 0.45)]]) {
-          c.fillStyle = css(color); c.beginPath();
-          for (let q = 0; q < n; q++) { const a = turn + q / n * 6.283, l = r * grow * (0.86 + ((q * 7 + i * 3 + j * 5) % 4 + 4) % 4 * 0.07); c.lineTo(X(cx + Math.cos(a) * l), Z(cz + Math.sin(a) * l * 0.88)); }
-          c.closePath(); c.fill();
-        }
+  let s = 23; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, ends = 5, w = STREET + CELL / 2, d = PAVED.d / 2;
+  const paved = mix(COLORS.road, COLORS.stone, level === 1 ? 0.3 : 0.45), stays = z => rnd() > (Math.abs(z) - ends) / (d - 0.15 - ends);
+  c.save(); townPath(c, X, Z, k, d, 0.03); c.clip();
+  if (level === 1) {
+    const size = 0.44;
+    for (let j = Math.floor(-d / size); j < d / size; j++) for (let i = Math.floor(-w / size) - 1; i < w / size + 1; i++) {
+      const cx = (i + 0.5 + (j & 1) * 0.5 + (rnd() - 0.5) * 0.3) * size, cz = (j + 0.5 + (rnd() - 0.5) * 0.3) * size, r = size * (0.34 + rnd() * 0.16), turn = rnd() * 6, n = 6;
+      if (rnd() < 0.13 || !stays(cz)) continue;          // earth shows where a stone is missing
+      for (const [grow, color] of [[1.18, mix(COLORS.shade, COLORS.road, 0.25)], [1, mix(paved, rnd() < 0.55 ? COLORS.shade : COLORS.stone, rnd() * 0.45)]]) {
+        c.fillStyle = css(color); c.beginPath();
+        for (let q = 0; q < n; q++) { const a = turn + q / n * 6.283, l = r * grow * (0.86 + ((q * 7 + i * 3 + j * 5) % 4 + 4) % 4 * 0.07); c.lineTo(X(cx + Math.cos(a) * l), Z(cz + Math.sin(a) * l * 0.88)); }
+        c.closePath(); c.fill();
       }
-    } else {
-      const size = 0.35;
-      c.fillStyle = css(mix(COLORS.shade, paved, 0.55)); c.fillRect(X(x), Z(z), w * k, d * k);
-      for (let j = 0; j < d / size; j++) for (let i = -1; i < w / size; i++) { c.fillStyle = css(mix(paved, rnd() < 0.5 ? COLORS.shade : PALETTE.foreground, rnd() * 0.22)); stone(size, x + (i + (j % 2) / 2) * size + 0.02, z + j * size + 0.02, size - 0.04, size - 0.04, 5); }
-      if (w < 2) for (const e of [x, x + w - 0.16]) for (let j = 0; j < d / 0.5; j++) { c.fillStyle = css(mix(COLORS.stone, PALETTE.foreground, 0.12 + (j % 2) * 0.08)); stone(0, e, z + j * 0.5 + 0.015, 0.16, 0.47, 2); }
     }
-    c.restore();
+  } else {
+    const size = 0.35, mortar = mix(COLORS.shade, paved, 0.55);
+    c.fillStyle = css(mortar); c.fillRect(0, Z(-ends), cv.width, ends * 2 * k);
+    for (let j = Math.floor(-d / size); j < d / size; j++) for (let i = Math.floor(-w / size) - 1; i < w / size + 1; i++) {
+      const x = (i + (j & 1) / 2) * size, z = j * size, color = css(mix(paved, rnd() < 0.5 ? COLORS.shade : PALETTE.foreground, rnd() * 0.22));
+      if (!stays(z + (z > 0 ? size : 0))) continue;
+      if (Math.abs(z + size / 2) > ends - size) { c.fillStyle = css(mortar); c.fillRect(X(x), Z(z), size * k + 1, size * k + 1); }
+      c.fillStyle = color; c.beginPath(); c.roundRect(X(x + 0.02), Z(z + 0.02), (size - 0.04) * k, (size - 0.04) * k, 5); c.fill();
+    }
+    // One line of kerbstones round the whole shape, so it never crosses a street.
+    c.save(); c.beginPath(); c.rect(0, Z(-ends - 0.1), cv.width, (ends + 0.1) * 2 * k); c.clip();
+    for (const [width, color, dash] of [[0.2, mortar, []], [0.16, mix(COLORS.stone, PALETTE.foreground, 0.16), [0.46 * k, 0.04 * k]]]) { c.lineWidth = width * k; c.strokeStyle = css(color); c.setLineDash(dash); townPath(c, X, Z, k, d, 0.1); c.stroke(); }
+    c.setLineDash([]); c.restore();
   }
+  c.restore();
   if (level === 2) {
-    const kerb = mix(COLORS.stone, PALETTE.foreground, 0.16); c.strokeStyle = css(kerb); c.lineWidth = 0.17 * k; c.beginPath(); c.roundRect(X(SQUARE.x - SQUARE.w + 0.09), Z(top + 0.09), (SQUARE.w * 2 - 0.18) * k, (SQUARE.d * 2 - 0.18) * k, 16); c.stroke();
     const disc = (r, color, a = 1) => { c.fillStyle = css(color, a); c.beginPath(); c.arc(X(SQUARE.x), Z(SQUARE.z), r * k, 0, 7); c.fill(); };
     disc(1.25, COLORS.shade); disc(1.15, mix(paved, PALETTE.foreground, 0.12)); disc(0.95, COLORS.shade, 0.75);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? 0.6 : 0.92; c.fillStyle = css(i % 2 ? paved : mix(COLORS.you, COLORS.shade, 0.25)); c.beginPath(); for (const [t, r] of [[a, l], [a + 0.4, 0.24], [a - 0.4, 0.24]]) c.lineTo(X(SQUARE.x + Math.cos(t) * r), Z(SQUARE.z + Math.sin(t) * r)); c.closePath(); c.fill(); }
@@ -119,6 +141,7 @@ function buildRiver(water) {
   // The arches through which it runs under the town, with a grate in each.
   for (const x of [-1, 1]) { const g = buildWaterGate(); g.position.set(x * (WALL.x + 0.1), 0, DIVIDE.z); g.rotation.y = x * Math.PI / 2; scene.add(g); }
 }
+const ridgeColor = p => { _c.set(0, 0, 0); biomeAt(p.x, p.z).forEach((t, n) => { const q = BIOMES[n].rock; _c.r += q.r * t; _c.g += q.g * t; _c.b += q.b * t; }); return _c; };
 // A chain of rocks from the wall to the ends of the country, low on your land and higher beyond it.
 function buildRidge() {
   let s = 31; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, rocks = [];
@@ -127,7 +150,7 @@ function buildRidge() {
     for (let i = 0; i < n; i++) rocks.push({ x: p.x + (rnd() - 0.5) * (0.55 + far * 2.6), z: p.z + (rnd() - 0.5) * 0.7, k: (0.42 + rnd() * 0.3) * (1 + far * 1.1), tall: 0.95 + rnd() * 0.75 });
   }
   const mesh = instanced(geo('Dodecahedron', 1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), rocks.length); mesh.receiveShadow = true;
-  rocks.forEach((r, i) => { _e.set(rnd() * 0.5, rnd() * 6, rnd() * 0.5); mesh.setMatrixAt(i, _m.compose(_p.set(r.x, r.k * 0.3, r.z), _q.setFromEuler(_e), _s.set(r.k, r.k * r.tall, r.k))); mesh.setColorAt(i, _c.copy(COLORS.stone).lerp(rnd() < 0.3 ? COLORS.tree : COLORS.shade, 0.15 + rnd() * 0.5)); });
+  rocks.forEach((r, i) => { _e.set(rnd() * 0.5, rnd() * 6, rnd() * 0.5); mesh.setMatrixAt(i, _m.compose(_p.set(r.x, r.k * 0.3, r.z), _q.setFromEuler(_e), _s.set(r.k, r.k * r.tall, r.k))); mesh.setColorAt(i, ridgeColor(r).lerp(rnd() < 0.3 && biomeAt(r.x, r.z)[GREY] < 0.2 ? COLORS.tree : COLORS.shade, 0.1 + rnd() * 0.45)); });
   mesh.count = rocks.length;
 }
 
@@ -178,11 +201,12 @@ function build() {
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GD), new THREE.MeshStandardMaterial({ map: paintGround(), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(600, 460), new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }));
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(600, 460), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(paintBiomes(600, 460, 0.5)), roughness: 1 }));
+  beyond.material.map.colorSpace = THREE.SRGBColorSpace;
   beyond.rotation.x = -Math.PI / 2; beyond.position.y = -0.05; scene.add(beyond);
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(15, 56), new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: 0.35, metalness: 0.1 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x, 0.03, SEA.z); sea.scale.set(0.85, 0.9, 1); sea.receiveShadow = true; scene.add(sea);
-  buildRiver(sea.material);
+  const water = new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: 0.35, metalness: 0.1 });
+  for (const [x, z, w, d] of SEA) { const sea = new THREE.Mesh(new THREE.CircleGeometry(1, 72), water); sea.rotation.x = -Math.PI / 2; sea.position.set(x, 0.03, z); sea.scale.set(w, d, 1); sea.receiveShadow = true; scene.add(sea); }
+  buildRiver(water);
   buildRidge();
   paving = new THREE.Mesh(new THREE.PlaneGeometry(PAVED.w, PAVED.d), new THREE.MeshStandardMaterial({ roughness: 1, transparent: true })); paving.rotation.x = -Math.PI / 2; paving.position.y = 0.025; paving.receiveShadow = true; paving.visible = false; scene.add(paving);
 
@@ -203,28 +227,15 @@ function build() {
 
   drawBorders();
 
-  // Woods and rocks, kept off roads, castles, sea and your land.
-  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, spots = [];
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   // A few homes in every territory, so it looks lived in.
   const cottages = [];
   for (let h = 0; h < 4; h++) for (let tries = 0, n = 0; tries < 300 && n < 7; tries++) {
     const p = { x: CASTLES[h][0] + (rnd() - 0.5) * 34, z: CASTLES[h][1] + (rnd() - 0.5) * 26 }, road = nearestRoad(p).d, castle = Math.hypot(p.x - CASTLES[h][0], p.z - CASTLES[h][1]);
-    if (depthIn(h, p) < 1.5 || nearAny(RIVER, p) < 2.6 || nearAny(RIDGE, p) < 3 || road < 2 || road > 8 || castle < 7.5 || cottages.some(q => dist(p, q) < 2) || WATCHTOWERS.some(w => dist(w, p) < 2) || Math.hypot((p.x - SEA.x) / 0.85, (p.z - SEA.z) / 0.9) < 16.5) continue;
+    if (depthIn(h, p) < 1.5 || nearAny(RIVER, p) < 2.6 || nearAny(RIDGE, p) < 3 || road < 2 || road > 8 || castle < 7.5 || cottages.some(q => dist(p, q) < 2) || WATCHTOWERS.some(w => dist(w, p) < 2) || inSea(p, 1.6)) continue;
     const m = buildCottage(h); m.position.set(p.x, 0, p.z); m.rotation.y = rnd() * 6; scene.add(m); cottages.push(p); n++;
   }
-  for (let i = 0; i < 9000 && spots.length < 1150; i++) {
-    const p = { x: (rnd() - 0.5) * 138, z: (rnd() - 0.5) * 98 };
-    const grove = Math.sin(p.x * 0.31 + 1) + Math.sin(p.z * 0.37) + Math.sin((p.x + p.z) * 0.17);
-    if (grove < 0.35 || inLand(p.x * 0.96, p.z * 0.95) || nearestRoad(p).d < 1.9 || nearAny(RIVER, p) < 2 || nearAny(RIDGE, p) < 2.2 || WATCHTOWERS.some(w => dist(w, p) < 1.5) || cottages.some(w => dist(w, p) < 1.6) || borderDots.some(q => dist(q, p) < 0.7) || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 7.6) || Math.hypot((p.x - SEA.x) / 0.85, (p.z - SEA.z) / 0.9) < 15.8) continue;
-    spots.push(p);
-  }
-  const trunks = instanced(geo('Cylinder', 0.07, 0.1, 0.5, 5), mat(COLORS.wood), spots.length, false), low = instanced(geo('Cone', 0.62, 1.2, 6), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), spots.length), high = instanced(geo('Cone', 0.44, 1, 6), low.material, spots.length);
-  spots.forEach((p, i) => {
-    const k = 0.75 + rnd() * 0.8; _e.set(0, rnd() * 6, 0); _q.setFromEuler(_e); _s.set(k, k, k);
-    trunks.setMatrixAt(i, _m.compose(_p.set(p.x, 0.25 * k, p.z), _q, _s)); low.setMatrixAt(i, _m.compose(_p.set(p.x, 1 * k, p.z), _q, _s)); high.setMatrixAt(i, _m.compose(_p.set(p.x, 1.6 * k, p.z), _q, _s));
-    _c.copy(COLORS.tree).lerp(COLORS.shade, rnd() * 0.45); low.setColorAt(i, _c); high.setColorAt(i, _c);
-  });
-  trunks.count = low.count = high.count = spots.length;
+  buildWilds(rnd, cottages);
 
   // What each gathering plot holds, seen until something is built on it.
   nodeModels = [...nodeCells].map(([key, id]) => {
