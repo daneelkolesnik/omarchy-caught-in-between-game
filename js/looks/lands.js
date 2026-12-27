@@ -52,6 +52,7 @@ function paintDetails(c, X, Z, k, css, rnd) {
     const x = (rnd() - 0.5) * GW, z = (rnd() - 0.5) * GD, b = pick(x, z), r = 1 + rnd() * 4;
     c.fillStyle = css(BIOMES[b].spots[rnd() < 0.5 ? 0 : 1], 0.06); blob(x, z, r, r * 0.6, rnd() * 3);
   }
+  for (const g of GLADES) for (let i = 0; i < 26; i++) { const a = i * 2.4, l = Math.sqrt(i / 26) * 1.7; c.fillStyle = css(mix(COLORS.road, COLORS.ground, 0.35), 0.13); blob(g.x + Math.cos(a) * l, g.z + Math.sin(a) * l, 1.1, 0.8, a); }      // trodden earth, where bandits may settle
   const bloom = [PALETTE.red, PALETTE.yellow, PALETTE.magenta, PALETTE.foreground];
   c.lineCap = 'round';
   for (let i = 0; i < 19000; i++) {
@@ -117,7 +118,7 @@ const WILD = [                                         // what grows where, and 
 let wildFree = null;
 function buildWilds(rnd, cottages) {
   const spots = {}, big = [];
-  const free = (p, r) => !(nearestRoad(p).d < r + 1.3 || nearAny(RIVER, p) < r + 1.4 || nearAny(RIDGE, p) < r + 1.6 || WATCHTOWERS.some(w => dist(w, p) < r + 1.1) || cottages.some(q => dist(q, p) < r + 1.1) || borderDots.some(q => dist(q, p) < r + 0.3) || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < r + 7) || inSea(p, r + 0.8));
+  const free = (p, r) => !(GLADES.some(g => dist(g, p) < r + 2.7) || nearestRoad(p).d < r + 1.3 || nearAny(RIVER, p) < r + 1.4 || nearAny(RIDGE, p) < r + 1.6 || WATCHTOWERS.some(w => dist(w, p) < r + 1.1) || cottages.some(q => dist(q, p) < r + 1.1) || borderDots.some(q => dist(q, p) < r + 0.3) || CASTLES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < r + 7) || inSea(p, r + 0.8));
   wildFree = (p, r) => free(p, r) && !big.some(q => dist(p, q) < q.r + r);
   const add = (kind, p, k) => (spots[kind] ??= []).push({ ...p, k, turn: rnd() * 6 });
   // Mountains and rock pillars first. The view is from the south, so a tall one hides what lies north of it.

@@ -48,13 +48,15 @@ function flagSpot() {
   const p = hovering();
   const h = _hover && castleAt(p);
   if (h !== null) return { house: h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z };
+  const c = _hover && campAt(p);
+  if (c) return { x: c.x, z: c.z, camp: c.id };
   return inLand(p.x, p.z) ? onDryLand({ x: p.x, z: p.z }) : null;            // anywhere on your own land; beyond it only castles
 }
 
 const onGate = (p, g) => Math.abs(p.x - g.x) < 1.7 && Math.abs(p.z - g.z) < 0.9;
 function act() {
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
-  if (mode?.kind === 'flag') { const spot = flagSpot(); if (!spot) refuse(p, T('Only on your land, or on a castle', 'Тільки на своїй землі або на замку')); else if (setFlag(mode.b, spot)) mode = null; return; }
+  if (mode?.kind === 'flag') { const spot = flagSpot(); if (!spot) refuse(p, T('Only on your land, a castle or a bandit camp', 'Тільки на своїй землі, на замку або на таборі розбійників')); else if (setFlag(mode.b, spot)) mode = null; return; }
   if (mode?.kind === 'build') {
     if (!cell || !canBuild(mode.type, cell.c, cell.r)) return refuse(p, mode.type.from ? { wood: T('It needs a forest', 'Потрібен ліс'), stone: T('It needs grey rock', 'Потрібна сіра скеля'), gold: T('It needs glowing ore', 'Потрібна осяйна руда') }[mode.type.from] : cell && nodeCells.has(cell.c + ',' + cell.r) ? T('Keep this for gathering', 'Це місце для промислів') : T('Not here', 'Не тут'));
     const cost = mode.type.cost[0];
@@ -78,7 +80,7 @@ function act() {
     return;
   }
   const stack = stackAt(p);
-  selected = stack?.barracks?.type ? stack.barracks : (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null) || gates.find(g => onGate(p, g)) || null;
+  selected = stack?.barracks?.type ? stack.barracks : (cell && buildingAt(cell.c, cell.r)) || (Math.abs(p.x - HALL.x) < 1.75 && Math.abs(p.z - HALL.z) < 1.75 ? hall : null) || gates.find(g => onGate(p, g)) || campAt(p) || null;
   viewed = null;
   if (!selected && _hover) { const h = castleAt(p); if (h !== null) viewCastle(h); }
   if (selected) sound(620, 0.04, 'triangle', 700, 0.06);
@@ -95,6 +97,7 @@ function command(what) {
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
   if (b) viewed = null;
   if (!b) return;
+  if (b.type === CAMP_TYPE) { if (what === 'release') sendToCamp(b); if (what === 'move') payOff(b); return; }
   if (what === 'repair') return repair(b);
   if (b === hall && what !== 'upgrade') { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); if (what === 'move') buyLot('food'); return; }
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };

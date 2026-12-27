@@ -184,6 +184,10 @@ function wayAround(p, q, { points, far, next }) {
   return i === j ? q : points[next[i][j]];
 }
 
+// Where bandits may settle: two glades in the woods of every zone, one on each side of the road and about 6 from it, 4 or more outside
+// your land, clear of the houses, the river and the ridge. Nothing grows there. Move them if the roads move.
+const GLADES = [[-12, 17], [-22.5, 8.5], [12, -17], [22.5, -8], [22, 9], [10.5, 17.5], [-22, -9.5], [-10, -17.5]].map(([x, z]) => ({ x, z }));
+
 const inSquare = p => Math.abs(p.x - SQUARE.x) < SQUARE.w && Math.abs(p.z - SQUARE.z) < SQUARE.d;
 const blockedCells = new Set();
 for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {

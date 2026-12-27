@@ -18,7 +18,7 @@ function draw(dt) {
     // The model grows with its troops: a lone soldier most of all, a squad and an army a little.
     const k = (sizeOf(u) === 0 ? 1.3 + 0.13 * (u.troops - 1) : sizeOf(u) === 1 ? 1.25 + 0.03 * (u.troops - 5) : 1.3 + 0.012 * Math.min(20, u.troops - 10)) * (1 + u.joined * 0.6);
     _e.set(fwd ? 0.25 : 0, u.face, 0, 'YXZ'); _q.setFromEuler(_e); _s.set(k, k, k);
-    _c.set(u.house === YOU ? COLORS.you : HOUSES[u.house].color); if (u.hit > 0) _c.lerp(WHITE, 0.7);
+    _c.set(u.house === YOU ? COLORS.you : colorOf(u.house)); if (u.hit > 0) _c.lerp(WHITE, 0.7);
     crowd.forEach(([side, back], n) => {
       if (shown >= MAX_FIGURES) return;
       const bob = u.moving ? Math.abs(Math.sin(u.pace + n * 1.3)) * 0.09 : 0;
@@ -69,9 +69,9 @@ function draw(dt) {
   drawKeeps();
 
   let bar = 0; _q.copy(camera.quaternion);
-  for (const b of [...buildings, ...gates, ...watch, ...keeps]) {
+  for (const b of [...buildings, ...gates, ...watch, ...keeps, ...camps]) {
     if (b.broken) continue;
-    const isGate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(b.type);
+    const isGate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE, CAMP_TYPE].includes(b.type);
     const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, tall = 2.9 + b.level * 0.75;
     if (!isGate) b.model.scale.y = b === hall ? 1 : grow;
     if (!isGate) b.model.position.x = b.x + (b.shaken > 0 ? Math.sin(_t * 90) * 0.04 : 0);
@@ -99,6 +99,7 @@ function draw(dt) {
   drawPointer();
   drawRavens();
   drawCarts();
+  drawCamps(dt);
   drawTags();
   drawPops(dt);
   if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; if (state !== _uiState && (state === 'won' || state === 'over')) { _endedAt = performance.now(); drawEnd(); } _uiState = state; if (state === 'paused' || state === 'title') showSettings(); drawInterface(); }
@@ -167,7 +168,7 @@ function drawPointer() {
   document.body.classList.toggle('pointing', playing && !mode && Boolean(_hover) && (castleAt(_hover) !== null || Boolean(stackAt(_hover))));
   // A ring round the building you have selected, so there is no doubt which one the panel is about.
   pickRing.visible = Boolean(selected) && state !== 'title';
-  if (selected) { pickRing.position.set(selected.x, 0.12, selected.z); pickRing.scale.setScalar((selected === hall ? 2.6 : selected.type === GATE_TYPE ? 2.3 : 1.35) * (1 + Math.sin(_t * 4) * 0.035)); }
+  if (selected) { pickRing.position.set(selected.x, 0.12, selected.z); pickRing.scale.setScalar((selected === hall || selected.type === CAMP_TYPE ? 2.6 : selected.type === GATE_TYPE ? 2.3 : 1.35) * (1 + Math.sin(_t * 4) * 0.035)); }
   if (!playing) return;
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
   const type = mode?.kind === 'build' ? mode.type : mode?.kind === 'move' ? mode.b.type : null;
@@ -218,12 +219,13 @@ function drawTags() {
   const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, ...(b.inside ? [] : [{ b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }])]);
   const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: T(`Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, `Постане за ${clockText(Math.max(0, w.back - time) / RULES.pace)}`), house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
   const loads = carts.filter(c => c.s >= 0).map(c => ({ clock: T(`${c.n} ${c.what}`, `${c.n} ${goodsWord(c.what)}`), house: c.buy ? c.house : YOU, ...cartAt(c), y: 1.7 }));
-  const all = [...units, ...waiting, ...numbers, ...clocks, ...loads];
+  const dens = camps.filter(c => c.men > 0).map(c => ({ clock: c.men + 'k', house: BANDITS, x: c.x, y: 2.4, z: c.z }));      // how many are in a camp
+  const all = [...units, ...waiting, ...numbers, ...clocks, ...loads, ...dens];
   all.forEach((u, i) => {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
     tag.unit = u.troops ? u : null;
     const inside = u.type !== undefined, size = inside || u.number || u.clock ? 0 : sizeOf(u);
-    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${stat(u, 'keeps')}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
+    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${stat(u, 'keeps')}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : colorOf(u.house);
     if (tag.text !== text) tag.el.textContent = tag.text = text;
     if (tag.color !== color) tag.el.style.borderColor = tag.color = color;
     const look = (u.clock ? 'clock' : u.number ? 'number' : 'size' + size) + (selected?.type.id === 'barracks' && !u.clock && (u.number ? u.b === selected : inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');

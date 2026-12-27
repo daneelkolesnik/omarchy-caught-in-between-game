@@ -24,7 +24,7 @@ function update(dt) {
 function simulate(dt) {
   time += dt;
   for (const what of RESOURCES) gain({ [what]: income(what) * dt });
-  updateStory(); updateRavens(dt); updateGrudges(dt); updateStores(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateGates(dt); updateWatch(dt); updateKeeps(dt); updateMarket(dt); updateHunger(dt); updateCarts(dt); updateShots(dt); updateReport();
+  updateStory(); updateRavens(dt); updateGrudges(dt); updateStores(dt); updateHouses(dt); updateUnits(dt); updateBuildings(dt); updateGates(dt); updateWatch(dt); updateKeeps(dt); updateMarket(dt); updateHunger(dt); updateCarts(dt); updateBandits(dt); updateShots(dt); updateReport();
   checkLastWar();
   if (state === 'playing' && !lastWar && time >= RULES.storyLength) {
     const kept = buildings.length - 1;

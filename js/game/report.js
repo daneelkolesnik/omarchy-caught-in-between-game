@@ -14,12 +14,13 @@ function gateName(g) {
   return T(g.broken ? label(g).replace('gate', 'passage') : label(g), g.broken && !g.falling ? where + 'ий прохід' : where + 'а брама');
 }
 const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const label = b => b === hall ? 'the town hall' : b.type === KEEP_TYPE ? `castle of ${HOUSES[b.h].name}` : b.type === WATCH_TYPE ? `watchtower of ${HOUSES[b.h].name}` : b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
+const label = b => b.type === CAMP_TYPE ? 'bandit camp' : b === hall ? 'the town hall' : b.type === KEEP_TYPE ? `castle of ${HOUSES[b.h].name}` : b.type === WATCH_TYPE ? `watchtower of ${HOUSES[b.h].name}` : b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
 const warClock = () => clockText(time / RULES.pace);
 // `say` makes the line, in English whatever the player reads: Daniel pastes the report into a chat about the code.
 function note(say) { if (report.notes.length < 400) report.notes.push(`${warClock()} ${inEnglish(say)}`); }
 function count(u, lost, by, tower) {
   if (u.house === YOU) report.row[u.raid === null ? 'guards' : 'raiders'] += lost;
+  else if (u.house === BANDITS) report.bandits = (report.bandits ?? 0) + (by === YOU ? lost : 0);
   else if (by === YOU) report.row[tower ? 'towers' : 'soldiers'][u.house] += lost;
 }
 function closeRow() {
@@ -34,7 +35,7 @@ function reportText() {
   if (time > (rows.at(-1)?.t ?? 0) + 1) { const kept = report.row; closeRow(); rows.push(report.rows.pop()); report.row = kept; }
   return [`Caught in Between: Lords, war report. All times are minutes and seconds as they pass at 1x.`,
     `Sworn to ${HOUSES[side].name}. ${state === 'won' ? 'Won' : state === 'over' ? 'Lost' : 'Still going'} at ${warClock()}, played in ${clockText(report.played)} without pauses. Renown ${formatScore(score)}.`,
-    `Houses in order: ${names}. Troops in thousands.`, '',
+    `Houses in order: ${names}. Troops in thousands.${report.bandits ? ` Bandits killed: ${report.bandits}k.` : ''}`, '',
     'time | troops/room in barracks | wood/stone/food/gold | hall | gates % (towards each house, open: no gate) | relations | biggest column | killed by soldiers | killed by towers | lost guards, raiders | raiders sent | raiders arrived | goods looted | buildings (level I, II, III)',
     ...rows.map(w => [clockText(w.t / RULES.pace), `${w.army}/${w.limit}`, w.stock, w.hall + '%', w.gates, w.relation.join('/'), w.columns.join('/'), w.soldiers.join('/'), w.towers.join('/'), `${w.guards}, ${w.raiders}`, w.sent.join('/'), w.landed.join('/'), w.loot.join('/'), Object.entries(w.built).map(([k, n]) => `${k} ${n.join('-')}`).join(', ')].join(' | ')),
     '', ...report.notes].join('\n');

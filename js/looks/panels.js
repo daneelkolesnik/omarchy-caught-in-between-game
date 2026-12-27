@@ -49,7 +49,7 @@ function buildInterface() {
     const offer = e.target.closest('[data-offer]');
     if (offer) chooseOffer(Number(offer.dataset.offer)); else if (e.target.closest('#cardquiet')) sayNothing();
   });
-  $('tasks').addEventListener('click', e => { const i = [...$('tasks').children].indexOf(e.target.closest('.task')); if (i >= 0 && state === 'playing') viewCastle(ravens.tasks[i].house); });
+  $('tasks').addEventListener('click', e => { const row = e.target.closest('.task'), i = [...$('tasks').children].indexOf(row), camp = camps.find(c => c.id === row?.dataset.camp); if (camp && state === 'playing') viewCamp(camp); else if (i >= 0 && state === 'playing') viewCastle(ravens.tasks[i].house); });
   $('tradekey').addEventListener('click', () => { if (viewed !== null && state === 'playing' && !card) openTrade(viewed); });
   $('fighton').addEventListener('click', fightOn);
   $('ravenkey').addEventListener('click', () => { if (viewed !== null && state === 'playing') sendRaven(viewed); });
@@ -64,7 +64,7 @@ function buildInterface() {
 function barracksFacts(b, full) {
   const sum = raiding => units.reduce((n, u) => n + (belongs(u, b) && (u.raid !== null) === raiding ? u.troops : 0), 0);
   const [guards, raiders] = [sum(false), sum(true)], out = guards || raiders ? T('Out now: ', 'Зараз надворі: ') + [guards && T(`${guards}k on guard`, `${guards}k на варті`), raiders && T(`${raiders}k raiding`, `${raiders}k у нападі`)].filter(Boolean).join(', ') + '.' : T('Nobody is out now.', 'Зараз надворі нікого.');
-  const goal = b.target === null ? T('guard the flag', 'охороняти прапор') : T(`raid ${HOUSES[b.target].name}`, `в напад на ${nm(b.target, 'a')}`);
+  const goal = b.camp ? T('attack the bandit camp', 'нападати на табір розбійників') : b.target === null ? T('guard the flag', 'охороняти прапор') : T(`raid ${HOUSES[b.target].name}`, `в напад на ${nm(b.target, 'a')}`);
   const hungry = T(' Food is short, so nobody new is trained: build farms or buy food at the hall.', ' Їжі бракує, тож нових воїнів не навчають: будуй ферми або купи їжу в ратуші.'), room = soldiersOf(b) < stat(b, 'keeps');
   if (b.inside) return T(`Called back: everyone stays inside, ${b.held}k so far, until you move the flag or send them back to it.${guards ? ` ${guards}k are on their way.` : ''}${full && room ? hungry : ''}`, `Відкликано: усі лишаються всередині, поки що ${b.held}k, доки не перенесеш прапор або не відправиш їх назад до нього.${guards ? ` Ще ${guards}k у дорозі.` : ''}${full && room ? hungry : ''}`);
   return T(`Every new soldier leaves at once to ${goal}. ${out}${full && room ? hungry : ''}`, `Кожен новий воїн одразу вирушає ${goal}. ${out}${full && room ? hungry : ''}`);
@@ -118,13 +118,14 @@ function drawRumour() {
 }
 // Favours you agreed to, under the list of houses. The rows are rebuilt only when a favour comes or goes, so hovering is steady.
 function drawTasks() {
-  const panel = $('tasks'), { tasks } = ravens, key = tasks.map(t => [t.house, t.foe, t.until]).join('|');
-  panel.hidden = !tasks.length;
+  const panel = $('tasks'), { tasks } = ravens, key = tasks.map(t => [t.house, t.foe, t.until]).join('|') + camps.map(c => c.id).join();
+  panel.hidden = !tasks.length && !camps.length;
   if (panel.dataset.key !== key) {
     panel.dataset.key = key;
-    panel.innerHTML = tasks.map(t => `<div class="task">${arms(t.house)}<b>${T(`Kill ${HOUSES[t.foe].name}`, `Бий ${nm(t.foe, 'a')}`)}</b><span class="left"></span><div class="bar"><i></i></div><span class="done"></span><div class="tip panel"><b>${T(`A favour for ${HOUSES[t.house].name}`, `Послуга для ${nm(t.house, 'g')}`)}</b><p>${T(`Kill ${t.need}k soldiers of ${HOUSES[t.foe].name}. Only those your towers and soldiers kill count.`, `Убий ${t.need}k воїнів дому ${nm(t.foe)}. Рахуються лише ті, кого вбили твої вежі та воїни.`)}</p><p class="good">${T('In time', 'Вчасно')}: ${effectWords(t.reward, t.house)}</p><p class="bad">${T('Too late', 'Запізно')}: ${effectWords(t.fail, t.house) || T('nothing happens', 'нічого не станеться')}</p></div></div>`).join('');
+    panel.innerHTML = tasks.map(t => `<div class="task">${arms(t.house)}<b>${T(`Kill ${HOUSES[t.foe].name}`, `Бий ${nm(t.foe, 'a')}`)}</b><span class="left"></span><div class="bar"><i></i></div><span class="done"></span><div class="tip panel"><b>${T(`A favour for ${HOUSES[t.house].name}`, `Послуга для ${nm(t.house, 'g')}`)}</b><p>${T(`Kill ${t.need}k soldiers of ${HOUSES[t.foe].name}. Only those your towers and soldiers kill count.`, `Убий ${t.need}k воїнів дому ${nm(t.foe)}. Рахуються лише ті, кого вбили твої вежі та воїни.`)}</p><p class="good">${T('In time', 'Вчасно')}: ${effectWords(t.reward, t.house)}</p><p class="bad">${T('Too late', 'Запізно')}: ${effectWords(t.fail, t.house) || T('nothing happens', 'нічого не станеться')}</p></div></div>`).join('') + camps.map(campRow).join('');
   }
-  if (!tasks.length) return;
+  if (panel.hidden) return;
+  camps.forEach((c, i) => drawCampRow(c, panel.children[tasks.length + i]));
   tasks.forEach((t, i) => {
     const [, , left, bar, done] = panel.children[i].children, rest = Math.max(0, t.until - time);
     left.textContent = clockText(rest / RULES.pace); left.classList.toggle('late', rest < 40);
@@ -195,7 +196,8 @@ function flagHint() {
   if (h !== undefined && friendly(h)) return T(`${HOUSES[h].name} is a friend. You cannot raid it`, `${nm(h)} твій друг. На нього не нападають`);
   if (h !== undefined && houses[h].might <= 0) return T(`${HOUSES[h].name} has fallen. Nobody is left to raid`, `${nm(h)} упав. Нападати вже ні на кого`);
   if (h !== undefined && anger(h) === 0) return T(`${HOUSES[h].name} is neutral. It turns hostile as soon as your raiders fight its soldiers`, `${nm(h)} нейтральний. Він стане ворожим, щойно твої нападники зітнуться з його воїнами`);
-  return T('Click anywhere on your land to guard it, or a castle to raid it (keys 1–4). Every soldier of this barracks follows. Raiders tear down the three watchtowers, then the castle itself', 'Клацни будь-де на своїй землі, щоб охороняти, або на замок, щоб напасти (клавіші 1–4). Підуть усі воїни цих казарм. Спершу вони валять три вежі, тоді сам замок');
+  if (flagSpot()?.camp) return T('Click to burn down this camp. Afterwards the flag returns to where it is now', 'Клацни, щоб спалити цей табір. Потім прапор повернеться туди, де він зараз');
+  return T('Click anywhere on your land to guard it, a castle to raid it (keys 1–4), or a bandit camp to burn it down. Every soldier of this barracks follows. Raiders tear down the three watchtowers, then the castle itself', 'Клацни будь-де на своїй землі, щоб охороняти, на замок, щоб напасти (клавіші 1–4), або на табір розбійників, щоб спалити його. Підуть усі воїни цих казарм. Спершу вони валять три вежі, тоді сам замок');
 }
 // The screen after a war: fight on, as long as an enemy still has a castle.
 function drawEnd() {
@@ -234,7 +236,9 @@ function drawInterface() {
   drawCastle();
   const panel = $('sel'), b = selected; panel.hidden = !b;
   drawTasks();
+  const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
   if (!b) { panel.dataset.key = ''; return; }
+  if (b.type === CAMP_TYPE) return drawCampPanel(b, button);
   const cost = upgradeCost(b), locked = needsHall(b), full = !canFeedMore(), key = [b.id, b.level, b.target, b.inside, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && blight + Object.keys(market).map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), locked, b.ready > 0, BRANCHES.map((_, i) => { const c = upgradeCost(b, i); return c && RESOURCES.map(r => stockOf(r) >= (c[r] ?? 0)).join(''); }).join(), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
@@ -242,7 +246,6 @@ function drawInterface() {
   const facts = b === hall ? (b.ready > 0 ? T('Under construction. The next level opens once it is done.', 'Будується. Наступний рівень відкриється, коли все буде готове.') : T('Lose it and the round is over. Its level is the highest anything in town can reach. Traders here sell goods at once, but the houses are cheaper.', 'Утратиш її, і гру закінчено. Її рівень найвищий для всього міста. Тутешні купці продають товар одразу, але в домів дешевше.')) : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? T(`${b.fell ? 'The gate has fallen' : 'No gate stands here'}, so anyone can enter. A gate lets friends and neutrals through and holds everyone hostile until it breaks.`, `${b.fell ? 'Брама впала' : 'Брами тут немає'}, тож увійти може кожен. Брама пропускає друзів і нейтральних та спиняє всіх ворогів, доки її не зламають.`) : b.type.about + '.';
   panel.children[1].textContent = !b.broken && b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE && !b.broken ? `${facts} ${T('Strength', 'Міцність')} ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
   panel.children[2].innerHTML = factsTable(b);
-  const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
   const mend = repairPrice(b), mending = mend ? button('repair', 'E', underBlows(b) ? T('Repair, once it is quiet', 'Полагодити, коли стихне') : T('Repair at once', 'Полагодити негайно'), priceTag({ gold: mend }), underBlows(b) || gold < mend) : '';
   const lot = (what, k, does) => button(does, k, T(`Buy ${RULES.trade.lot} ${what}`, `Купити ${RULES.trade.lot} ${goodsWord(what)}`), priceTag({ gold: lotPrice(what) }), gold < lotPrice(what));
   const roman = ['I', 'II', 'III'][b.level + 1], parts = [mending];

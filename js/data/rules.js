@@ -45,6 +45,14 @@ const RULES = {
   siegeSeconds: 10, siegeMore: 1.5,   // how long a stack keeps attacking buildings, and how much longer per thousand
   moveCost: 0.2, sellBack: 0.6,
   soldierHp: 12, soldierDmg: 2.2,   // one thousand, whoever they serve: 1k is worth 1k all war long
+  // Bandits, see js/game/bandits.js. first: when the first camp settles · every: seconds until the next · second, third: from when on there may
+  // be two and three at once · start, most: thousands in a new camp and in a full one, over the war · grows: seconds for one thousand more
+  // quiet: seconds between two raids of a camp · share: how many of them go · robs: how likely they go for a cart · takes: seconds to
+  // plunder a farm · carries: goods per thousand · idle: seconds it stands still afterwards · hoard: what lies in a camp besides the loot, by its
+  // size · peace, paidPeace: quiet after a camp burned, or was paid · price, perMan, dearer: what they ask to leave, and how that grows each time
+  // traders: from when on a house may lose a caravan, tradersEvery between two · patience: how long it waits · thanks, blame: what follows
+  bandits: { first: [70, 100], every: [80, 130], second: 260, third: 500, start: [3, 3], most: [6, 9], grows: 14, quiet: [38, 60], share: 0.6, robs: 0.65, takes: 5, carries: 6, idle: 24,
+    hoard: [{ wood: 15, gold: 20 }, { wood: 25, stone: 15, gold: 40 }, { wood: 35, stone: 30, gold: 70 }], peace: 70, paidPeace: 110, price: 30, perMan: 7, dearer: 1.4, traders: 190, tradersEvery: 170, patience: 120, thanks: 20, blame: 45 },
   every: [44, -6],           // seconds between two armies of a house, times its own `haste`. How big they are is in HOUSES
 };
 
@@ -82,12 +90,15 @@ const WATCH_TYPE = { id: 'watch', name: 'Watchtower', shown: T('Watchtower', 'С
 // The castles. Raiders and armies at war with the house can hurt them, but only while none of the three watchtowers stands.
 // A castle has two ballistas like yours, at whoever storms it. Whoever breaks it gets everything in its stores.
 const KEEP_TYPE = { id: 'keep', name: 'Castle', shown: T('Castle', 'Замок'), hp: [null, 1000, 1300], range: BALLISTA.range, dmg: BALLISTA.dmg, every: BALLISTA.every, hits: BALLISTA.hits };
+// A camp of bandits in the woods. It is in `camps`, not in `buildings`.
+const CAMP_TYPE = { id: 'camp', name: 'Bandit camp', shown: T('Bandit camp', 'Табір розбійників'), hp: 170 };
 const TYPE = Object.fromEntries([...BUILDINGS, ...BRANCHES, GATE_TYPE].map(b => [b.id, b]));
 const STRENGTH = [1, 1.5, 2.1], REACH = [1, 1.08, 1.16];      // strength and reach at each level
 const stat = ({ type, level }, key) => key === 'hp' && !Array.isArray(type.hp) ? type.hp * STRENGTH[level] : key === 'range' ? type.range * REACH[level] : Array.isArray(type[key]) ? type[key][level] : type[key];
 const RESOURCES = ['wood', 'stone', 'food', 'gold'];
 
-const CROWN = 0, GREY = 1, THORN = 2, SALT = 3, YOU = -1;
+const CROWN = 0, GREY = 1, THORN = 2, SALT = 3, YOU = -1, BANDITS = 4, BANDIT_COLOR = PALETTE.mode === 'dark' ? '#b0713c' : '#7a4a22';
+const colorOf = house => house === BANDITS ? BANDIT_COLOR : HOUSES[house].color;
 // Thornspire is greyish black: the theme's magenta was too close to its red, and those two castles face each other.
 const SOOT = '#' + new THREE.Color(PALETTE.background).lerp(new THREE.Color(PALETTE.foreground), PALETTE.mode === 'dark' ? 0.12 : 1).multiplyScalar(PALETTE.mode === 'dark' ? 1 : 0.55).getHexString();
 // BONDS: what the houses think of each other at the start, as [one, other, from -100 to 100]. Wars and the news move it.

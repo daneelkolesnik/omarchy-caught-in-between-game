@@ -220,6 +220,13 @@ const PICTURES = {
     const veil = roof(g, mat(LINEN), 0.34, 0.75, 0.32, 0.45, 1.12, 8); veil.rotation.x = 0.2; ship(g, 2.4, -14, 0.8, 1, houseColor(SALT));
     return { sky: 'dusk' };
   },
+  bandits(g) {
+    const rag = mix(BANDIT_COLOR, INK, 0.25); roof(g, mat(HIDE), 1.4, 1.9, -1.1, 0, -2.6, 5, 0.4); roof(g, mat(BLACK), 0.45, 1, -0.85, 0, -1.65, 3, 0.2); roof(g, mat(mix(HIDE, INK, 0.3)), 1.1, 1.6, 1.7, 0, -3.4, 5, 0.9); fire(g, 0.2, 0.5, 0.7); lamp(0.2, 1.1, 1.2, 12);
+    person(g, rag, -0.95, 0.7, { turn: 1.1, arms: [1, 1.3], hood: true }); person(g, mix(rag, WOOD, 0.5), 1.15, 0.3, { turn: -0.9, arms: [0.4, 1.9], hair: BLACK }); person(g, mix(rag, INK, 0.3), 0.35, -0.8, { turn: 0.1, arms: [0.3, 0.3], hood: true });
+    box(g, mat(WOOD), 0.6, 0.4, 0.42, -0.35, 0, 1.75, 0.4); put(g, geo('Icosahedron', 0.27, 0), mat(GRAIN), 0.45, 0.22, 1.7); put(g, geo('Icosahedron', 0.24, 0), mat(GRAIN), 0.9, 0.2, 1.5); box(g, mat(STEEL), 0.07, 0.04, 1, 1.3, 0.02, 1.6, 0.8);
+    for (const [x, z, k] of [[-2.3, -4.6, 2.2], [0.2, -5.5, 2.3], [2.5, -5.2, 2.1], [-0.9, -7.2, 2.5]]) pine(g, x, z, k);
+    return { sky: 'night', look: [0, 1.15, 0] };
+  },
   camp(g, h) {
     const t = roof(g, mat(houseColor(h)), 1.5, 2.2, 1, 0, -2.4, 5, 0.3); t.castShadow = true; roof(g, mat(BLACK), 0.5, 1.2, 0.75, 0, -1.35, 3, 0.2); fire(g, 0.35, 0.8, 0.6); for (const a of [0, 1.05, 2.1]) { const l = put(g, geo('Cylinder', 0.07, 0.07, 0.9, 5), mat(WOOD), 0.35, 0.07, 0.8); l.rotation.set(Math.PI / 2, 0, a); } lamp(0.3, 1.1, 1.4, 12);
     person(g, houseColor(h), -0.7, 0.5, { turn: 0.9, arms: [1, 1.2], low: 0.4 }); put(g, geo('Sphere', 0.215, 10, 7), mat(STEEL), -1.1, 0.16, 1.4); box(g, mat(STEEL), 0.08, 0.04, 1.1, -0.45, 0.02, 1.7, 1.2);

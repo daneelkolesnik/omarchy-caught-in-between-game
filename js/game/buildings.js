@@ -9,6 +9,7 @@ function hurtBuilding(b, amount, by) {
 }
 
 function destroy(b, by) {
+  if (b.type === CAMP_TYPE) return burnCamp(b);
   if (b.type === GATE_TYPE) return breakGate(b);
   if (b.type === WATCH_TYPE) return fellWatch(b, by);
   if (b.type === KEEP_TYPE) return fellKeep(b, by);

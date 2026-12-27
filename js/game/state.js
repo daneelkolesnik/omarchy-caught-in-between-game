@@ -5,7 +5,7 @@ let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, sto
 // `fortified` is the level of all watchtowers and castles, counted from 0.
 // `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
 let mode = null, selected = null, viewed = null, cursor = { c: 9, r: 7 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
-const foes = (a, b) => a !== b && (lastWar ? opposing(a, b) : houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
+const foes = (a, b) => a !== b && a !== BANDITS && b !== BANDITS && (lastWar ? opposing(a, b) : houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
 // Armies march only in a war. A house marches on its enemy, or on whoever marches on it, and stays home otherwise.
 const atTruce = () => time < truceUntil;
 const inWar = (a, b) => b !== null && foes(a, b);
@@ -23,7 +23,7 @@ function setBond(a, b, value) {      // new lists each time, so a rumour can put
 const warsOf = h => [0, 1, 2, 3].filter(k => foes(h, k));
 const byDay = ([from, more]) => from + more * Math.min(1, time / RULES.storyLength);
 const friendly = h => relation[h] >= RULES.friendlyAt;
-const anger = h => relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
+const anger = h => h === BANDITS ? 3 : relation[h] <= RULES.everythingAt ? 3 : relation[h] <= RULES.towersAt ? 2 : relation[h] <= RULES.hostileAt ? 1 : 0;
 const troopsOf = house => units.reduce((n, u) => n + (u.house === house && !u.dead ? u.troops : 0), 0);
 const armySize = () => troopsOf(YOU) + buildings.reduce((n, b) => n + (b.held ?? 0), 0);      // those waiting inside count, and eat
 const troopRoom = () => buildings.reduce((n, b) => n + (b.type.id === 'barracks' && b.ready <= 0 ? stat(b, 'keeps') : 0), 0);
@@ -73,7 +73,7 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; ({ wood, stone, food, gold } = RULES.start); hunger = { wait: 0, left: 0, told: false }; blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens(); carts = []; stalls = [{}, {}, {}, {}]; lastWar = null; fortified = 1;
+  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens(); carts = []; stalls = [{}, {}, {}, {}]; lastWar = null; fortified = 1; camps = [];
   houses = HOUSES.map((h, i) => ({ marches: h.marches, might: 1, timer: RULES.firstMarch + i * 6, stock: { ...h.stock }, ruler: 0, felled: null, bonds: newBonds(i) }));      // felled: who brought it down, 'story' or 'you'
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (HOUSES[h].rival === side) relation[h] = -36;
@@ -98,6 +98,7 @@ function reset() {
   start(TYPE.barracks, { x: 3, z: 0 }, true);
   start(TYPE.farm, { x: -9.7, z: 3 }, false);
   start(TYPE.lumber, HALL, false);
+  banditry = newBanditry();
   for (const p of particles) p.life = 0;
   report = newReport();
   record('news', 'crown', T('The king is dead', 'Король мертвий'), T(`Nobody was named to follow him, and four houses called their banners. You are sworn to ${HOUSES[side].name}.`, `Наступника він не назвав, і чотири доми скликали знамена. Твоя присяга належить дому ${nm(side)}.`));
@@ -142,14 +143,16 @@ let showFlags = saved.get('all-flags', false);
 function toggleFlags() { showFlags = !showFlags; saved.set('all-flags', showFlags); }
 
 function setFlag(b, spot) {
+  const camp = spot.camp ?? null, before = !camp ? null : b.camp ? b.before : b.target === null ? { ...b.home } : (({ x, z }) => ({ x, z }))(nearestRoad(b, true, true));      // where the flag returns to once the camp is gone
   if (spot.house !== undefined) {
     if (friendly(spot.house)) { popAt(b.x, 2, b.z, T('They are friends', 'Це друзі'), PALETTE.orange); return false; }
     if (houses[spot.house].might <= 0) { popAt(b.x, 2, b.z, T('Nobody is left there', 'Там нікого не лишилося'), PALETTE.orange); return false; }
     b.target = spot.house;
   } else { b.target = null; b.home = { x: spot.x, z: spot.z }; }
+  b.camp = camp; b.before = before;
   if (b.inside) { b.inside = false; release(b); }
   follow(b); placeFlag(b); b.wave = 1;
-  note(() => `flag of ${label(b)} to ${b.target === null ? `your land at ${Math.round(b.home.x)},${Math.round(b.home.z)}` : HOUSES[b.target].name}`);
+  note(() => `flag of ${label(b)} to ${camp ? 'a bandit camp' : b.target === null ? `your land at ${Math.round(b.home.x)},${Math.round(b.home.z)}` : HOUSES[b.target].name}`);
   sound(520, 0.12, 'triangle', 780, 0.12);
   return true;
 }

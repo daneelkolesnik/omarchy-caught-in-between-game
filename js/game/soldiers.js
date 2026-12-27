@@ -39,6 +39,7 @@ const girth = u => [0.22, 0.42, 0.62][sizeOf(u)];
 // Two stacks that touch become one if they are the same people going to the same place, also in the middle of a fight.
 // Your soldiers only ever join others of the barracks that trained them (`band`), as guards and as raiders.
 function samePlace(a, b) {
+  if (a.house === BANDITS) return a.camp === b.camp && a.job === b.job && !a.bag && !b.bag;
   if (a.house !== YOU) return a.aim === b.aim && Boolean(a.storm) === Boolean(b.storm);
   if (a.band !== b.band) return false;
   if (a.raid !== null || b.raid !== null) return a.raid === b.raid && Boolean(a.storm) === Boolean(b.storm);
@@ -77,6 +78,7 @@ const living = u => { while (u?.into) u = u.into; return u && !u.dead ? u : null
 function areEnemies(a, b) {
   if (a.house === b.house) return false;
   if (a.house !== YOU && b.house !== YOU) {
+    if (a.house === BANDITS || b.house === BANDITS) return false;        // they leave the houses alone, and the other way round
     if (!atTruce() && foes(a.house, b.house)) return true;
     if (atTruce()) return false;
     return inLand(a.x, a.z) && ((friendly(a.house) && anger(b.house) > 0) || (friendly(b.house) && anger(a.house) > 0));
@@ -120,7 +122,8 @@ function think(u) {
     if (d < reach && (!guard || dist(v, u.barracks.home) < 6) && !apart(u, v)) { reach = d; u.foe = v; }
   }
   if (u.foe) { u.prey = null; return; }
-  if (u.house === YOU) { u.prey = u.raid === null ? null : u.storm ? stormAhead(u) : watchAhead(u); return; }
+  if (u.house === BANDITS) return;
+  if (u.house === YOU) { u.prey = u.raid === null ? (u.barracks.camp && camps.find(c => c.id === u.barracks.camp && dist(u, c) < 3)) || null : u.storm ? stormAhead(u) : watchAhead(u); return; }
   const tower = watchAhead(u);
   if (tower) { u.prey = tower; return; }
   if (u.storm) { u.prey = stormAhead(u); return; }
@@ -140,7 +143,7 @@ function think(u) {
 function walk(u, x, z, dt, closeEnough = 0.05) {
   const dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz);
   if (d <= closeEnough) return true;
-  const step = Math.min(d, RULES.soldierSpeed * (u.slow > 0 ? 0.5 : 1) * dt), way = wayAround(u, { x, z }, shutOut(u) ? WAYS.round : WAYS.all);
+  const step = Math.min(d, RULES.soldierSpeed * (u.slow > 0 ? 0.5 : 1) * dt), way = wayAround(u, { x, z }, shutOut(u) || u.house === BANDITS ? WAYS.round : WAYS.all);
   if (way.x !== x || way.z !== z) {                          // the wall is in between: to its corner or a gate first
     const l = dist(u, way) || 1;
     u.x += (way.x - u.x) / l * step; u.z += (way.z - u.z) / l * step;
@@ -181,7 +184,7 @@ function updateUnits(dt) {
         clash(u, u.foe);
       }
     } else if (u.prey && u.prey.hp > 0) {
-      const gate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(u.prey.type);
+      const gate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE, CAMP_TYPE].includes(u.prey.type);
       if (u.raid !== null && gate) drawBlood({ house: u.raid, x: u.x, z: u.z });
       if (!gate) u.siege += dt;
       if ((atWall(u) || walk(u, u.prey.x, u.prey.z, dt, u.prey.size)) && u.cool <= 0) {
@@ -190,6 +193,7 @@ function updateUnits(dt) {
       }
       if (!gate && u.siege > patience(u)) u.prey = null;
     } else if (u.route) { u.prey = gateAhead(u); if (!u.prey) followRoute(u, dt); }
+    else if (u.house === BANDITS) roam(u, dt);
     else if (u.barracks) {
       const spot = u.barracks.inside ? doorOf(u.barracks) : post(u);
       if (walk(u, spot.x, spot.z, dt, u.barracks.inside ? 0.35 : 0.2) && u.barracks.inside) goInside(u);
@@ -268,13 +272,13 @@ function hurtUnit(u, amount, by, tower = false) {
   u.troops = Math.min(before, Math.max(0, Math.ceil(u.hp / u.each - 1e-9)));
   const lost = before - u.troops;
   if (!lost) return;
-  if (!u.troops) u.dead = true;
+  if (!u.troops) { u.dead = true; if (u.bag) dropBag(u); }
   count(u, lost, by, tower);
-  burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, Math.min(24, 4 + 3 * lost), 2.6);
+  burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : colorOf(u.house), Math.min(24, 4 + 3 * lost), 2.6);
   if (by !== YOU || u.house === YOU) return;
   score += 10 * lost; countForTasks(u.house, lost);
   if (inLand(u.x, u.z)) { gold += RULES.bounty * lost; popAt(u.x, 1.4, u.z, '+' + RULES.bounty * lost, PALETTE.yellow); }
-  for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
+  if (u.house !== BANDITS) for (let h = 0; h < 4; h++) if (foes(h, u.house)) cheer(h, RULES.killCheer * lost);
 }
 // A tower's hit lands on up to `most` thousands of a stack, and nobody can be killed twice.
 const hitStack = (u, dmg, most = Infinity, by = YOU) => hurtUnit(u, Math.min(dmg, u.each) * Math.min(most, u.troops), by, true);
