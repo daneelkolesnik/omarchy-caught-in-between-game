@@ -115,7 +115,7 @@ function think(u) {
   let reach = guard ? 4.2 : 2.5;
   u.foe = null;
   if (guard && u.barracks.inside) { u.prey = null; return; }          // called back: they look for no fight
-  const out = shutOut(u);
+  const out = shutOut(u) || u.house === BANDITS;         // bandits chase nobody into the town
   for (const v of units) {
     if (v.dead || !areEnemies(u, v) || (out && inWalls(v))) continue;
     const d = dist(u, v);
@@ -167,7 +167,7 @@ function keepOutOfCastles(u) {
 }
 
 function updateUnits(dt) {
-  const before = units.map(u => shutOut(u) ? { u, x: u.x, z: u.z } : null), stood = units.map(u => ({ x: u.x, z: u.z }));
+  const before = units.map(u => shutOut(u) || (u.house === BANDITS && !inWalls(u)) ? { u, x: u.x, z: u.z } : null), stood = units.map(u => ({ x: u.x, z: u.z }));
   const all = units;
   for (const u of units) {
     if (u.dead) continue;
@@ -212,7 +212,7 @@ function updateUnits(dt) {
     const d = Math.sqrt(d2), push = (room - d) * 0.5 * Math.min(1, dt * 10);                 // elbow room
     a.x -= dx / d * push * heavy; a.z -= dz / d * push * heavy; b.x += dx / d * push * (2 - heavy); b.z += dz / d * push * (2 - heavy);
   }
-  for (const b of before) if (b && inWalls(b.u) && !gateOf(b).broken) Object.assign(b.u, { x: b.x, z: b.z });      // nobody is pushed through a wall
+  for (const b of before) if (b && inWalls(b.u) && (b.u.house === BANDITS || !gateOf(b).broken)) Object.assign(b.u, { x: b.x, z: b.z });      // nobody is pushed through a wall
   stood.forEach((from, i) => onDryLand(all[i], inWalls(from) ? all[i] : from));         // or into the river; `all` may have grown meanwhile
   for (const u of units) keepOutOfCastles(u);
   units = units.filter(u => !u.dead);

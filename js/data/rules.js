@@ -51,8 +51,8 @@ const RULES = {
   // plunder a farm · carries: goods per thousand · idle: seconds it stands still afterwards · hoard: what lies in a camp besides the loot, by its
   // size · peace, paidPeace: quiet after a camp burned, or was paid · price, perMan, dearer: what they ask to leave, and how that grows each time
   // traders: from when on a house may lose a caravan, tradersEvery between two · patience: how long it waits · thanks, blame: what follows
-  bandits: { first: [70, 100], every: [80, 130], second: 260, third: 500, start: [3, 3], most: [6, 9], grows: 14, quiet: [38, 60], share: 0.6, robs: 0.65, takes: 5, carries: 6, idle: 24,
-    hoard: [{ wood: 15, gold: 20 }, { wood: 25, stone: 15, gold: 40 }, { wood: 35, stone: 30, gold: 70 }], peace: 70, paidPeace: 110, price: 30, perMan: 7, dearer: 1.4, traders: 190, tradersEvery: 170, patience: 120, thanks: 20, blame: 45 },
+  bandits: { first: [70, 100], every: [80, 130], second: 260, third: 500, start: [3, 4], most: [5, 10], grows: 17, quiet: [38, 60], share: 0.6, robs: 0.65, takes: 5, carries: 6, idle: 24,
+    hoard: [{ wood: 15, gold: 20 }, { wood: 25, stone: 15, gold: 40 }, { wood: 35, stone: 30, gold: 70 }], peace: 70, paidPeace: 110, price: 20, perMan: 5, dearer: 1.2, traders: 190, tradersEvery: 170, patience: 120, thanks: 20, blame: 45 },
   every: [44, -6],           // seconds between two armies of a house, times its own `haste`. How big they are is in HOUSES
 };
 
