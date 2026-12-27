@@ -19,8 +19,8 @@ const CASTLES = [[-39.6, -25.2], [37.9, -25.4], [38.5, 24.6], [-39, 23.9]], SEA 
 const HALL = { x: 0, z: -3.5 };
 // Plots that hold something worth gathering, by the building that gathers it. All of them lie outside the wall.
 const NODES = {
-  lumber: [[1, 5], [1, 6], [9, 1], [10, 1], [18, 7], [18, 8], [8, 12], [9, 12]],
-  quarry: [[3, 4], [17, 5], [10, 11]],
+  lumber: [[1, 5], [1, 6], [8, 1], [9, 1], [18, 8], [18, 9], [8, 12], [9, 12]],
+  quarry: [[3, 4], [17, 5], [11, 11]],
   mine: [[2, 8], [11, 2], [16, 9]],
 };
 const nodeCells = new Map(Object.entries(NODES).flatMap(([id, cells]) => cells.map(([c, r]) => [c + ',' + r, id])));
@@ -57,19 +57,49 @@ const BORDERS = CASTLES.map(([cx, cz], h) => Array.from({ length: 240 }, (_, i) 
   return at(d);
 }));
 
+// ---- The river and the ridge ------------------------------------------------------------------------------
+// They cross in the town and split everything outside the wall into four zones, one for each passage. Nobody crosses them, so
+// the only way from one zone to another is through the town. Both take one row or column of plots; the rules see them as
+// straight lines (DIVIDE), and only the pictures bend, far outside your land.
+const DIVIDE = { x: 0.875, z: 0.875, bank: 0.85 };
+const smooth = (points, n) => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(n).map(p => ({ x: p.x, z: p.z }));
+// Both parts run the way the water flows: from the east under the town into the sea.
+const RIVER = [
+  smooth([[112, -2], [75, -1], [60, 1.6], [48, -0.6], [36, 1.8], [26, 0.3], [19, 0.875], [14, 0.875], [WALL.x + 0.1, 0.875]], 160),
+  smooth([[-WALL.x - 0.1, 0.875], [-14, 0.875], [-19, 0.875], [-26, 1.8], [-34, 0], [-42, 1.4], [-48.5, 4.6], [-52.5, 9.5], [-54, 15]], 110),
+];
+const RIDGE = [-1, 1].map(s => smooth([[0.875, s * 5.9], [0.875, s * 9], [0.875, s * 13], [1.8, s * 20], [-0.4, s * 28], [1.4, s * 38], [0.2, s * 54]], 90));
+function nearAny(lines, p) { let d = Infinity; for (const line of lines) for (const q of line) d = Math.min(d, (p.x - q.x) ** 2 + (p.z - q.z) ** 2); return Math.sqrt(d); }
+// Is the river or the ridge between two points? Inside the wall there is neither.
+function apart(p, q) {
+  const a = (DIVIDE.z - p.z) / (q.z - p.z), b = (DIVIDE.x - p.x) / (q.x - p.x);
+  return (a > 0 && a < 1 && Math.abs(p.x + (q.x - p.x) * a) > WALL.x) || (b > 0 && b < 1 && Math.abs(p.z + (q.z - p.z) * b) > WALL.z);
+}
+// Moves a point out of the water and off the rocks, to the side on which `from` lies.
+function onDryLand(p, from = p) {
+  if (Math.abs(p.x) < WALL.x && Math.abs(p.z) < WALL.z) return p;
+  const s = from.z < DIVIDE.z ? -1 : 1, t = from.x < DIVIDE.x ? -1 : 1;
+  if (Math.abs(p.x) >= WALL.x && s * (p.z - DIVIDE.z) < DIVIDE.bank) p.z = DIVIDE.z + s * DIVIDE.bank;
+  if (Math.abs(p.z) >= WALL.z && t * (p.x - DIVIDE.x) < DIVIDE.bank) p.x = DIVIDE.x + t * DIVIDE.bank;
+  return p;
+}
+// The number of the passage, and of the house, whose zone a point lies in.
+const zoneOf = p => p.z < DIVIDE.z ? p.x < DIVIDE.x ? 0 : 1 : p.x < DIVIDE.x ? 3 : 2;
+
 // ---- Roads -----------------------------------------------------------------------------------------------
-function nearestRoad(p, landOnly) {
+// `reach`: only roads you can get to without going round the river, the ridge or through the town.
+function nearestRoad(p, landOnly, reach) {
   let bestHit = null;
   ARMS.forEach((arm, a) => arm.forEach((q, i) => {
     if (landOnly && !inLand(q.x, q.z)) return;
     const d = dist(p, q);
-    if (!bestHit || d < bestHit.d) bestHit = { d, a, i, x: q.x, z: q.z };
+    if ((!bestHit || d < bestHit.d) && !(reach && apart(p, q))) bestHit = { d, a, i, x: q.x, z: q.z };
   }));
   return bestHit;
 }
 const routeFrom = (house, target) => [...ARMS[house]].reverse().concat(ARMS[target].slice(1));
 function routeTo(p, target) {
-  const near = nearestRoad(p);
+  const near = nearestRoad(p, false, true);
   return near.a === target ? ARMS[target].slice(near.i) : ARMS[near.a].slice(0, near.i + 1).reverse().concat(ARMS[target].slice(1));
 }
 // The watchtowers of the houses: three along every road, on alternating sides, the first a little behind the border.
@@ -89,8 +119,9 @@ const GATES = ARMS.map((arm, a) => {
   const i = arm.findIndex(p => Math.abs(p.z) >= WALL.z), p = arm[i - 1], q = arm[i], k = (WALL.z - Math.abs(p.z)) / (Math.abs(q.z) - Math.abs(p.z));
   return { a, x: p.x + (q.x - p.x) * k, z: Math.sign(q.z) * WALL.z, out: Math.sign(q.z) };
 });
-// Does the straight way from p to q run into the wall? Through a gate is fine.
+// Does the straight way from p to q run into the wall, the river or the ridge? Through a gate is fine.
 function wallBetween(p, q) {
+  if (apart(p, q)) return true;
   const dx = q.x - p.x, dz = q.z - p.z;
   for (const s of [-1, 1]) {
     if (dx) { const t = (s * WALL.x - p.x) / dx; if (t > 0 && t < 1 && Math.abs(p.z + dz * t) <= WALL.z) return true; }
@@ -121,5 +152,5 @@ const inSquare = p => Math.abs(p.x - SQUARE.x) < SQUARE.w && Math.abs(p.z - SQUA
 const blockedCells = new Set();
 for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
   const p = cellPos(c, r), corner = [-1, 1].some(x => [-1, 1].some(z => !inLand(p.x + x * CELL * 0.4, p.z + z * CELL * 0.4)));
-  if (corner || nearestRoad(p).d < 1.42 || inSquare(p) || (Math.abs(p.x - HALL.x) < 1.7 && Math.abs(p.z - HALL.z) < 1.7)) blockedCells.add(c + ',' + r);
+  if (corner || nearestRoad(p).d < 1.42 || inSquare(p) || (!inWalls(p) && (Math.abs(p.z - DIVIDE.z) < 0.1 || Math.abs(p.x - DIVIDE.x) < 0.1)) || (Math.abs(p.x - HALL.x) < 1.7 && Math.abs(p.z - HALL.z) < 1.7)) blockedCells.add(c + ',' + r);
 }

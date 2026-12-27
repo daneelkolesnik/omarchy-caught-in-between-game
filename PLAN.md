@@ -1,9 +1,12 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after playtest 12. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after playtest 12, with the river and the ridge. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] A river and a ridge split your land into four zones, one for each house. The town is the only way between them, for your soldiers too
+- [ ] Hostile armies always use their own passage
+- [ ] Streets and the square: dirt, then rough stones with hall II, fine cobbles with hall III
 - [ ] No gates at the start. Click a passage in the wall to build one, or leave it open
 - [ ] A gate that falls is gone, and a new one starts at level I
 - [ ] A market square where the roads meet, with your hall beside it

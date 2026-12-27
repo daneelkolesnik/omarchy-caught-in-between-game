@@ -213,6 +213,14 @@ function buildWell() {
   gable(g, yours(), 0.36, 1, 0, 1.2, 0);
   return g;
 }
+// The arch in the wall where the river runs under the town. It looks along z, away from the wall.
+function buildWaterGate() {
+  const g = new THREE.Group(), s = mat(COLORS.stone), iron = shade();
+  for (const x of [-0.95, 0.95]) { box(g, s, 0.42, 1.2, 0.7, x, 0, 0); box(g, iron, 0.52, 0.12, 0.8, x, 1.2, 0); }
+  box(g, s, 1.6, 0.45, 0.62, 0, 0.72, 0); box(g, mat(PALETTE.background), 1.5, 0.72, 0.3, 0, 0, 0);
+  for (let i = 0; i < 6; i++) box(g, iron, 0.06, 0.74, 0.06, -0.6 + i * 0.24, 0, 0.26);
+  return g;
+}
 // An open passage: a low post on either side, and what is left of a gate if one fell here.
 function buildPassage(fell) {
   const g = new THREE.Group(), s = mat(COLORS.stone), w = timber();

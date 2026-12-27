@@ -3,7 +3,7 @@
 // ---- The saved round ----------------------------------------------------------------------
 // Raise SAVE_VERSION when units, buildings or shots change shape; older saves are then dropped.
 // Links are saved as ids (a unit's is its slot), routes as points of ARMS. #seed never saves.
-const SAVE_VERSION = 16, SAVE_EVERY = 3;
+const SAVE_VERSION = 17, SAVE_EVERY = 3;
 let _saveIn = SAVE_EVERY;
 const inRound = () => state === 'playing' || state === 'paused' || (state === 'help' && _helpFrom === 'paused');
 const roadCodes = new Map(ARMS.flatMap((arm, a) => arm.map((p, i) => [p, a * 1000 + i])));
@@ -26,7 +26,7 @@ function packRound() {
   };
 }
 
-// Turns the shape of an older save into today's. The town with the market square starts at version 16, and nothing older fits it.
+// Turns the shape of an older save into today's. The river and the ridge start at version 17, and nothing older fits it.
 const modernize = data => data;
 
 function unpackRound(data) {

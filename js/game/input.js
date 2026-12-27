@@ -47,7 +47,7 @@ function flagSpot() {
   const p = hovering();
   const h = _hover && castleAt(p);
   if (h !== null) return { house: h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z };
-  return inLand(p.x, p.z) ? { x: p.x, z: p.z } : null;            // anywhere on your own land; beyond it only castles
+  return inLand(p.x, p.z) ? onDryLand({ x: p.x, z: p.z }) : null;            // anywhere on your own land; beyond it only castles
 }
 
 const onGate = (p, g) => Math.abs(p.x - g.x) < 1.7 && Math.abs(p.z - g.z) < 0.9;

@@ -28,7 +28,7 @@ Decided by Daniel:
 How it is built:
 
 - `js/data/map.js` holds it all: `GAP` (9.2, the longest tower reaches 8.8), `YOUR_BORDER`, `BORDERS`, `depthIn()`, `NODES` (plots for gathering), `WALL`, `GATES`, `WATCHTOWERS`. Borders are worked out from the castles and the player's oval, so moving those keeps the gap.
-- `wallBetween()`, `wayAround()`: nobody walks through the wall. `shutOut(u)`: hostile and outside, with the nearest gate standing. Anyone may leave through a gate.
+- `wallBetween()`, `wayAround()`: nobody walks through the wall. `shutOut(u)`: hostile and outside, with the gate of its zone standing. Anyone may leave through a gate.
 - A gate is not in `buildings` but in `gates`, with the type `GATE_TYPE`. `broken` means nothing stands in the passage, see "The market square".
 - `targetOf(h)`: whom a house marches on, or null for peace. A house that is attacked marches back. `rival` in `HOUSES` is whom it hates at the start, war or not. Only Halvern and Greymarch start at war.
 - The King's Burial (`truce` in a beat): every army goes home for 34 game seconds.
@@ -70,13 +70,26 @@ Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself,
 - Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
 - `SAVE_VERSION` is 14.
 
+### The river, the ridge and paved streets (Daniel's answer to the open passages, waiting for him to play it)
+
+Decided by Daniel: a hostile army always uses the passage of its own road, never another one that happens to be open. Natural obstacles split his land into one zone per house, so no army can be lured from its road to another passage. His example was a river from the east, under the town, into Saltreach's sea, flowing right to left. The streets and the square are dirt at first and get rough stones with hall II, fine cobbles with hall III.
+
+- A river alone parts north from south only, so Claude added the ridge of rocks north and south of the wall. Open to change.
+- `DIVIDE`, `RIVER`, `RIDGE`, `apart()`, `zoneOf()`, `onDryLand()` in `map.js`. For the rules both are straight lines that never end, taking one row and one column of plots (133 free outside, was 151; 32 inside). No bridges: the town is the only way between zones, for the player's soldiers too. Towers shoot across.
+- Nobody picks a fight or a building across them (`think()`). `gateOf(u)` is the gate of a zone and replaced the nearest gate.
+- Some gathering plots moved: one forest in the north, one in the east, the quarry in the south.
+- An old bug, fixed: an army that had wrecked farms beside the wall could try to walk through the wall into the town and stand there for good. Now it goes back to its gate (`followRoute()`). From 356 places outside the wall all get in by their own passage, before 13 did not.
+- `paintPaving(level)`, `drawPaving()` follow `hallTier()`, so the paving changes when the hall is finished. `ripples` is the moving water. Both are looks only.
+- Bots, 72 wars: 53 won, about as many as before (24 of 32). No army changed zones outside the town (67 times in 32 wars before), nobody got stuck.
+- `SAVE_VERSION` is 17, older saves are dropped, since plots have moved.
+
 ### The market square and gates you build (after playtest 12, waiting for Daniel to play it)
 
 Daniel's ideas: no gates at the start, build them where he wants to block a passage, a fallen one starts again at level I. Roads inside the wall that waste no plots, and a square like a Ukrainian rynok in the middle of the crossroads with the hall beside it, so there is room to fight.
 
-- `SQUARE`, `STREET`, `street()` in `map.js`: 6 by 3 plots of open square, all roads meet in its middle (0, 0.875), leave at the corners and run straight through the wall. The hall is on the north side. 32 free plots inside, was 33 but scattered. Stalls and the well are looks only and stand clear of the roads.
+- `SQUARE`, `STREET`, `street()` in `map.js`: 6 by 3 plots of open square, all roads meet in its middle (0, 0.875), leave at the corners and run straight through the wall. The hall is on the north side. 32 free plots inside, was 33 but scattered. Paving comes with the hall, see above. Stalls and the well are looks only and stand clear of the roads.
 - All four `gates` always exist as places. `broken`: the passage is open, `fell`: a gate was destroyed there. `raiseGate()` builds one (55 wood, 20 stone), not with enemies within `gateRoom`. `openPassage()` clears it when it falls or is sold. U builds, upgrades as before. Nothing rebuilds by itself.
-- An army still breaks the gate on its own road, even if another passage is open. Going round to an open passage instead is not built: ask Daniel if he expects it.
+- An army breaks the gate on its own road, even if another passage is open. Daniel confirmed this.
 - Every hostile army now crosses the square beside the hall. With nobody defending, one army reaches and fells the hall in 46 to 98 real seconds at 1x, with a gate of the hall's level in 88 to 223.
 - Bots, 40 wars each (building only and upgrading together): 32 won without gates, 30 with gates against hostile houses, 25 of 40 on the old map. So gates have not proved their worth to simple bots: watch in playtests whether they are worth building.
 - `SAVE_VERSION` is 16, and older saves are dropped, since the town has moved.

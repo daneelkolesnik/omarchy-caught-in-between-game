@@ -60,6 +60,8 @@ function draw(dt) {
   }
 
   for (const g of nodeModels) g.visible = !buildingAt(g.userData.cell.c, g.userData.cell.r);
+  drawPaving();
+  if (moving) ripples.offset.x -= dt * 0.13 * (state === 'title' ? 1 : speed);
   drawGates(dt);
   drawWatch();
   drawKeeps();

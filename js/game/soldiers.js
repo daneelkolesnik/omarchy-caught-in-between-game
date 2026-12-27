@@ -49,7 +49,7 @@ function samePlace(a, b) {
 function post(u) {
   const home = u.barracks.home, bands = [...new Set(units.filter(v => v.house === YOU && v.raid === null && !v.dead && dist(v.barracks.home, home) < 1.3).map(v => v.band))].sort((a, b) => a - b);
   const n = bands.indexOf(u.band);
-  return n < 1 ? home : { x: home.x + Math.cos(n * 1.0472) * 1.35, z: home.z + Math.sin(n * 1.0472) * 1.35 };
+  return n < 1 ? home : onDryLand({ x: home.x + Math.cos(n * 1.0472) * 1.35, z: home.z + Math.sin(n * 1.0472) * 1.35 }, home);
 }
 const canMerge = (a, b) => a.house === b.house && !a.foe && !b.foe && !a.prey && !b.prey && samePlace(a, b);
 function merge(a, b) {
@@ -72,13 +72,13 @@ function areEnemies(a, b) {
   return isThreat(theirs) || (mine.raid === theirs.house && !friendly(theirs.house));
 }
 
-// Hostile soldiers cannot enter the town while the nearest gate stands. Everyone else walks through, and anyone may leave.
-const nearestGate = p => gates.reduce((best, g) => dist(p, g) < dist(p, best) ? g : best);
+// Hostile soldiers cannot enter the town while the gate of their zone stands. Everyone else walks through, and anyone may leave.
+const gateOf = p => gates[zoneOf(p)];
 const isHostile = u => u.house !== YOU && anger(u.house) > 0;
-const shutOut = u => isHostile(u) && !inWalls(u) && !nearestGate(u).broken;
+const shutOut = u => isHostile(u) && !inWalls(u) && !gateOf(u).broken;
 function gateAhead(u) {
   if (!shutOut(u)) return null;
-  const g = nearestGate(u), next = u.route[Math.min(u.route.length - 1, u.step + 4)];
+  const g = gateOf(u), next = u.route[Math.min(u.route.length - 1, u.step + 4)];
   return dist(u, g) < 2.1 && inWalls(next) ? g : null;
 }
 
@@ -100,7 +100,7 @@ function think(u) {
   for (const v of units) {
     if (v.dead || !areEnemies(u, v) || (out && inWalls(v))) continue;
     const d = dist(u, v);
-    if (d < reach && (!guard || dist(v, u.barracks.home) < 6)) { reach = d; u.foe = v; }
+    if (d < reach && (!guard || dist(v, u.barracks.home) < 6) && !apart(u, v)) { reach = d; u.foe = v; }
   }
   if (u.foe) { u.prey = null; return; }
   if (u.house === YOU) { u.prey = u.raid === null ? null : u.storm ? stormAhead(u) : watchAhead(u); return; }
@@ -115,7 +115,7 @@ function think(u) {
   for (const b of buildings) {
     if ((mad === 2 && !b.type.tower) || inWalls(b) !== inWalls(u)) continue;
     const d = dist(u, b) - (b === hall ? 1 : 0);
-    if (d < near) { near = d; u.prey = b; }
+    if (d < near && !apart(u, b)) { near = d; u.prey = b; }
   }
 }
 
@@ -135,7 +135,8 @@ function walk(u, x, z, dt, closeEnough = 0.05) {
 }
 
 function updateUnits(dt) {
-  const before = units.map(u => shutOut(u) ? { u, x: u.x, z: u.z } : null);
+  const before = units.map(u => shutOut(u) ? { u, x: u.x, z: u.z } : null), stood = units.map(u => ({ x: u.x, z: u.z }));
+  const all = units;
   for (const u of units) {
     if (u.dead) continue;
     u.moving = false; u.cool -= dt; u.slow -= dt; u.hit -= dt;
@@ -175,7 +176,8 @@ function updateUnits(dt) {
     const d = Math.sqrt(d2), push = (room - d) * 0.5 * Math.min(1, dt * 10);                 // elbow room
     a.x -= dx / d * push * heavy; a.z -= dz / d * push * heavy; b.x += dx / d * push * (2 - heavy); b.z += dz / d * push * (2 - heavy);
   }
-  for (const b of before) if (b && inWalls(b.u) && !nearestGate(b).broken) Object.assign(b.u, { x: b.x, z: b.z });      // nobody is pushed through a wall
+  for (const b of before) if (b && inWalls(b.u) && !gateOf(b).broken) Object.assign(b.u, { x: b.x, z: b.z });      // nobody is pushed through a wall
+  stood.forEach((from, i) => onDryLand(all[i], inWalls(from) ? all[i] : from));         // or into the river; `all` may have grown meanwhile
   units = units.filter(u => !u.dead);
 }
 
@@ -194,6 +196,8 @@ function followRoute(u, dt) {
   // After a fight or a detour, rejoin the road ahead rather than walk back.
   if (dist(u, u.route[u.step]) > 1.6) for (let i = u.step + 1, near = dist(u, u.route[u.step]); i <= Math.min(last, u.step + 14); i++) { const d = dist(u, u.route[i]); if (d < near) { near = d; u.step = i; } }
   const p = u.route[u.step], q = u.route[Math.min(last, u.step + 1)], o = u.route[Math.max(0, u.step - 1)];
+  // Shut out beside the wall, with the road ahead inside it: back to the gate of its zone, to break it.
+  if (shutOut(u) && inWalls(p)) { const g = GATES[zoneOf(u)]; walk(u, g.x, g.z + g.out * 1.2, dt, 0.3); return; }
   const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz) || 1;
   if (walk(u, p.x - dz / d * u.lane, p.z + dx / d * u.lane, dt, 0.3)) {
     if (u.step < last) u.step++;

@@ -97,7 +97,7 @@ function addBuilding(type, c, r) {
   const b = { id: _nextId++, type, c, r, x: p.x, z: p.z, level: 0, hp: stat({ type, level: 0 }, 'hp'), max: stat({ type, level: 0 }, 'hp'), ready: 1.6, readyFrom: 1.6, cool: random(), calm: 99, size: 0.8, spent: { ...type.cost[0] }, angle: 0 };
   dress(b);
   if (type.id === 'barracks') {
-    const spot = nearestRoad(b, true);
+    const spot = nearestRoad(b, true, true);
     b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.gather = 0; b.held = 0;
     b.flag = makeFlag(COLORS.you); scene.add(b.flag); placeFlag(b);
   }
@@ -143,7 +143,7 @@ function setFlag(b, spot) {
 const soldiersOf = b => b.held + units.reduce((n, u) => n + (u.band === b.id && !u.dead ? u.troops : 0), 0);
 function release(b) {
   if (!b.held) return;
-  const u = addUnit(YOU, b.x, b.z + 0.9, stat(b, 'skill'), b.held);
+  const door = { x: b.x, z: b.z + 0.9 }, u = addUnit(YOU, b.x, inWalls(door) === inWalls(b) && !apart(b, door) ? door.z : b.z - 0.9, stat(b, 'skill'), b.held);
   u.barracks = b; u.band = b.id; b.held = 0;
   if (b.target !== null) sendRaid(u, b.target);
 }
