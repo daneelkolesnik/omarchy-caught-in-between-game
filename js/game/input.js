@@ -20,6 +20,7 @@ function handleInput() {
   if (wasPressed('flag')) command('flag');
   if (wasPressed('gather')) command('gather');
   if (wasPressed('release')) { if (viewed !== null) sendRaven(viewed); else command('release'); }
+  if (wasPressed('repair')) command('repair');
   if (wasPressed('upgrade')) command('upgrade');
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
@@ -89,7 +90,9 @@ function command(what, value) {
   let b = selected;
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
   if (b) viewed = null;
-  if (!b || b === hall) return;
+  if (!b) return;
+  if (what === 'repair') return repair(b);
+  if (b === hall) { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); return; }
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'gather' && b.type.id === 'barracks') {
     const choices = waitChoices(b);

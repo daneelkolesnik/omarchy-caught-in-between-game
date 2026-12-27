@@ -8,7 +8,7 @@ let report;
 const newRow = () => ({ soldiers: [0, 0, 0, 0], towers: [0, 0, 0, 0], guards: 0, raiders: 0, sent: [0, 0, 0, 0], landed: [0, 0, 0, 0], loot: [0, 0, 0, 0] });
 const newReport = (from = 0) => ({ rows: [], notes: [], row: newRow(), next: (Math.floor(from / REPORT_EVERY) + 1) * REPORT_EVERY });
 const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const label = b => b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
+const label = b => b.type === WATCH_TYPE ? `watchtower of ${HOUSES[b.h].name}` : b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
 function note(text) { if (report.notes.length < 400) report.notes.push(`${clockText(time)} ${text}`); }
 function count(u, lost, by, tower) {
   if (u.house === YOU) report.row[u.raid === null ? 'guards' : 'raiders'] += lost;

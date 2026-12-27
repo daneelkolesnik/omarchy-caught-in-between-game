@@ -61,10 +61,12 @@ function draw(dt) {
 
   for (const g of nodeModels) g.visible = !buildingAt(g.userData.cell.c, g.userData.cell.r);
   drawGates(dt);
+  drawWatch();
 
   let bar = 0; _q.copy(camera.quaternion);
-  for (const b of [...buildings, ...gates]) {
-    const isGate = b.type === GATE_TYPE;
+  for (const b of [...buildings, ...gates, ...watch]) {
+    if (b.type === WATCH_TYPE && b.broken) continue;
+    const isGate = b.type === GATE_TYPE || b.type === WATCH_TYPE;
     const up = b.ready > 0 ? 1 - b.ready / b.readyFrom : 1, grow = 0.25 + 0.75 * up, big = 1 + b.level * 0.13;
     if (b !== hall && !isGate) b.model.scale.set(big, big * grow, big);
     if (!isGate) b.model.position.x = b.x + (b.shaken > 0 ? Math.sin(_t * 90) * 0.04 : 0);
@@ -74,7 +76,7 @@ function draw(dt) {
     if (glow) glow.scale.setScalar(1 + Math.sin(_t * 9 + b.id) * 0.12);
     if (b.flag && b.wave > 0) { b.wave = Math.max(0, b.wave - dt * 2.5); b.flag.scale.setScalar(1 + b.wave * 0.5); }
     if ((b.hp < b.max - 0.5 || b.ready > 0) && bar < 160) {
-      const y = b === hall ? 4.9 : isGate ? 3.5 : 2.9 * big, w = b === hall ? 2.6 : isGate ? 2.4 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
+      const y = b === hall ? 4.9 : b.type === GATE_TYPE ? 3.5 : isGate ? 4.6 : 2.9 * big, w = b === hall ? 2.6 : b.type === GATE_TYPE ? 2.4 : 1.3, part = b.ready > 0 ? up : Math.max(0, b.hp / b.max);
       bars.back.setMatrixAt(bar, _m.compose(_p.set(b.x, y, b.z), _q, _s.set(w, 1.2, 1))); bars.back.setColorAt(bar, _c.set(PALETTE.background));
       bars.fill.setMatrixAt(bar, _m.compose(_p.set(b.x - w * 0.48 * (1 - part), y, b.z), _q, _s.set(w * 0.96 * part, 1.2, 1))); bars.fill.setColorAt(bar, _c.set(b.ready > 0 ? PALETTE.accent : part > 0.5 ? PALETTE.green : part > 0.25 ? PALETTE.yellow : PALETTE.red)); bar++;
     }
@@ -94,6 +96,17 @@ function draw(dt) {
   drawTags();
   drawPops(dt);
   if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; _uiState = state; drawInterface(); }
+}
+function drawWatch() {
+  watch.forEach((w, i) => {
+    const look = w.broken ? 'ruin' : w.level;
+    let m = watchModels[i];
+    if (m?.look !== look) {
+      if (m) { m.model.traverse(o => { const n = flags.indexOf(o); if (n >= 0) flags.splice(n, 1); }); scene.remove(m.model); }
+      m = watchModels[i] = { look, model: w.broken ? buildRuin(w.h) : buildWatchtower(w.h, w.level) }; scene.add(m.model);
+    }
+    m.model.position.set(w.x + (w.shaken > 0 ? Math.sin(_t * 90) * 0.05 : 0), 0, w.z);
+  });
 }
 // Gates swing open for anyone who may pass, and stay shut while an enemy stands in front.
 function drawGates(dt) {

@@ -37,12 +37,25 @@ How it is built:
 
 Filled in by Claude, open to change:
 
-- Watchtowers cannot be hurt, and shoot at that house's war enemies and at raiders. They cost a raid about 3k. An empty road lets 5k of 8k through, or 13k of 16k.
 - Raiding a house whose war runs over the same road fails nearly always (0 of 144k in tests), since its army fills the road. Raids are for peace, a truce, or a road an ally has cleared. Watch this in playtests.
 - Columns are bigger and rarer than in the first game (`column` 12 to 36, `every` 44 to 38), since the roads are twice as long.
 - Every hostile house attacks gates, even at -30. Towers and other buildings follow the old three steps.
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
+
+### Slower, and gold with a purpose (after playtest 10, waiting for Daniel to play it)
+
+Daniel: playtest 10 was "really sweaty", he needs time to react. Slow down first, then more uses for gold, and watchtowers that can be destroyed and grow in tiers as his do.
+
+- `RULES.pace` went from 0.7 to 0.45, so everything takes about half as long again: a war is 27:24 at 1x, a rumour comes 67 s ahead. 2x is a little faster than 1x was. The balance does not change, since all other times are game seconds. Ravens keep Daniel's 2 minutes, so there are more of them in a war.
+- Panels show rates at 1x: goods a minute, training in real seconds.
+- `watch`: the watchtowers of a round (type `WATCH_TYPE`, saved). They grow a level with each third of the war. Raiders attack every one they pass and send `spoils` home at once, an exception to "only soldiers who arrive earn gold". Attacking one is first blood, and felling one costs `watchAnger`. The house rebuilds it after `watchRebuild` seconds. A fallen house's towers are left alone.
+- Raids on an empty road, spoils and loot in gold: 12k earns 139 early, 178 mid war, 160 late. At mid war 8k earns 100 and nobody arrives, 24k earns 262. In a war 12k still dies on the road, and only 24k of level II soldiers earned anything early (118).
+- The hall sells wood and stone for gold (`trade`, `buyLot()`): V and R with the hall selected. E mends a building, gate or the hall at once (`repair()`), but not within 4 seconds of a blow, so gold cannot hold a gate under attack.
+- Upgrading bots: 19 of 24 wars without these, 18 with repairs, 20 with both at today's prices. With a cheap trader (30 and 36 gold) they won 24 of 24, so do not make goods cheap.
+- `SAVE_VERSION` is 13.
+
+Parked by Daniel until he has thought them over: bandits and news that hits the land outside, whether gates are too safe, and whether a waiting barracks marches when food runs out. Do not build them before he says so.
 
 ## Rules Daniel has decided
 
@@ -77,7 +90,7 @@ Measured with simple bots, 5 wars for each sworn house: building only won 14 of 
 - The hall. Losing it ends the round, since there was no other way to lose.
 - The sworn house never turns on you, but the story can make it collapse for a while.
 - Thanks for good deeds stop at `RULES.cheerLimit`, so the news still matters.
-- A war lasts 740 seconds of game time, about 17:37 at 1x. Surviving it wins.
+- A war lasts 740 seconds of game time, about 27:24 at 1x. Surviving it wins.
 
 ## Names
 
@@ -379,7 +392,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 Daniel's idea: a way to repair relations, or gamble with them. Houses never write first, which keeps this apart from the dropped tribute menu.
 
 - R in a castle's panel sends a raven. It is spent before the options are known. It flies `flight` game seconds, then time stops and a card shows three random offers with exact odds (Daniel wants numbers for now). Keys 1 to 3 or a click choose, Esc says nothing.
-- Three ravens at the start and at most, a new one every 84 game seconds (2 minutes at 1x, Daniel's number after playtest 9, was 5 minutes). Revisit it when the pace changes. **Three is a test value: remind Daniel to settle it after playtests.**
+- Three ravens at the start and at most, a new one every 54 game seconds (2 minutes at 1x, Daniel's number after playtest 9, was 5 minutes). Revisit it when the pace changes. **Three is a test value: remind Daniel to settle it after playtests.**
 - Numbers and answers are in `js/data/ravens.js`, rules in `js/game/ravens.js`, the bird in `js/looks/ravens.js`.
 - Hostile and neutral houses: gifts, a marriage (once per house, annoys that house's enemies), a threat (hostile: no army for a while, neutral: a toll), a favour (kill so many of its enemy's soldiers in time). Friends and the sworn house: ask for gold, grain or an army right now, or a favour paid in gold.
 - The price is paid whatever the answer. The panel says which gift the house would like now. It changes every 150 game seconds, and in a famine everyone wants grain.

@@ -6,7 +6,7 @@
 // =============================================================================
 const RULES = {
   start: { wood: 150, stone: 30, gold: 60 }, hallBrings: { wood: 0.5, stone: 0.15, gold: 0.6 }, hallFood: 8, hallHp: 700,
-  pace: 0.7,                 // game seconds per real second at 1×; every other time here is in game seconds
+  pace: 0.45,                // game seconds per real second at 1×; every other time here is in game seconds
   storyLength: 740,          // seconds until the war ends and you win
   rumourLead: 30,            // seconds a rumour runs ahead of its news
   grievance: 90,             // seconds after news angers a house in which nothing you do can calm it
@@ -23,8 +23,10 @@ const RULES = {
   siege: [2, 10],            // how hard soldiers hit buildings: rams and ladders arrive as the war goes on
   gateSiege: [2, 3],         // the same against gates: they hold longer than houses do
   gateRest: 6, gateRepair: 14, gateBack: 0.35,   // seconds of peace before a gate heals, before a broken one is rebuilt, and the strength it closes with
-  // The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders.
-  watch: { range: 5.5, dmg: 2.5, every: 0.85 },
+  watchRebuild: 110, watchAnger: 4,          // seconds until a house rebuilds a watchtower you tore down, and what it thinks of that
+  // What gold buys. Goods come in lots at the hall; every lot raises the price by `dearer`, and one step fades every `calmsIn` seconds.
+  trade: { lot: 40, wood: 45, stone: 55, dearer: 0.25, calmsIn: 30 },
+  repair: { gate: [60, 110, 180], hall: 200, worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
   firstMarch: 38,            // seconds of quiet before the first armies leave
   siegeSeconds: 10, siegeMore: 1,   // how long a stack keeps attacking buildings, and how much longer per thousand
   moveCost: 0.2, sellBack: 0.6,
@@ -52,6 +54,9 @@ const BUILDINGS = [
 ];
 // Your four gates stand from the start. They cannot be built, sold or moved, only strengthened.
 const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [null, { wood: 60, stone: 80, gold: 15 }, { stone: 170, gold: 90 }], hp: [600, 1250, 2400], heals: [0.012, 0.015, 0.018], about: 'Lets friends and neutrals through and holds everyone hostile' };
+// The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders. They grow a level
+// with each third of the war. spoils: what your raiders send home when they tear one down.
+const WATCH_TYPE = { id: 'watch', name: 'Watchtower', hp: [120, 230, 400], range: 5.5, dmg: 2.5, every: [0.85, 0.62, 0.46], spoils: [{ wood: 25, gold: 30 }, { wood: 30, stone: 25, gold: 50 }, { wood: 30, stone: 40, gold: 80 }] };
 const TYPE = Object.fromEntries([...BUILDINGS, GATE_TYPE].map(b => [b.id, b]));
 const STRENGTH = [1, 1.5, 2.1], REACH = [1, 1.08, 1.16];      // strength and reach at each level
 const stat = ({ type, level }, key) => key === 'hp' && !Array.isArray(type.hp) ? type.hp * STRENGTH[level] : key === 'range' ? type.range * REACH[level] : Array.isArray(type[key]) ? type[key][level] : type[key];

@@ -160,11 +160,20 @@ function buildGate(level, out) {
   for (const [x, z, r] of [[-0.6, 0.1, 0.5], [0.4, 0.2, -0.8]]) box(rubble, w, 0.9, 0.08, 0.16, x, 0.02, z, r);
   return g;
 }
-function buildWatchtower(h) {
-  const g = new THREE.Group(), c = HOUSES[h].color, s = mat(mix(COLORS.stone, c, 0.2)), w = mat(COLORS.wood);
+function buildWatchtower(h, level) {
+  const g = new THREE.Group(), c = HOUSES[h].color, s = mat(mix(frameOf(level).color, c, 0.2)), w = mat(COLORS.wood);
   drum(g, s, 0.46, 0.66, 1.9, 0, 0, 0, 6); drum(g, w, 0.72, 0.52, 0.24, 0, 1.9, 0, 6);
   for (let i = 0; i < 4; i++) box(g, w, 0.09, 0.5, 0.09, Math.cos(i * 1.57 + 0.78) * 0.5, 2.12, Math.sin(i * 1.57 + 0.78) * 0.5);
   roof(g, mat(c), 0.85, 0.85, 0, 2.6, 0, 6); banner(g, c, 0, 3.3, 0, 0.6);
+  if (level) crenels(g, s, 1.5, 0.2, 0, 1.7, 0.62, 3);
+  g.scale.setScalar(0.92 + level * 0.16);
+  return trimmed(g, level);
+}
+function buildRuin(h) {
+  const g = new THREE.Group(), s = mat(mix(COLORS.stone, HOUSES[h].color, 0.2)), w = mat(COLORS.wood);
+  drum(g, s, 0.6, 0.68, 0.4, 0, 0, 0, 6);
+  for (const [x, z, k] of [[-0.8, 0.4, 0.26], [0.75, 0.5, 0.22], [0.3, -0.85, 0.3]]) put(g, geo('Dodecahedron', k, 0), s, x, k * 0.4, z, x);
+  for (const [x, z, r] of [[-0.5, -0.6, 0.6], [0.7, -0.1, -0.7]]) box(g, w, 1, 0.09, 0.14, x, 0.05, z, r);
   return g;
 }
 function buildCottage(h) {

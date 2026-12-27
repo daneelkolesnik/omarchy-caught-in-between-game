@@ -2,20 +2,23 @@
 
 *Updated 27 Dec 2026, the country redesign. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: choosing the next step after playtest 10
+## Now: waiting for you to play (branch `territories`)
 
-- [ ] **Suggested: life outside the wall**, below. Your land outside is where the war already hurts, and the walls hold
-- [ ] Decide: gold piles up (2,080 left), wood is always short. Give gold more to do, or bring in less?
-- [ ] Decide: no gate broke all war. Weaker gates, or fine as they are?
-- [ ] Decide: a barracks that waits for more than the food allows never leaves by itself
-- [x] Ravens to a hostile house at peace always brought the same three offers
+- [ ] **A slower war**: 27 minutes at 1x, was under 18. Is there time to react now?
+- [ ] **Watchtowers can fall**: raiders tear them down for wood, stone and gold. They grow to level II and III, and are rebuilt after about 4 minutes
+- [ ] **Gold buys more**: wood and stone at the hall, and repairs at once (E) when nobody is hitting the building
+
+## Parked: for you to rethink
+
+- [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
+- [ ] Gates: no gate broke in playtest 10. Weaker, or fine as they are?
+- [ ] Should a waiting barracks march once food runs out, even if it is not full?
 
 ## Next: life outside the wall
 
 - [ ] Bandits in your woods, to be cleared now and then
 - [ ] News that hits your land: hungry houses attack your farmers, robbed traders blame you
 - [ ] A house that declares war on you marches on you, not just through
-- [ ] Decide: can watchtowers be destroyed?
 - [ ] Decide: should raids work in the middle of a war? Now they meet the whole army on the road
 - [ ] Settle how many ravens you can hold (3 is for testing)
 
@@ -23,7 +26,7 @@
 
 We settle the design before any code.
 
-- [ ] Decide how long a war lasts (now 17:37 at 1x)
+- [ ] Decide how long a war lasts (now 27:24 at 1x)
 - [ ] A much slower pace
 - [ ] Town hall upgrades
 - [x] More resources to gather: wood and stone

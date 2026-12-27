@@ -28,7 +28,7 @@ function paintGround() {
   return tex;
 }
 
-let hallModel, soldiers, bars, darts, dust, ghost, gateModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
+let hallModel, soldiers, bars, darts, dust, ghost, gateModels = [], watchModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
 const MAX_FIGURES = 900, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 let _dust = 0;
 function burst(x, y, z, color, n, power) {
@@ -91,7 +91,6 @@ function build() {
   for (const x of [-wx, wx]) for (const z of [-wz, wz]) { const t = new THREE.Group(); drum(t, wall, 0.55, 0.65, 1.7, 0, 0, 0, 8); roof(t, mat(COLORS.you), 0.78, 0.8, 0, 1.7, 0, 8); t.position.set(x, 0, z); scene.add(t); }
 
   drawBorders();
-  for (const w of WATCHTOWERS) { const t = buildWatchtower(w.h); t.position.set(w.x, 0, w.z); scene.add(t); }
 
   // Woods and rocks, kept off roads, castles, sea and your land.
   let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, spots = [];

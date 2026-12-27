@@ -82,6 +82,9 @@ function gateAhead(u) {
   return dist(u, g) < 2.1 && inWalls(next) ? g : null;
 }
 
+// Raiders tear down every watchtower they pass on the way to the castle.
+const watchAhead = u => friendly(u.raid) || houses[u.raid].might <= 0 ? null : watch.find(w => w.h === u.raid && !w.broken && dist(u, w) < 3) ?? null;
+
 function think(u) {
   const guard = u.house === YOU && u.raid === null;
   let reach = guard ? 4.2 : 2.5;
@@ -92,7 +95,8 @@ function think(u) {
     const d = dist(u, v);
     if (d < reach && (!guard || dist(v, u.barracks.home) < 6)) { reach = d; u.foe = v; }
   }
-  if (u.foe || u.house === YOU) { u.prey = null; return; }
+  if (u.foe) { u.prey = null; return; }
+  if (u.house === YOU) { u.prey = u.raid === null ? null : watchAhead(u); return; }
   const mad = anger(u.house);
   if (u.prey?.type === GATE_TYPE) { if (!mad || u.prey.broken) u.prey = null; return; }
   if (mad < 2 || !inLand(u.x, u.z) || u.siege > patience(u)) { u.prey = null; return; }
@@ -135,7 +139,8 @@ function updateUnits(dt) {
         clash(u, u.foe);
       }
     } else if (u.prey && u.prey.hp > 0) {
-      const gate = u.prey.type === GATE_TYPE;
+      const gate = u.prey.type === GATE_TYPE || u.prey.type === WATCH_TYPE;
+      if (u.prey.type === WATCH_TYPE && anger(u.raid) === 0) drawBlood({ house: u.raid, x: u.x, z: u.z });
       if (!gate) u.siege += dt;
       if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
         u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege));

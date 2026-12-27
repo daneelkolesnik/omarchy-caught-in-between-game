@@ -9,6 +9,7 @@ function hurtBuilding(b, amount) {
 
 function destroy(b) {
   if (b.type === GATE_TYPE) return breakGate(b);
+  if (b.type === WATCH_TYPE) return fellWatch(b);
   burst(b.x, 0.8, b.z, COLORS.stoneHex, 26, 4.5); burst(b.x, 0.8, b.z, PALETTE.orange, 12, 4);
   noise(0.6, 0.35, 500); shake = Math.max(shake, b === hall ? 0.8 : 0.3);
   removeBuilding(b);
@@ -52,19 +53,64 @@ function updateGates(dt) {
 }
 
 // ---- The watchtowers of the houses ------------------------------------------------------
-// They cannot be hurt. Nobody mans them once their house has fallen.
-const watchState = WATCHTOWERS.map(() => ({ cool: 0 }));
+// Your raiders can tear them down for the spoils. The house rebuilds them after a while. Nobody mans them once it has fallen.
 const watchHates = (h, u) => u.house === YOU ? u.raid === h && !friendly(h) : u.house !== h && !atTruce() && foes(h, u.house);
+const watchTier = i => Math.max(0, Math.min(2, Math.floor((time - i % 3 * 12) / RULES.storyLength * 3)));
+function fellWatch(w) {
+  const { name } = HOUSES[w.h], spoils = WATCH_TYPE.spoils[w.level], before = relation[w.h];
+  w.hp = 0; w.broken = true; w.back = time + RULES.watchRebuild;
+  gain(spoils); score += 60 * (w.level + 1);
+  for (const [i, r] of RESOURCES.filter(r => spoils[r]).entries()) popAt(w.x, 2 + i * 0.9, w.z, `+${spoils[r]} ${r}`, PALETTE.yellow);
+  sound(523, 0.2, 'triangle', 784, 0.12);
+  shift(w.h, -RULES.watchAnger);
+  houses[w.h].grudge = (houses[w.h].grudge ?? 0) + before - relation[w.h]; houses[w.h].quiet = 0;
+  note(`tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${costWords(spoils)}`);
+}
+function raiseWatch(w, level) { const was = w.max; w.level = level; w.max = stat(w, 'hp'); w.hp = w.broken ? w.max : w.hp + w.max - was; }
 function updateWatch(dt) {
-  WATCHTOWERS.forEach((w, i) => {
-    const s = watchState[i];
-    if ((s.cool -= dt) > 0 || houses[w.h].might <= 0) return;
-    let target = null, near = RULES.watch.range;
+  watch.forEach((w, i) => {
+    w.calm += dt; w.shaken = Math.max(0, (w.shaken ?? 0) - dt);
+    if (houses[w.h].might <= 0) return;
+    if (w.broken) {
+      if (time < w.back || units.some(u => u.house === YOU && !u.dead && dist(u, w) < 5)) return;
+      raiseWatch(w, watchTier(i)); w.broken = false;
+    } else if (w.calm > 8) {
+      if (w.level < watchTier(i)) raiseWatch(w, w.level + 1);
+      w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
+    }
+    if ((w.cool -= dt) > 0) return;
+    let target = null, near = stat(w, 'range');
     for (const u of units) if (!u.dead && watchHates(w.h, u)) { const d = dist(w, u); if (d < near) { near = d; target = u; } }
-    if (!target) { s.cool = 0.15; return; }
-    s.cool = RULES.watch.every;
-    shots.push({ kind: 0, by: w.h, from: { x: w.x, y: 2.6, z: w.z }, target, x: target.x, z: target.z, t: 0, life: near / 15, dmg: RULES.watch.dmg, hits: 1 });
+    if (!target) { w.cool = 0.15; return; }
+    w.cool = stat(w, 'every');
+    shots.push({ kind: 0, by: w.h, from: { x: w.x, y: 2.6, z: w.z }, target, x: target.x, z: target.z, t: 0, life: near / 15, dmg: stat(w, 'dmg'), hits: 1 });
   });
+}
+
+// ---- What gold buys ---------------------------------------------------------------------
+const lotPrice = what => Math.round(RULES.trade[what] * (1 + RULES.trade.dearer * market[what]));
+function updateMarket(dt) { for (const what of ['wood', 'stone']) market[what] = Math.max(0, market[what] - dt / RULES.trade.calmsIn); }
+function buyLot(what) {
+  const price = lotPrice(what);
+  if (gold < price) return refuse(hall, 'Not enough gold');
+  gold -= price; gain({ [what]: RULES.trade.lot }); market[what]++;
+  popAt(HALL.x, 2.6, HALL.z, `+${RULES.trade.lot} ${what}`, PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
+  note(`bought ${RULES.trade.lot} ${what} for ${price} gold`);
+}
+// Mending is at once, but never under blows: gold buys time between two attacks, not a gate that cannot fall.
+function repairPrice(b) {
+  const all = b === hall ? RULES.repair.hall : b.type === GATE_TYPE ? RULES.repair.gate[b.level] : RESOURCES.reduce((n, r) => n + (b.spent[r] ?? 0), 0) * RULES.repair.worth;
+  return b.hp >= b.max - 0.5 || b.ready > 0 ? 0 : Math.max(1, Math.ceil(all * (1 - b.hp / b.max)));
+}
+const underBlows = b => b.calm < RULES.repair.calm;
+function repair(b) {
+  const price = repairPrice(b);
+  if (!price) return;
+  if (underBlows(b)) return refuse(b, 'Not while it is attacked');
+  if (gold < price) return refuse(b, 'Not enough gold');
+  gold -= price; b.hp = b.max; b.broken = false;
+  popAt(b.x, 2.4, b.z, 'Repaired', PALETTE.green); noise(0.12, 0.15, 900); sound(440, 0.15, 'triangle', 660, 0.1);
+  note(`repaired ${b === hall ? 'the hall' : label(b)} for ${price} gold`);
 }
 
 const inReach = (b, u, range) => isThreat(u) && dist(b, u) <= range;

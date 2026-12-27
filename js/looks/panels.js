@@ -59,18 +59,20 @@ function barracksFacts(b, full) {
 }
 // What a building does now and what the next level changes, as [name, value at that level].
 const percent = n => Math.round(n * 100) + '%';
+// Rates as the player's clock runs at 1×.
+const perMinute = n => Math.round(n * RULES.pace * 60), perSecond = n => n * RULES.pace;
 const FACTS = {
-  archer: b => [['Arrows a second', (1 / stat(b, 'every')).toFixed(1)]],
+  archer: b => [['Arrows a second', perSecond(1 / stat(b, 'every')).toFixed(1)]],
   ballista: b => [['Pierces, per army', stat(b, 'hits') + 'k']],
   mangonel: b => [['Damage to each 1k', stat(b, 'dmg').toFixed(1)]],
-  tar: b => [['Burns, a second', stat(b, 'dmg').toFixed(2)]],
+  tar: b => [['Burns, a second', perSecond(stat(b, 'dmg')).toFixed(2)]],
   beacon: b => [['Towers shoot faster', '+' + percent(stat(b, 'boost') - 1)], ['Healing', percent(stat(b, 'heal'))]],
   farm: b => [['Feeds', stat(b, 'feeds') + 'k']],
-  mine: b => [['Gold a second', stat(b, 'brings').toFixed(2)]],
-  lumber: b => [['Wood a second', stat(b, 'brings').toFixed(2)]],
-  quarry: b => [['Stone a second', stat(b, 'brings').toFixed(2)]],
-  gate: b => [['Heals in peace, a second', Math.round(stat(b, 'hp') * stat(b, 'heals'))]],
-  barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', stat(b, 'trains') + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
+  mine: b => [['Gold a minute', perMinute(stat(b, 'brings'))]],
+  lumber: b => [['Wood a minute', perMinute(stat(b, 'brings'))]],
+  quarry: b => [['Stone a minute', perMinute(stat(b, 'brings'))]],
+  gate: b => [['Heals in peace, a minute', perMinute(stat(b, 'hp') * stat(b, 'heals'))]],
+  barracks: b => [['Soldiers at most', stat(b, 'keeps') + 'k'], ['Trains 1k in', (stat(b, 'trains') / RULES.pace).toFixed(1) + ' s'], ['Soldier health', percent(stat(b, 'skill'))], ['Soldier damage', percent(Math.sqrt(stat(b, 'skill')))]],
 };
 const factsAt = (b, level) => {
   const at = { type: b.type, level };
@@ -106,7 +108,7 @@ const DEED_OF_FRIENDS = 'fights your enemies on your land';
 function castleFacts(h) {
   const house = houses[h];
   if (house.might <= 0) return [['Army', 'none'], ['Loot', 'none']];
-  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', warsOf(h).map(k => HOUSES[k].name).join(', ') || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', WATCHTOWERS.filter(w => w.h === h).length + ' on its road'], targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
+  return [['Relation', (relation[h] > 0 ? '+' : '') + Math.round(relation[h])], ['At war with', warsOf(h).map(k => HOUSES[k].name).join(', ') || 'nobody'], ['Sends each time', columnOf(h) + 'k soldiers'], ['Watchtowers', (own => own.every(w => w.broken) ? 'all torn down' : `${own.filter(w => !w.broken).length} of ${own.length}, level ${['I', 'II', 'III'][Math.max(...own.filter(w => !w.broken).map(w => w.level))]}`)(watch.filter(w => w.h === h))], targetOf(h) === null ? ['Its armies', atTruce() ? 'home for the truce' : 'stay home'] : house.halt > time ? ['Stays home for', realTime(house.halt - time)] : ['New army every', `about ${realTime(byDay(RULES.every))}`], ['Loot', `${Math.floor(house.store)} / ${RULES.store}`], ...(h === side ? [] : [['Would like', wantedBy(h)]])];
 }
 function drawCastle() {
   const panel = $('castle'), h = viewed;
@@ -154,7 +156,7 @@ function flagHint() {
   const h = flagSpot()?.house;
   if (h !== undefined && friendly(h)) return `${HOUSES[h].name} is a friend. You cannot raid it`;
   if (h !== undefined && anger(h) === 0) return `${HOUSES[h].name} is neutral. It turns hostile as soon as your raiders fight its soldiers`;
-  return 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders cannot be called back';
+  return 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders tear down its watchtowers for the spoils';
 }
 function drawInterface() {
   drawCard();
@@ -171,7 +173,7 @@ function drawInterface() {
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
   });
-  for (const r of RESOURCES) { $(r).textContent = Math.floor(stockOf(r)); $(r).nextElementSibling.textContent = `+${income(r).toFixed(1)}`; }
+  for (const r of RESOURCES) { $(r).textContent = Math.floor(stockOf(r)); $(r).nextElementSibling.textContent = `+${perMinute(income(r))}`; }
   $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
   $('ravens').textContent = ravens.ready;
   $('flagkey').classList.toggle('on', showFlags); $('flagkey').lastElementChild.textContent = showFlags ? 'Hide flags' : 'Show all flags';
@@ -183,14 +185,16 @@ function drawInterface() {
   const panel = $('sel'), b = selected; panel.hidden = !b;
   drawTasks();
   if (!b) { panel.dataset.key = ''; return; }
-  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
+  const cost = b === hall ? null : upgradeCost(b), full = armySize() >= armyLimit(), key = [b.id, b.level, b.target, b.gather, b.held, b.type.id === 'barracks' && barracksFacts(b, full), full, Math.ceil(b.hp), repairPrice(b), underBlows(b), gold >= repairPrice(b), b === hall && ['wood', 'stone'].map(w => lotPrice(w) + (gold >= lotPrice(w) ? '' : '-')).join(), cost !== null && RESOURCES.map(r => stockOf(r) >= (cost[r] ?? 0)).join(''), b.broken, mode?.kind, showFlags && allBarracks().indexOf(b)].join();
   if (panel.dataset.key === key) return;
   panel.dataset.key = key;
   panel.children[0].textContent = (b.type === GATE_TYPE ? label(b)[0].toUpperCase() + label(b).slice(1) : b.type.name) + (b === hall ? '' : ` ${['I', 'II', 'III'][b.level]}`) + (showFlags && b.type.id === 'barracks' ? `, number ${allBarracks().indexOf(b) + 1}` : '');
-  const facts = b === hall ? 'Lose it and the round is over.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? 'Broken: anyone can enter. It is rebuilt once no enemy stands near it.' : b.type.about + '.';
+  const facts = b === hall ? 'Lose it and the round is over. Traders here sell goods for gold: each lot makes the next one dearer for a while.' : b.type.id === 'barracks' ? barracksFacts(b, full) : b.broken ? 'Broken: anyone can enter. It is rebuilt once no enemy stands near it.' : b.type.about + '.';
   panel.children[1].textContent = b.hp < b.max - 0.5 || b === hall || b.type === GATE_TYPE ? `${facts} Strength ${Math.ceil(b.hp)} / ${Math.round(b.max)}.` : facts;
   panel.children[2].innerHTML = b === hall ? '' : factsTable(b);
   const button = (what, k, label, value = '', off = false) => `<button data-do="${what}" ${off ? 'disabled' : ''}><span><span class="key">${k}</span> ${label}</span><span>${value}</span></button>`;
   const waits = b.type.id !== 'barracks' ? '' : `<span class="waits"><span><span class="key">V</span> Wait inside for (thousands)</span><span>${waitChoices(b).map(n => `<button data-do="gather" data-value="${n}" class="${n === b.gather ? 'on' : ''}" aria-pressed="${n === b.gather}" title="${n ? `Leave together once ${n}k are inside` : 'Everyone leaves at once'}">${n}</button>`).join('')}</span></span>`;
-  panel.children[3].innerHTML = b === hall ? '' : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken)) + (b.type.tower ? button('move', 'G', 'Move', priceTag(moveFee(b), true)) : '') + (b.type === GATE_TYPE ? '' : button('sell', 'X', 'Sell', priceTag(sellGain(b), true)));
+  const mend = repairPrice(b), mending = mend ? button('repair', 'E', underBlows(b) ? 'Repair, once it is quiet' : 'Repair at once', priceTag({ gold: mend }), underBlows(b) || gold < mend) : '';
+  const lot = (what, k, does) => button(does, k, `Buy ${RULES.trade.lot} ${what}`, priceTag({ gold: lotPrice(what) }), gold < lotPrice(what));
+  panel.children[3].innerHTML = mending + (b === hall ? lot('wood', 'V', 'gather') + lot('stone', 'R', 'release') : (b.type.id === 'barracks' ? button('flag', 'T', 'Move flag') + waits + (b.gather ? button('release', 'R', 'Send out now', b.held + 'k', !b.held) : '') : '') + (cost === null ? '' : button('upgrade', 'U', 'Upgrade', priceTag(cost), !canPay(cost) || b.broken)) + (b.type.tower ? button('move', 'G', 'Move', priceTag(moveFee(b), true)) : '') + (b.type === GATE_TYPE ? '' : button('sell', 'X', 'Sell', priceTag(sellGain(b), true))));
 }
