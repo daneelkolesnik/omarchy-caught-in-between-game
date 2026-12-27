@@ -25,11 +25,11 @@ function endRound(won, { title, detail } = {}) {
   if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
   $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
-  $('over-best').textContent = isBest ? 'New best!' : '';
+  $('over-best').textContent = isBest ? T('New best!', 'Новий рекорд!') : '';
   show(won ? 'won' : 'over');
 }
 
-for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+for (const line of document.querySelectorAll('.leave')) line.hidden = !canLeave();
 
 // The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
 const STEP = 1 / 120, _clock = new THREE.Clock();
@@ -44,14 +44,14 @@ function frame() {
   } else if (wasPressed('help') && state !== 'playing') {
     _helpFrom = state;
     show('help');
-  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && canLeave()) {
     history.back();                                      // back to Game Vibes, which opened the game
   } else if (state === 'title' || state === 'over' || state === 'won') {
     const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
     if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
   } else if (state === 'paused') {
     if (wasPressed('pause')) show('playing');
-    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+    else if (wasPressed('leave') && canLeave()) history.back();   // back to Game Vibes, mid-round
   } else if (wasPressed('pause') && !cancelMode()) {       // Esc first drops what you hold
     show('paused');
   } else {

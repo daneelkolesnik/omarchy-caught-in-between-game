@@ -43,7 +43,7 @@ const withinStock = (h, bundle) => Object.fromEntries(RESOURCES.map(r => [r, Mat
 function stockUp(h, bundle, sign = 1) { houses[h].stock = Object.fromEntries(RESOURCES.map(r => [r, Math.max(0, houses[h].stock[r] + sign * (bundle[r] ?? 0))])); }
 const partOf = (bundle, k) => Object.fromEntries(RESOURCES.map(r => [r, Math.round((bundle[r] ?? 0) * k)]).filter(([, n]) => n));
 const sumOf = (a, b) => Object.fromEntries(RESOURCES.map(r => [r, (a[r] ?? 0) + (b[r] ?? 0)]).filter(([, n]) => n));
-const costWords = cost => RESOURCES.filter(r => cost[r]).map(r => `${cost[r]} ${r}`).join(', ') || 'nothing';
+const costWords = cost => RESOURCES.filter(r => cost[r]).map(r => `${cost[r]} ${goodsWord(r)}`).join(', ') || T('nothing', 'нічого');
 // Rates as the player's clock runs at 1×.
 const perMinute = n => Math.round(n * RULES.pace * 60), perSecond = n => n * RULES.pace;
 const buildingAt = (c, r) => buildings.find(b => b.c === c && b.r === r);
@@ -100,9 +100,9 @@ function reset() {
   start(TYPE.lumber, HALL, false);
   for (const p of particles) p.life = 0;
   report = newReport();
-  record('news', 'crown', 'The king is dead', `Nobody was named to follow him, and four houses called their banners. You are sworn to ${HOUSES[side].name}.`);
+  record('news', 'crown', T('The king is dead', 'Король мертвий'), T(`Nobody was named to follow him, and four houses called their banners. You are sworn to ${HOUSES[side].name}.`, `Наступника він не назвав, і чотири доми скликали знамена. Твоя присяга належить дому ${nm(side)}.`));
   recordWars([null, null, null, null]);
-  announce('news', 'The king is dead', `You are sworn to ${HOUSES[side].name}. ${HOUSES[HOUSES[side].rival].name} is its enemy, so it is yours too. Every passage in your wall is open: click one to build a gate. Wood, stone and gold lie outside.`, 12);
+  announce('news', T('The king is dead', 'Король мертвий'), T(`You are sworn to ${HOUSES[side].name}. ${HOUSES[HOUSES[side].rival].name} is its enemy, so it is yours too. Every passage in your wall is open: click one to build a gate. Wood, stone and gold lie outside.`, `Твоя присяга належить дому ${nm(side)}. Його ворог ${nm(HOUSES[side].rival)}, тож він і твій. Усі проходи в мурі відчинені: клацни по проходу, щоб поставити браму. Дерево, камінь і золото лежать зовні.`), 12);
 }
 
 function addBuilding(type, c, r) {
@@ -143,13 +143,13 @@ function toggleFlags() { showFlags = !showFlags; saved.set('all-flags', showFlag
 
 function setFlag(b, spot) {
   if (spot.house !== undefined) {
-    if (friendly(spot.house)) { popAt(b.x, 2, b.z, 'They are friends', PALETTE.orange); return false; }
-    if (houses[spot.house].might <= 0) { popAt(b.x, 2, b.z, 'Nobody is left there', PALETTE.orange); return false; }
+    if (friendly(spot.house)) { popAt(b.x, 2, b.z, T('They are friends', 'Це друзі'), PALETTE.orange); return false; }
+    if (houses[spot.house].might <= 0) { popAt(b.x, 2, b.z, T('Nobody is left there', 'Там нікого не лишилося'), PALETTE.orange); return false; }
     b.target = spot.house;
   } else { b.target = null; b.home = { x: spot.x, z: spot.z }; }
   if (b.inside) { b.inside = false; release(b); }
   follow(b); placeFlag(b); b.wave = 1;
-  note(`flag of ${label(b)} to ${b.target === null ? `your land at ${Math.round(b.home.x)},${Math.round(b.home.z)}` : HOUSES[b.target].name}`);
+  note(() => `flag of ${label(b)} to ${b.target === null ? `your land at ${Math.round(b.home.x)},${Math.round(b.home.z)}` : HOUSES[b.target].name}`);
   sound(520, 0.12, 'triangle', 780, 0.12);
   return true;
 }
@@ -177,11 +177,11 @@ function comeHome(u) { Object.assign(u, newOrder, { raid: null, route: inLand(u.
 function recall(b) {
   if (b.inside) {
     b.inside = false; release(b); placeFlag(b); b.wave = 1;
-    note(`${label(b)} sends its soldiers back to the flag`); sound(392, 0.12, 'sawtooth', 587, 0.08);
+    note(() => `${label(b)} sends its soldiers back to the flag`); sound(392, 0.12, 'sawtooth', 587, 0.08);
     return;
   }
   b.inside = true; b.target = null;
   follow(b); placeFlag(b);
-  note(`${label(b)} calls its soldiers back`); sound(587, 0.12, 'sawtooth', 392, 0.08);
+  note(() => `${label(b)} calls its soldiers back`); sound(587, 0.12, 'sawtooth', 392, 0.08);
 }
 function goInside(u) { u.barracks.held += u.troops; u.dead = true; }

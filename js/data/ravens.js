@@ -18,40 +18,40 @@ const RAVENS = {
 };
 // What each house likes to get, in turns. Famine makes everyone want grain.
 const WANTS = [['pigs', 'grain'], ['pigs', 'gold', 'grain'], ['gold', 'grain'], ['grain', 'gold']];
-const GOODS = { gold: 'A chest of gold', pigs: 'A herd of pigs', grain: 'Wagons of grain' };
+const GOODS = { gold: titled('A chest of gold', 'Скриня золота'), pigs: titled('A herd of pigs', 'Стадо свиней'), grain: titled('Wagons of grain', 'Вози із зерном') };
 
 // What the answers say. {who} rules {house}, {foe} is its enemy.
 const ANSWERS = {
   gift: {
-    yes: ['A welcome gift', '{who} had it carried through the whole castle, so everyone could see it.', ['cart']],
-    no: ['Not even a thank you', '{house} kept the gift and sent back an empty wagon.', ['scroll']],
+    yes: [T('A welcome gift', 'Бажаний дар'), T('{who} had it carried through the whole castle, so everyone could see it.', '{who} {звелів|звеліла} пронести його через увесь замок, щоб побачили всі.'), ['cart']],
+    no: [T('Not even a thank you', 'Навіть не подякували'), T('{house} kept the gift and sent back an empty wagon.', '{house} лишив дар собі й відіслав назад порожнього воза.'), ['scroll']],
   },
   marriage: {
-    yes: ['A wedding at the Crossing', 'Your cousin marries into {house}. {who} danced, badly, until dawn.', ['wedding']],
-    no: ['Left at the altar', '{who} read your proposal aloud at dinner. The laughter lasted until dessert.', ['scroll']],
+    yes: [T('A wedding at the Crossing', 'Весілля на Перехресті'), T('Your cousin marries into {house}. {who} danced, badly, until dawn.', 'Твоя кузина виходить заміж у дім {house}. {who} {танцював|танцювала}, хоч і кепсько, до світанку.'), ['wedding']],
+    no: [T('Left at the altar', 'Самотність біля вівтаря'), T('{who} read your proposal aloud at dinner. The laughter lasted until dessert.', '{who} {зачитав|зачитала} твою пропозицію вголос за вечерею. Сміялися до самого десерту.'), ['scroll']],
   },
   threat: {
-    yes: ['They believed you', '{who} counted your soldiers twice and kept the gate shut.', ['camp']],
-    no: ['They called your bluff', '{who} nailed your letter to the gate and opened it.', ['march']],
+    yes: [T('They believed you', 'Тобі повірили'), T('{who} counted your soldiers twice and kept the gate shut.', '{who} двічі {перелічив|перелічила} твоїх воїнів і не {відчинив|відчинила} брами.'), ['camp']],
+    no: [T('They called your bluff', 'Твій блеф розкрито'), T('{who} nailed your letter to the gate and opened it.', '{who} {прибив|прибила} твого листа до брами й {відчинив|відчинила} її.'), ['march']],
   },
   toll: {
-    yes: ['They paid', '{who} would rather pay for the road than fight for it.', ['cart']],
-    no: ['They called your bluff', '{who} sent your letter back with every spelling mistake marked.', ['scroll']],
+    yes: [T('They paid', 'Вони заплатили'), T('{who} would rather pay for the road than fight for it.', '{who} воліє заплатити за дорогу, ніж битися за неї.'), ['cart']],
+    no: [T('They called your bluff', 'Твій блеф розкрито'), T('{who} sent your letter back with every spelling mistake marked.', '{who} {повернув|повернула} твого листа, позначивши кожну помилку.'), ['scroll']],
   },
   favour: {
-    yes: ['A deal in blood', '{who} wants fewer soldiers of {foe} alive. The clock is running.', ['rider']],
+    yes: [T('A deal in blood', 'Угода на крові'), T('{who} wants fewer soldiers of {foe} alive. The clock is running.', '{who} хоче, щоб {foe} мав менше живих воїнів. Час пішов.'), ['rider']],
     no: ['', '', []],
   },
   gold: {
-    yes: ['A friend in need', '{who} sent a cart and asked no questions.', ['cart']],
-    no: ['The chests are empty', '{who} says the war is costing everyone, and friends most of all.', ['scroll']],
+    yes: [T('A friend in need', 'Друг у біді'), T('{who} sent a cart and asked no questions.', '{who} {прислав|прислала} воза й нічого не {питав|питала}.'), ['cart']],
+    no: [T('The chests are empty', 'Скрині порожні'), T('{who} says the war is costing everyone, and friends most of all.', '{who} каже, що війна дорого коштує всім, а друзям найдорожче.'), ['scroll']],
   },
   grain: {
-    yes: ['Bread for the Crossing', 'Wagons of grain from {house} are on your road.', ['convoy']],
-    no: ['Nothing to spare', '{who} has hungry soldiers too.', ['scroll']],
+    yes: [T('Bread for the Crossing', 'Хліб для Перехрестя'), T('Wagons of grain from {house} are on your road.', '{house} прислав вози із зерном, вони вже на твоїй дорозі.'), ['convoy']],
+    no: [T('Nothing to spare', 'Нічим поділитися'), T('{who} has hungry soldiers too.', '{who} теж має голодних воїнів.'), ['scroll']],
   },
   help: {
-    yes: ['Riders at the gate', '{who} read half your letter and was already shouting for a horse.', ['rider']],
-    no: ['Not today', '{who} wishes you luck. Only luck.', ['scroll']],
+    yes: [T('Riders at the gate', 'Вершники біля брами'), T('{who} read half your letter and was already shouting for a horse.', '{who} {прочитав|прочитала} пів листа й уже {гукав|гукала}, щоб сідлали коня.'), ['rider']],
+    no: [T('Not today', 'Не сьогодні'), T('{who} wishes you luck. Only luck.', '{who} бажає тобі удачі. Тільки удачі.'), ['scroll']],
   },
 };

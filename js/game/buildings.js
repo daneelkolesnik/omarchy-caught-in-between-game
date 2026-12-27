@@ -15,10 +15,10 @@ function destroy(b, by) {
   burst(b.x, 0.8, b.z, COLORS.stoneHex, 26, 4.5); burst(b.x, 0.8, b.z, PALETTE.orange, 12, 4);
   noise(0.6, 0.35, 500); shake = Math.max(shake, b === hall ? 0.8 : 0.3);
   removeBuilding(b);
-  note(`lost ${b === hall ? 'the hall' : label(b)}`);
+  note(() => `lost ${b === hall ? 'the hall' : label(b)}`);
   if (b === hall) {
     scene.remove(hall.model);
-    endRound(false, { title: 'Your hall has fallen', detail: `You held the Crossing for ${warClock()}. The war goes on without you, as wars do.` });
+    endRound(false, { title: T('Your hall has fallen', 'Твоя ратуша впала'), detail: T(`You held the Crossing for ${warClock()}. The war goes on without you, as wars do.`, `Перехрестя протрималося ${warClock()}. Війна триває без тебе, як і всі війни.`) });
   }
 }
 
@@ -38,20 +38,20 @@ function removeBuilding(b) {
 // You choose which passages to close. A gate that falls is gone for good: the passage is open until you build a new one.
 const openPassage = g => Object.assign(g, { hp: 0, broken: true, level: 0, max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), ready: 0, spent: {} });
 function breakGate(g) {
-  note(`lost ${label(g)}, level ${['I', 'II', 'III'][g.level]}`);
+  note(() => `lost ${label(g)}, level ${['I', 'II', 'III'][g.level]}`);
   openPassage(g); g.fell = true;
   burst(g.x, 0.8, g.z, COLORS.stoneHex, 26, 4.5); burst(g.x, 0.8, g.z, '#' + COLORS.wood.getHexString(), 18, 4);
   noise(0.6, 0.35, 420); shake = Math.max(shake, 0.4);
-  announce('news', `The ${label(g)} has fallen`, 'The passage is open to everyone. Click it to build a new gate.', 6);
+  announce('news', T(`The ${label(g)} has fallen`, `Упала ${gateName(g)}`), T('The passage is open to everyone. Click it to build a new gate.', 'Прохід відчинений для всіх. Клацни по ньому, щоб поставити нову браму.'), 6);
 }
 function raiseGate(g) {
   const cost = GATE_TYPE.cost[0];
-  if (units.some(u => isThreat(u) && !u.dead && dist(u, g) < RULES.gateRoom)) return refuse(g, 'Enemies are too close');
+  if (units.some(u => isThreat(u) && !u.dead && dist(u, g) < RULES.gateRoom)) return refuse(g, T('Enemies are too close', 'Вороги надто близько'));
   if (!canPay(cost)) return refuse(g, notEnough(cost));
   pay(cost);
   Object.assign(g, { hp: g.max, broken: false, fell: false, calm: 99, ready: 1.6, readyFrom: 1.6, spent: { ...cost } });
   burst(g.x, 0.2, g.z, COLORS.roadHex, 8, 2); noise(0.12, 0.15, 500);
-  note(`built ${label(g)}`);
+  note(() => `built ${label(g)}`);
 }
 function updateGates(dt) {
   for (const g of gates) {
@@ -92,13 +92,13 @@ function fellWatch(w, by = YOU) {
   const shares = sharesOf(w, by), mine = partOfYours(shares), spoils = shareOut(WATCH_TYPE.spoils[w.level], shares);
   w.broken = true; w.back = 0;
   burst(w.x, 1, w.z, COLORS.stoneHex, 18, 4); noise(0.4, mine ? 0.3 : 0.12, 450);
-  if (!mine) return note(`${whoBroke(shares)} tore down a watchtower of ${name}`);      // none of the spoils are yours, and none of the anger
+  if (!mine) return note(() => `${whoBroke(shares)} tore down a watchtower of ${name}`);      // none of the spoils are yours, and none of the anger
   score += Math.round(60 * (w.level + 1) * mine);
   popGoods(w, spoils);
   sound(523, 0.2, 'triangle', 784, 0.12);
   shift(w.h, -RULES.watchAnger * mine);
   houses[w.h].grudge = (houses[w.h].grudge ?? 0) + before - relation[w.h]; houses[w.h].quiet = 0;
-  note(`tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${mine < 1 ? `${whoBroke(shares)}, your part ` : ''}${costWords(spoils)}`);
+  note(() => `tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${mine < 1 ? `${whoBroke(shares)}, your part ` : ''}${costWords(spoils)}`);
 }
 function raiseWatch(w, level) { const was = w.max; w.level = level; w.max = stat(w, 'hp'); w.hp = w.broken ? w.max : w.hp + w.max - was; }
 // The houses mend, rebuild and strengthen nothing any more. You still can.
@@ -179,15 +179,15 @@ function fellKeep(k, by = YOU) {
   noise(1.1, mine ? 0.4 : 0.3, 380); sound(130, 0.9, 'sawtooth', 50, mine ? 0.14 : 0.1); shake = Math.max(shake, mine ? 0.7 : 0.3);
   aimArmies();
   const returns = planComeback(h), lines = [];
-  if (mine) lines.push(['good', `Your part of the stores${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`]);
-  for (const [who, part] of shares) if (who !== YOU) lines.push(['plain', `${HOUSES[who].name} gets ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`]);
+  if (mine) lines.push(['good', T(`Your part of the stores${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`, `Твоя частка комор${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`)]);
+  for (const [who, part] of shares) if (who !== YOU) lines.push(['plain', T(`${HOUSES[who].name} gets ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`, `${nm(who)} бере ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`)]);
   lines.push(...changes(was, [0, 0, 0, 0]));
-  if (mine && thankful.length) lines.push(['good', `${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`]);
-  record('news', 'ruin', `${winner} broke ${name}`, yours ? `Your soldiers tore down the castle of ${name}.` : `The army of ${winner} tore down the castle of ${name}${mine ? ', with your help' : ''}.`, lines);
-  openCard({ kind: 'news', head: yours ? `${name} is broken` : `${winner} breaks ${name}`, picture: ['ruin', h], lines, body: yours
-    ? `Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`
-    : `The army of ${winner} stood before the castle until its gate gave way${mine ? ', and your soldiers stood beside it' : ''}. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}` });
-  note(`the castle of ${name} fell to ${whoBroke(shares)}${mine ? `, your part ${costWords(spoils)}` : ''}`);
+  if (mine && thankful.length) lines.push(['good', T(`${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`, `${nms(thankful)} ${thankful.length > 1 ? 'пам’ятатимуть' : 'пам’ятатиме'}, хто це зробив`)]);
+  record('news', 'ruin', T(`${winner} broke ${name}`, `${yours ? 'Замок впав від твоєї руки' : `Замок узяв ${nm(lead)}`}: ${nm(h)}`), yours ? T(`Your soldiers tore down the castle of ${name}.`, `Твої воїни зруйнували замок ${nm(h)}.`) : T(`The army of ${winner} tore down the castle of ${name}${mine ? ', with your help' : ''}.`, `${nm(lead)} зруйнував замок ${nm(h)}${mine ? ' з твоєю допомогою' : ''}.`), lines);
+  openCard({ kind: 'news', head: yours ? T(`${name} is broken`, `${nm(h)} розбитий`) : T(`${winner} breaks ${name}`, `${nm(lead)} розбиває ${nm(h, 'a')}`), picture: ['ruin', h], lines, body: yours
+    ? T(`Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`, `Твої воїни в залах замку ${nm(h)}, а хто міг утекти, той утік. ${returns ? 'Та дім це більше, ніж мури. Рано чи пізно хтось знову підійме його знамено.' : 'До кінця цієї війни вже ніхто не підійме його знамена.'}`)
+    : T(`The army of ${winner} stood before the castle until its gate gave way${mine ? ', and your soldiers stood beside it' : ''}. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, `${nm(lead)} стояв перед замком, доки не піддалася брама${mine ? ', і твої воїни стояли поруч' : ''}. ${returns ? `${nm(h)} розпорошений, але хтось збере його знову.` : `Цю війну ${nm(h)} уже не дочекається.`}`) });
+  note(() => `the castle of ${name} fell to ${whoBroke(shares)}${mine ? `, your part ${costWords(spoils)}` : ''}`);
 }
 // Its soldiers scatter, and yours turn back home.
 function disband(h) {
@@ -207,27 +207,27 @@ const lotPrice = what => Math.round(RULES.trade[what] * famine(what) * (1 + RULE
 function updateMarket(dt) { for (const what in market) market[what] = Math.max(0, market[what] - dt / RULES.trade.calmsIn); }
 function buyLot(what) {
   const price = lotPrice(what);
-  if (gold < price) return refuse(hall, 'Not enough gold');
+  if (gold < price) return refuse(hall, T('Not enough gold', 'Бракує золота'));
   gold -= price; gain({ [what]: RULES.trade.lot }); market[what]++;
-  popAt(HALL.x, 2.6, HALL.z, `+${RULES.trade.lot} ${what}`, PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
-  note(`bought ${RULES.trade.lot} ${what} for ${price} gold`);
+  popAt(HALL.x, 2.6, HALL.z, T(`+${RULES.trade.lot} ${what}`, `+${RULES.trade.lot} ${goodsWord(what)}`), PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
+  note(() => `bought ${RULES.trade.lot} ${what} for ${price} gold`);
 }
 // With no food left, soldiers go home one thousand at a time: those inside the barracks first, then the smallest army that is not fighting.
 function updateHunger(dt) {
   if (food > 0 || income('food') >= 0) {
     hunger.wait = 0;
-    if (canFeedMore()) { if (hunger.left) note(`${hunger.left}k soldiers went home hungry`); hunger.left = 0; hunger.told = false; }
+    if (canFeedMore()) { if (hunger.left) note(() => `${hunger.left}k soldiers went home hungry`); hunger.left = 0; hunger.told = false; }
     return;
   }
-  if (!hunger.told) { hunger.told = true; note('out of food'); announce('news', 'Your soldiers are hungry', 'The stores are empty, and soldiers will leave until the rest can eat. Build farms, or buy food at the hall.', 8); }
+  if (!hunger.told) { hunger.told = true; note(() => 'out of food'); announce('news', T('Your soldiers are hungry', 'Твої воїни голодні'), T('The stores are empty, and soldiers will leave until the rest can eat. Build farms, or buy food at the hall.', 'Комори порожні, і воїни йтимуть геть, доки решті не вистачить їжі. Будуй ферми або купи їжу в ратуші.'), 8); }
   if ((hunger.wait += dt) < RULES.deserts) return;
   hunger.wait = 0;
   const inside = allBarracks().sort((a, b) => b.held - a.held)[0];
-  if (inside?.held) { inside.held--; popAt(inside.x, 2.2, inside.z, '−1k hungry', PALETTE.orange); }
+  if (inside?.held) { inside.held--; popAt(inside.x, 2.2, inside.z, T('−1k hungry', '−1k з голоду'), PALETTE.orange); }
   else {
     const u = units.filter(o => o.house === YOU && !o.dead).sort((a, b) => inFight(a) - inFight(b) || a.troops - b.troops)[0];
     if (!u) return;
-    popAt(u.x, 1.6, u.z, '−1k hungry', PALETTE.orange);
+    popAt(u.x, 1.6, u.z, T('−1k hungry', '−1k з голоду'), PALETTE.orange);
     if (u.troops <= 1) u.dead = true; else { u.troops--; u.hp = Math.min(u.hp, u.each * u.troops); }
   }
   hunger.left++;
@@ -241,17 +241,17 @@ const underBlows = b => b.calm < RULES.repair.calm;
 function repair(b) {
   const price = repairPrice(b);
   if (!price) return;
-  if (underBlows(b)) return refuse(b, 'Not while it is attacked');
-  if (gold < price) return refuse(b, 'Not enough gold');
+  if (underBlows(b)) return refuse(b, T('Not while it is attacked', 'Не під ударами'));
+  if (gold < price) return refuse(b, T('Not enough gold', 'Бракує золота'));
   gold -= price; b.hp = b.max;
-  popAt(b.x, 2.4, b.z, 'Repaired', PALETTE.green); noise(0.12, 0.15, 900); sound(440, 0.15, 'triangle', 660, 0.1);
-  note(`repaired ${b === hall ? 'the hall' : label(b)} for ${price} gold`);
+  popAt(b.x, 2.4, b.z, T('Repaired', 'Полагоджено'), PALETTE.green); noise(0.12, 0.15, 900); sound(440, 0.15, 'triangle', 660, 0.1);
+  note(() => `repaired ${b === hall ? 'the hall' : label(b)} for ${price} gold`);
 }
 
 function hallDone() {
   const tier = ['I', 'II', 'III'][hall.level];
-  note(`town hall ${tier} is ready`); sound(523, 0.3, 'triangle', 784, 0.12);
-  announce('news', `Town hall ${tier} is ready`, `Everything you own can now be upgraded to level ${tier}.`, 7);
+  note(() => `town hall ${tier} is ready`); sound(523, 0.3, 'triangle', 784, 0.12);
+  announce('news', T(`Town hall ${tier} is ready`, `Ратуша ${tier} готова`), T(`Everything you own can now be upgraded to level ${tier}.`, `Тепер усе місто можна покращити до рівня ${tier}.`), 7);
 }
 
 const inReach = (b, u, range) => isThreat(u) && dist(b, u) <= range;
@@ -263,7 +263,7 @@ function updateBuildings(dt) {
     if (b.ready > 0) { b.ready -= dt; if (b.ready <= 0) { sound(330, 0.09, 'triangle', 500, 0.08); if (b === hall) hallDone(); } continue; }
     if (b.calm > 9 && b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * 0.012 * dt);
     if (b.type.id === 'barracks') {
-      if (b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, 'Flag back home', PALETTE.green); }
+      if (b.target !== null && (friendly(b.target) || houses[b.target].might <= 0)) { b.target = null; placeFlag(b); popAt(b.x, 2.2, b.z, T('Flag back home', 'Прапор удома'), PALETTE.green); }
       if (fed && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
         b.train = stat(b, 'trains'); b.held++; fed = canFeedMore();
       }

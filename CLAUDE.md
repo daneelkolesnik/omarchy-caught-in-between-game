@@ -12,6 +12,21 @@ Attention should go roughly 80% to building, economy and fighting, and 20% to re
 
 The question every change should serve: **when the news turns a house against you, does the player want to rearrange the defence, or just add more towers?** It should be the first.
 
+## Ukrainian, settings and the standalone archive (28 Dec 2026, branch `ukrainian`, not played yet)
+
+Asked for by Daniel, for himself and his brother, who gets the game as an archive.
+
+- `js/data/words.js`: `T(english, ukrainian)` stands wherever a sentence is built, since Ukrainian bends names and changes the word order. **Every new text needs both.** `nm(h, case)` and `nms(some, case)` give the houses in all six cases, `goodsWord()` the goods, `bend()` picks the word for a man or a woman ("{звелів|звеліла}", `isWoman(h)`). `PAGE` and `CONTROLS` hold what stands in `index.html`.
+- The player is "ти", and no sentence gives the player a gender. Names follow the trailer: Галверн, Ґреймарч, Торнспайр, Солтріч, Перехрестя, title "Між двох вогнів: Лорди" without the 2.
+- `name` of houses and buildings stays English, `shown` is for the screen. The war report is always English: `note()` takes a function. `titled()` remembers the English of headlines for it.
+- Moods are compared as numbers (`moodRank()`), not by their words.
+- Changing the language saves the war and loads the page again. Cards and History entries that already exist keep their language.
+- Headlines use Ruslan Display (`:root:lang(uk)` in the style sheet), small ones the serif, since Ruslan is hard to read below about 18px.
+- `js/looks/settings.js`: `SETTINGS` is one list, shown wherever an element has the class `settings`: on the start screen and in the pause menu.
+- Keys work on a keyboard without Latin letters: `keyBinding()` falls back to the place of the key. A deliberate frame edit, like `canLeave()`, which hides the way back to Game Vibes when `<html data-standalone>` is set.
+- `tools/package.py` makes the archive: three.js inside, Ukrainian first, no Game Vibes. It opens from `file://` in Chrome.
+- Checked: four seeded wars end exactly as before, seven bot wars in Ukrainian showed no English and no errors.
+
 ## The country (Daniel's redesign, 27 Dec 2026, branch `territories`)
 
 Decided by Daniel:

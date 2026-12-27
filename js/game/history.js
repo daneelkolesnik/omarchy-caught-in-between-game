@@ -7,7 +7,7 @@ let chronicle = [], logOpen = false, _chosenEvent = 0;
 function record(kind, icon, head, body, lines = [], more = {}) { chronicle.unshift({ t: time, kind, icon, head, body, lines, ...more }); }
 
 // The old king died in November 612. A month is `RULES.month` game seconds, so the black harvest falls into September.
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = T(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень']);
 const dateAt = t => { const n = 10 + Math.floor(t / RULES.month); return [MONTHS[n % 12], 612 + Math.floor(n / 12)]; };
 
 // Which picture on the timeline stands for a scene on a card.
@@ -36,8 +36,8 @@ function recordWars(was, order = []) {
     }
     told.push({ left, right });
     const names = some => list(some.map(o => HOUSES[o].name), 'and');
-    const deeds = all.filter(k => houses[k].marches !== null && foes(k, houses[k].marches) && [...left, ...right].includes(k)).map(k => `${HOUSES[k].name} marches on ${HOUSES[houses[k].marches].name}.`);
-    record('war', null, `${names(left)} against ${names(right)}`, deeds.join(' '), [], { left, right });
+    const deeds = all.filter(k => houses[k].marches !== null && foes(k, houses[k].marches) && [...left, ...right].includes(k)).map(k => T(`${HOUSES[k].name} marches on ${HOUSES[houses[k].marches].name}.`, `${nm(k)} іде на ${nm(houses[k].marches, 'a')}.`));
+    record('war', null, T(`${names(left)} against ${names(right)}`, `${nms(left)} проти ${nms(right, 'g')}`), deeds.join(' '), [], { left, right });
   }
 }
 

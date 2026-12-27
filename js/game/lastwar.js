@@ -13,7 +13,7 @@ function lineUp() {
   for (const h of up) if (anger(h) === 0 && !friendly(h) && fits(h) && sure.some(o => foes(h, o))) yours.push(h);
   return { yours, theirs: up.filter(h => !yours.includes(h)) };
 }
-const sideNames = some => list(some.map(h => HOUSES[h].name), 'and');
+const sideNames = some => nms(some);
 const canFightOn = () => state === 'won' && !lastWar && lineUp().theirs.length > 0;
 const opposing = (a, b) => (lastWar.yours.includes(a) && lastWar.theirs.includes(b)) || (lastWar.yours.includes(b) && lastWar.theirs.includes(a));
 const across = h => (lastWar.yours.includes(h) ? lastWar.theirs : lastWar.yours).filter(stands);
@@ -47,15 +47,15 @@ function fightOn() {
   for (const house of houses) house.halt = 0;
   for (const w of watch) w.back = 0;
   aimArmies();
-  const body = `The peace lasted one evening. ${yours.length ? `${sideNames(yours)} ${yours.length > 1 ? 'stand' : 'stands'} with you` : 'You stand alone'} against ${sideNames(theirs)}, until one side has no castle left.`;
-  record('war', null, 'The last war', body, [], { left: yours.length ? yours : [YOU], right: theirs });
-  note(`fights on: with ${sideNames(yours) || 'nobody'}, against ${sideNames(theirs)}`);
+  const body = T(`The peace lasted one evening. ${yours.length ? `${sideNames(yours)} ${yours.length > 1 ? 'stand' : 'stands'} with you` : 'You stand alone'} against ${sideNames(theirs)}, until one side has no castle left.`, `Мир протримався один вечір. ${yours.length ? `${sideNames(yours)} ${yours.length > 1 ? 'стоять' : 'стоїть'} за тебе` : 'Ти стоїш наодинці'} проти ${nms(theirs, 'g')}, доки в однієї зі сторін не лишиться жодного замку.`);
+  record('war', null, T('The last war', 'Остання війна'), body, [], { left: yours.length ? yours : [YOU], right: theirs });
+  note(() => `fights on: with ${sideNames(yours) || 'nobody'}, against ${sideNames(theirs)}`);
   show('playing');
-  openCard({ kind: 'news', head: 'The last war', body, picture: ['march'], lines: [['good', 'You win when the last enemy castle falls'], ['bad', 'You lose if your hall falls. Without allies, every enemy marches on it'], ['plain', 'No house mends or rebuilds anything any more, so every tower you tear down stays down'], ['plain', 'The houses are running out of people: month by month their armies get smaller, and enemy towers and castles shoot slower'], ['plain', 'No more news: the sides stay as they are']] });
+  openCard({ kind: 'news', head: T('The last war', 'Остання війна'), body, picture: ['march'], lines: [['good', T('You win when the last enemy castle falls', 'Перемога, коли впаде останній ворожий замок')], ['bad', T('You lose if your hall falls. Without allies, every enemy marches on it', 'Поразка, якщо впаде твоя ратуша. Без союзників усі вороги йдуть на неї')], ['plain', T('No house mends or rebuilds anything any more, so every tower you tear down stays down', 'Жоден дім більше нічого не лагодить і не відбудовує, тож повалена вежа вже не постане')], ['plain', T('The houses are running out of people: month by month their armies get smaller, and enemy towers and castles shoot slower', 'У домів закінчуються люди: щомісяця їхні війська меншають, а ворожі вежі й замки стріляють повільніше')], ['plain', T('No more news: the sides stay as they are', 'Вістей більше не буде: сторони лишаються, як є')]] });
   sound(196, 0.5, 'triangle', 196, 0.16); sound(294, 0.7, 'triangle', 294, 0.12);
 }
 function checkLastWar() {
   if (!lastWar || state !== 'playing' || lastWar.theirs.some(stands)) return;
   card = null; score += 1500;
-  endRound(true, { title: 'The last castle has fallen', detail: `Nobody is left to march through the Crossing against you. The war took ${warClock()}, and your hall outlived it. Renown ${formatScore(score)}.` });
+  endRound(true, { title: T('The last castle has fallen', 'Останній замок упав'), detail: T(`Nobody is left to march through the Crossing against you. The war took ${warClock()}, and your hall outlived it. Renown ${formatScore(score)}.`, `Більше нікому йти на тебе крізь Перехрестя. Війна тривала ${warClock()}, і твоя ратуша її пережила. Слава ${formatScore(score)}.`) });
 }

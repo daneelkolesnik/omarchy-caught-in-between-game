@@ -8,10 +8,16 @@ const REPORT_EVERY = 120 * RULES.pace;
 let report;
 const newRow = () => ({ soldiers: [0, 0, 0, 0], towers: [0, 0, 0, 0], guards: 0, raiders: 0, sent: [0, 0, 0, 0], landed: [0, 0, 0, 0], loot: [0, 0, 0, 0] });
 const newReport = (from = 0) => ({ rows: [], notes: [], row: newRow(), played: 0, next: (Math.floor(from / REPORT_EVERY) + 1) * REPORT_EVERY });
+// The name of a gate for the player, or of its passage while no gate stands there.
+function gateName(g) {
+  const where = `${g.z < 0 ? 'північно' : 'південно'}-${g.x < 0 ? 'західн' : 'східн'}`;
+  return T(g.broken ? label(g).replace('gate', 'passage') : label(g), g.broken && !g.falling ? where + 'ий прохід' : where + 'а брама');
+}
 const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const label = b => b === hall ? 'the town hall' : b.type === KEEP_TYPE ? `castle of ${HOUSES[b.h].name}` : b.type === WATCH_TYPE ? `watchtower of ${HOUSES[b.h].name}` : b.type === GATE_TYPE ? `${b.z < 0 ? 'north' : 'south'} ${b.x < 0 ? 'west' : 'east'} gate` : `${b.type.name} at ${b.c + 1},${b.r + 1}`;
 const warClock = () => clockText(time / RULES.pace);
-function note(text) { if (report.notes.length < 400) report.notes.push(`${warClock()} ${text}`); }
+// `say` makes the line, in English whatever the player reads: Daniel pastes the report into a chat about the code.
+function note(say) { if (report.notes.length < 400) report.notes.push(`${warClock()} ${inEnglish(say)}`); }
 function count(u, lost, by, tower) {
   if (u.house === YOU) report.row[u.raid === null ? 'guards' : 'raiders'] += lost;
   else if (by === YOU) report.row[tower ? 'towers' : 'soldiers'][u.house] += lost;
@@ -42,6 +48,6 @@ async function copyReport() {
     try { done = document.execCommand('copy'); } catch {}
     box.remove();
   }
-  for (const el of document.querySelectorAll('.report')) { el.lastElementChild.textContent = done ? 'Report copied' : 'Could not copy'; setTimeout(() => { el.lastElementChild.textContent = 'Copy war report'; }, 2000); }
+  for (const el of document.querySelectorAll('.report')) { el.lastElementChild.textContent = done ? T('Report copied', 'Звіт скопійовано') : T('Could not copy', 'Не вдалося скопіювати'); setTimeout(() => { el.lastElementChild.textContent = T('Copy war report', 'Скопіювати звіт про війну'); }, 2000); }
 }
 for (const el of document.querySelectorAll('.report')) el.addEventListener('click', copyReport);

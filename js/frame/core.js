@@ -59,6 +59,9 @@ function random() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+// Outside Game Vibes (<html data-standalone>, set by tools/package.py) there is no menu to go back to.
+const canLeave = () => document.documentElement.dataset.standalone === undefined && history.length > 1;
+
 // Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
 let renderer;
 try {
@@ -69,7 +72,7 @@ try {
   document.querySelector('.screen .dim').textContent = error.message;
   addEventListener('keydown', event => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'Escape' || event.key.toLowerCase() === 'q') history.back();
+    if ((event.code === 'Escape' || event.key.toLowerCase() === 'q' || event.code === 'KeyQ') && canLeave()) history.back();
   });
   throw error;
 }
@@ -137,7 +140,9 @@ const ACTIONS = {
 };
 const keyBinding = event => {
   const key = event.key.toLowerCase();
-  return /^[a-z/?]$/.test(key) ? key : event.code;
+  if (/^[a-z/?]$/.test(key)) return key;
+  // On a Ukrainian or any other keyboard without Latin letters, the key in the same place counts.
+  return /^Key[A-Z]$/.test(event.code) ? event.code.at(-1).toLowerCase() : event.code === 'Slash' ? '/' : event.code;
 };
 const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
 let _inStep = false;

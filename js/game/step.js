@@ -30,6 +30,6 @@ function simulate(dt) {
     const kept = buildings.length - 1;
     score += 500 + kept * 40;
     const friends = [0, 1, 2, 3].filter(friendly).map(h => HOUSES[h].name).join(' and ');
-    endRound(true, { title: 'The war is over', detail: `The Crossing still stands, with ${kept} buildings and the friendship of ${friends}. Renown ${formatScore(score)}.` });
+    endRound(true, { title: T('The war is over', 'Війну закінчено'), detail: T(`The Crossing still stands, with ${kept} buildings and the friendship of ${friends}. Renown ${formatScore(score)}.`, `Перехрестя вистояло. Будівель лишилося: ${kept}, твої друзі: ${nms([0, 1, 2, 3].filter(friendly))}. Слава ${formatScore(score)}.`) });
   }
 }

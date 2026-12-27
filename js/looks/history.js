@@ -21,7 +21,7 @@ const SEALS = {
   pact: '<path fill-rule="evenodd" d="M8.500 5a7 7 0 0 1 3.500 1A7 7 0 1 1 12 18 7 7 0 1 1 8.500 5zm0 2.500a4.500 4.500 0 1 0 1.700 8.700 7 7 0 0 1 0-8.400 4.500 4.500 0 0 0-1.700-.3zm7 0a4.500 4.500 0 0 0-1.700.3 7 7 0 0 1 0 8.400 4.500 4.500 0 1 0 1.700-8.700zM12 9.200a4.500 4.500 0 0 0 0 5.600 4.500 4.500 0 0 0 0-5.600z"/>',
   drop: '<path d="M12 1.500c1 5 7 8 7 14a7 7 0 0 1-14 0c0-6 6-9 7-14z"/>',
 };
-const EVENT_KINDS = { rumour: 'Rumour', news: 'News', war: 'War declared' };
+const EVENT_KINDS = { rumour: T('Rumour', 'Чутка'), news: T('News', 'Вість'), war: T('War declared', 'Оголошено війну') };
 const crests = some => `<span class="crests n${some.length}">${some.map(arms).join('')}</span>`;
 const eventArt = e => e.kind === 'war' ? `${crests(e.left)}<svg class="crossed" viewBox="0 0 24 24" aria-hidden="true">${SWORDS}</svg>${crests(e.right)}` : `<span class="seal"><svg viewBox="0 0 24 24" aria-hidden="true">${SEALS[e.icon] ?? SEALS.letter}</svg></span>`;
 function buildHistory() {
@@ -39,7 +39,7 @@ function drawHistory() {
   _historyKey = key;
   if (!on) return;
   const track = $('timeline'), date = t => { const [month, year] = dateAt(t); return `<span class="date">${month}<br>${year}</span>`; };
-  if (opened) track.innerHTML = chronicle.map((e, i) => `<button class="event ${e.kind}" data-event="${i}"><span class="art">${eventArt(e)}</span><b>${e.head}</b><i></i>${date(e.t)}</button>`).reverse().join('') + `<div class="event now"><span class="art"></span><b>Now</b><i></i>${date(time)}</div>`;
+  if (opened) track.innerHTML = chronicle.map((e, i) => `<button class="event ${e.kind}" data-event="${i}"><span class="art">${eventArt(e)}</span><b>${e.head}</b><i></i>${date(e.t)}</button>`).reverse().join('') + `<div class="event now"><span class="art"></span><b>${T('Now', 'Зараз')}</b><i></i>${date(time)}</div>`;
   for (const o of track.querySelectorAll('[data-event]')) { const chosen = Number(o.dataset.event) === _chosenEvent; o.classList.toggle('on', chosen); o.setAttribute('aria-pressed', chosen); if (chosen && !opened) o.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
   if (opened) track.scrollLeft = track.scrollWidth;
   const e = chronicle[_chosenEvent];

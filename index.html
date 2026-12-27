@@ -46,6 +46,7 @@
     <p>Last until the war ends. Four passages lead through your wall to the market square and your hall, and all of them are open. Build a gate where you want to hold hostile armies: friends and neutrals still pass. A river and a ridge split your land into four parts, one for each passage, and the only way between them is through the town. All wood, stone and gold lies outside. Watch the bars: the news decides who comes in anger next.</p>
   </div>
   <div id="sides"></div>
+  <div class="settings"></div>
   <p class="foot"><span class="key">← →</span> pick the house you are sworn to · <span class="key">Space</span> begin · <span class="key">?</span> controls</p>
 </div></div>
 
@@ -67,11 +68,12 @@
 </div></div>
 <div id="paused" class="screen"><div>
   <h1>Paused</h1>
-  <p>Press <span class="key">Esc</span> to resume</p>
+  <p class="resume">Press <span class="key">Esc</span> to resume</p>
   <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
   <p id="giveup"></p>
   <p><button class="report"><span class="key">R</span> <span>Copy war report</span></button></p>
-  <p class="dim">Your war is saved. It will wait here, paused, until you come back.</p>
+  <div class="settings"></div>
+  <p class="dim kept">Your war is saved. It will wait here, paused, until you come back.</p>
 </div></div>
 
 <div id="over" class="screen"><div>
@@ -104,7 +106,7 @@
     <tr><td class="key">L</td><td>History: every rumour, piece of news and war on a timeline. Time stops while it is open</td></tr>
     <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">Z</span> switches between your land and the whole country</td></tr>
     <tr><td class="key">Right-drag</td><td>Move around the map when zoomed in (a right click still cancels)</td></tr>
-    <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
+    <tr><td class="key">Esc / P</td><td>Cancel, pause</td></tr>
     <tr><td class="key">M</td><td>Sound on or off</td></tr>
   </table>
   <p class="dim">Press any key to close</p>
@@ -112,6 +114,7 @@
 
 <!-- The game, in order: each file uses what the ones before it made. They share one scope, so no imports. -->
 <script src="js/frame/core.js"></script>
+<script src="js/data/words.js"></script>
 <script src="js/data/rules.js"></script>
 <script src="js/data/story.js"></script>
 <script src="js/data/map.js"></script>
@@ -137,6 +140,7 @@
 <script src="js/looks/ravens.js"></script>
 <script src="js/looks/carts.js"></script>
 <script src="js/looks/pictures.js"></script>
+<script src="js/looks/settings.js"></script>
 <script src="js/looks/panels.js"></script>
 <script src="js/looks/history.js"></script>
 <script src="js/frame/loop.js"></script>

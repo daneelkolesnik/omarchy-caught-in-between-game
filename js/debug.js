@@ -7,10 +7,11 @@
 // The panel and every choice are remembered on this computer.
 // =============================================================================
 {
+  const HEADLINES = LANG === 'uk' ? 'Ruslan Display' : 'Germania One';      // the game's own font comes first
   const TOOLS = [
     {
-      id: 'font', key: 'b', name: 'Headline font',
-      values: [...[...document.fonts].map(font => font.family.replace(/"/g, '')), 'System serif'],
+      id: 'font-' + LANG, key: 'b', name: 'Headline font',
+      values: [...[...document.fonts].map(font => font.family.replace(/"/g, '')), 'System serif'].sort((a, b) => (b === HEADLINES) - (a === HEADLINES)),
       set: font => document.documentElement.style.setProperty('--head', font === 'System serif' ? 'var(--serif)' : `"${font}", var(--serif)`),
     },
   ];

@@ -215,8 +215,8 @@ function stackAt(p) {
 function drawTags() {
   const waiting = buildings.filter(b => b.inside && b.ready <= 0);       // a barracks that called its soldiers back shows how many are in
   const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, ...(b.inside ? [] : [{ b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }])]);
-  const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: `Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
-  const loads = carts.filter(c => c.s >= 0).map(c => ({ clock: `${c.n} ${c.what}`, house: c.buy ? c.house : YOU, ...cartAt(c), y: 1.7 }));
+  const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: T(`Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, `Постане за ${clockText(Math.max(0, w.back - time) / RULES.pace)}`), house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
+  const loads = carts.filter(c => c.s >= 0).map(c => ({ clock: T(`${c.n} ${c.what}`, `${c.n} ${goodsWord(c.what)}`), house: c.buy ? c.house : YOU, ...cartAt(c), y: 1.7 }));
   const all = [...units, ...waiting, ...numbers, ...clocks, ...loads];
   all.forEach((u, i) => {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });

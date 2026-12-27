@@ -25,10 +25,10 @@ function drawBlood({ house, x, z }) {
   const { name } = HOUSES[house], before = relation[house], mood = moodOf(house);
   shift(house, RULES.firstBlood - before);
   houses[house].grudge = (houses[house].grudge ?? 0) + before - relation[house];
-  popAt(x, 2.2, z, 'First blood', PALETTE.orange); sound(196, 0.35, 'sawtooth', 110, 0.1);
-  note(`first blood with ${name} (${Math.round(before)} to ${Math.round(relation[house])})`);
-  record('news', 'drop', 'First blood', `Your raiders attacked soldiers of ${name}.`, [['bad', `${name}: ${mood} → ${moodOf(house)}. It ${DEEDS[anger(house)]}`]]);
-  announce('news', 'First blood', `Your raiders attacked soldiers of ${name}, so it is hostile now. It calms down once you leave it in peace.`, 7);
+  popAt(x, 2.2, z, T('First blood', 'Перша кров'), PALETTE.orange); sound(196, 0.35, 'sawtooth', 110, 0.1);
+  note(() => `first blood with ${name} (${Math.round(before)} to ${Math.round(relation[house])})`);
+  record('news', 'drop', T('First blood', 'Перша кров'), T(`Your raiders attacked soldiers of ${name}.`, `Твої нападники вдарили по воїнах дому ${nm(house)}.`), [['bad', T(`${name}: ${mood} → ${moodOf(house)}. It ${DEEDS[anger(house)]}`, `${nm(house)}: ${mood} → ${moodOf(house)}. Він ${DEEDS[anger(house)]}`)]]);
+  announce('news', T('First blood', 'Перша кров'), T(`Your raiders attacked soldiers of ${name}, so it is hostile now. It calms down once you leave it in peace.`, `Твої нападники вдарили по воїнах дому ${nm(house)}, і тепер він ворожий. Він заспокоїться, якщо дати йому спокій.`), 7);
 }
 // Whom your towers and guards fight.
 const isThreat = u => u.house !== YOU && !u.dead && anger(u.house) > 0;
@@ -239,7 +239,7 @@ function followRoute(u, dt) {
 }
 
 // Goods that float up over the place where you got them, one line for each.
-function popGoods(p, bundle) { for (const [i, r] of RESOURCES.filter(r => bundle[r]).entries()) popAt(p.x, 2 + i * 0.9, p.z, `+${bundle[r]} ${r}`, PALETTE.yellow); }
+function popGoods(p, bundle) { for (const [i, r] of RESOURCES.filter(r => bundle[r]).entries()) popAt(p.x, 2 + i * 0.9, p.z, T(`+${bundle[r]} ${r}`, `+${bundle[r]} ${goodsWord(r)}`), PALETTE.yellow); }
 // Raiders fill their bags once before they come home again, then storm the castle until they fall or it does. The army of a house storms it too.
 function arrive(u) {
   if (u.house === YOU && u.raid === null) { u.route = null; return; }
@@ -253,7 +253,7 @@ function arrive(u) {
   const fallen = houses[u.raid].might <= 0, all = goodsIn(u.raid), part = fallen || !all ? 0 : Math.min(1, RULES.bag * u.troops / all), bags = withinStock(u.raid, partOf(houses[u.raid].stock, part)), loot = RESOURCES.reduce((n, r) => n + (bags[r] ?? 0), 0);
   stockUp(u.raid, bags, -1); gain(bags); score += loot * 2;
   report.row.landed[u.raid] += u.troops; report.row.loot[u.raid] += loot;
-  if (loot) popGoods(u, bags); else popAt(u.x, 2.2, u.z, fallen ? 'Nobody left to rob' : 'The stores are empty', PALETTE.orange);
+  if (loot) popGoods(u, bags); else popAt(u.x, 2.2, u.z, fallen ? T('Nobody left to rob', 'Грабувати нікого') : T('The stores are empty', 'Комори порожні'), PALETTE.orange);
   if (loot) sound(880, 0.07, 'triangle', 1250, 0.05); else sound(200, 0.12, 'triangle', 150, 0.05);
   const before = relation[u.raid], raided = houses[u.raid];
   shift(u.raid, -RULES.raidAnger * u.troops);

@@ -54,24 +54,24 @@ function flagSpot() {
 const onGate = (p, g) => Math.abs(p.x - g.x) < 1.7 && Math.abs(p.z - g.z) < 0.9;
 function act() {
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
-  if (mode?.kind === 'flag') { const spot = flagSpot(); if (!spot) refuse(p, 'Only on your land, or on a castle'); else if (setFlag(mode.b, spot)) mode = null; return; }
+  if (mode?.kind === 'flag') { const spot = flagSpot(); if (!spot) refuse(p, T('Only on your land, or on a castle', 'Тільки на своїй землі або на замку')); else if (setFlag(mode.b, spot)) mode = null; return; }
   if (mode?.kind === 'build') {
-    if (!cell || !canBuild(mode.type, cell.c, cell.r)) return refuse(p, mode.type.from ? { wood: 'It needs a forest', stone: 'It needs grey rock', gold: 'It needs glowing ore' }[mode.type.from] : cell && nodeCells.has(cell.c + ',' + cell.r) ? 'Keep this for gathering' : 'Not here');
+    if (!cell || !canBuild(mode.type, cell.c, cell.r)) return refuse(p, mode.type.from ? { wood: T('It needs a forest', 'Потрібен ліс'), stone: T('It needs grey rock', 'Потрібна сіра скеля'), gold: T('It needs glowing ore', 'Потрібна осяйна руда') }[mode.type.from] : cell && nodeCells.has(cell.c + ',' + cell.r) ? T('Keep this for gathering', 'Це місце для промислів') : T('Not here', 'Не тут'));
     const cost = mode.type.cost[0];
     if (!canPay(cost)) return refuse(p, notEnough(cost));
     pay(cost);
     const b = addBuilding(mode.type, cell.c, cell.r);
-    note(`built ${label(b)}`);
+    note(() => `built ${label(b)}`);
     burst(b.x, 0.2, b.z, COLORS.roadHex, 8, 2); noise(0.12, 0.15, 500);
     if (!canPay(cost) || b.type.id === 'barracks') { mode = null; if (b.type.id === 'barracks') selected = b; }
     return;
   }
   if (mode?.kind === 'move') {
     const b = mode.b, fee = moveFee(b);
-    if (!cell || !canBuild(b.type, cell.c, cell.r)) return refuse(p, 'Not here');
+    if (!cell || !canBuild(b.type, cell.c, cell.r)) return refuse(p, T('Not here', 'Не тут'));
     if (!canPay(fee)) return refuse(p, notEnough(fee));
     const to = cellPos(cell.c, cell.r);
-    note(`moved ${label(b)} to ${cell.c + 1},${cell.r + 1}`);
+    note(() => `moved ${label(b)} to ${cell.c + 1},${cell.r + 1}`);
     pay(fee); b.readyFrom = b.ready = 2 + dist(b, to) * 0.35;
     Object.assign(b, { c: cell.c, r: cell.r, x: to.x, z: to.z }); b.model.position.set(b.x, 0, b.z);
     noise(0.15, 0.15, 450); mode = null;
@@ -89,7 +89,7 @@ const needsHall = b => b !== hall && !b.broken && b.level >= hallTier();
 // A simple tower can become any of BRANCHES, `path` says which. Everything else only grows.
 const nextType = (b, path = 0) => b.type === TYPE.tower ? BRANCHES[path] : path ? null : b.type;
 const upgradeCost = (b, path = 0) => nextType(b, path)?.cost?.[b.broken ? 0 : b.level + 1] ?? null, moveFee = b => partOf(b.spent, RULES.moveCost), sellGain = b => partOf(b.spent, RULES.sellBack);
-const notEnough = cost => 'Not enough ' + list(lacking(cost), 'and');
+const notEnough = cost => T('Not enough ' + list(lacking(cost), 'and'), 'Бракує ' + list(lacking(cost).map(r => goodsWord(r)), 'і'));
 function command(what) {
   let b = selected;
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
@@ -100,18 +100,18 @@ function command(what) {
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
   if (what === 'recall' && b.type.id === 'barracks') recall(b);
   if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
-  if (what === 'sell' && b.type === GATE_TYPE) { if (!b.broken) { note(`sold ${label(b)}`); gain(sellGain(b)); openPassage(b); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); noise(0.2, 0.15, 600); } return; }
-  if (what === 'sell') { note(`sold ${label(b)}`); gain(sellGain(b)); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
+  if (what === 'sell' && b.type === GATE_TYPE) { if (!b.broken) { note(() => `sold ${label(b)}`); gain(sellGain(b)); openPassage(b); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); noise(0.2, 0.15, 600); } return; }
+  if (what === 'sell') { note(() => `sold ${label(b)}`); gain(sellGain(b)); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
   if (what === 'upgrade' && b.type === GATE_TYPE && b.broken) return raiseGate(b);
   const path = ['upgrade', 'branch2', 'branch3'].indexOf(what);
   if (path >= 0) {
     const cost = upgradeCost(b, path), into = nextType(b, path);
     if (cost === null || b.ready > 0 || b.broken) return;
-    if (needsHall(b)) return refuse(b, `Needs town hall ${['I', 'II', 'III'][b.level + 1]}`);
+    if (needsHall(b)) return refuse(b, T(`Needs town hall ${['I', 'II', 'III'][b.level + 1]}`, `Потрібна ратуша ${['I', 'II', 'III'][b.level + 1]}`));
     if (!canPay(cost)) return refuse(b, notEnough(cost));
     const old = label(b);
     pay(cost); b.spent = sumOf(b.spent, cost); b.level++;
-    note(into === b.type ? `upgraded ${old} to ${['I', 'II', 'III'][b.level]}` : `turned ${old} into ${into.name} II`);
+    note(() => into === b.type ? `upgraded ${old} to ${['I', 'II', 'III'][b.level]}` : `turned ${old} into ${into.name} II`);
     b.type = into; if (b.model) dress(b);
     const max = stat(b, 'hp'); b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = b.type.builds ?? 1.2;
     sound(440, 0.15, 'triangle', 880, 0.12);

@@ -76,13 +76,13 @@ addEventListener('pagehide', () => { if (inRound()) saveRound(); });
 let _giveUp = false;
 function askGiveUp(sure) {
   _giveUp = sure;
-  $('giveup').innerHTML = sure ? 'Press <span class="key">N</span> again to give up this war for good' : 'Press <span class="key">N</span> to start a new war';
+  $('giveup').innerHTML = sure ? T('Press <span class="key">N</span> again to give up this war for good', 'Натисни <span class="key">N</span> ще раз, щоб назавжди покинути цю війну') : T('Press <span class="key">N</span> to start a new war', 'Натисни <span class="key">N</span>, щоб почати нову війну');
 }
 askGiveUp(false);
 addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key.toLowerCase() === 'r' && ['paused', 'over', 'won'].includes(state)) copyReport();
-  const n = state === 'paused' && event.key.toLowerCase() === 'n';
+  if (keyBinding(event) === 'r' && ['paused', 'over', 'won'].includes(state)) copyReport();
+  const n = state === 'paused' && keyBinding(event) === 'n';
   if (n && _giveUp) { dropSave(); show('title'); }
   askGiveUp(n && !_giveUp);
 });

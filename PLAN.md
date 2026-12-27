@@ -2,7 +2,12 @@
 
 *Updated 27 Dec 2026, after playtest 16. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: core gameplay and content
+## Now: waiting for you to play
+
+- [ ] Ukrainian: do any lines sound wrong? Language is on the start screen and in the pause menu
+- [ ] The archive for your brother: does it start on Windows in Chrome?
+
+## Next: core gameplay and content
 
 The last war is optional, so its balance waits.
 

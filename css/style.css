@@ -1,6 +1,8 @@
 :root { --head: "Germania One", var(--serif); --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif; --ui: "Inter", "Noto Sans", system-ui, sans-serif;
   --panel: color-mix(in srgb, var(--background) 86%, transparent); --line: color-mix(in srgb, var(--foreground) 18%, transparent);
   --soft: color-mix(in srgb, var(--foreground) 72%, var(--background)); }
+/* Germania One has no Cyrillic. Ruslan Display is wide, so narrow places use the serif instead. */
+:root:lang(uk) { --head: "Ruslan Display", var(--serif); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font: 14px/1.4 var(--ui); font-variant-numeric: tabular-nums; }
@@ -152,7 +154,8 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 #sides button span { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.42; }
 #sides button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 #title .foot { margin: 14px 0 0; font-size: 14px; }
-#help table { margin: 12px auto; border-spacing: 18px 5px; font-size: 15px; text-align: left; }
+#help > div { max-width: 1080px; padding: 18px 34px; } #help h1 { margin-bottom: 4px; } #help td:first-child { white-space: nowrap; }
+#help table { margin: 6px auto; border-spacing: 18px 4px; font-size: 15px; text-align: left; }
 @media (max-height: 800px), (max-width: 1000px) { #sel .paths, #sel .path { grid-column: 1 / -1; } #sel .path small { display: none; } #sel table { margin-bottom: 6px; } #sel td { padding: 0; } #sel div { display: grid; grid-template-columns: 1fr 1fr; } #sel button { padding: 5px 7px; font-size: 12px; } }
 @media (max-height: 560px), (max-width: 1000px) {
   #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px minmax(0, 1fr); gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
@@ -168,3 +171,11 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 
 #debug { position: fixed; right: 14px; bottom: 14px; z-index: 5; display: grid; gap: 6px; padding: 8px 10px; font-size: 13px; background: var(--background); }
 #debug button { display: flex; justify-content: space-between; gap: 14px; }
+
+/* Settings, the same on the start screen and in the pause menu. */
+.settings { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.setting { display: flex; align-items: center; gap: 12px; font-size: 14px; } .setting > span { color: var(--soft); }
+.choice { display: flex; gap: 4px; } .choice button { min-width: 92px; padding: 5px 12px; } .choice button.on { background: var(--accent); color: var(--background); border-color: var(--accent); }
+:root:lang(uk) :is(#build button, .house b, .task > b, .event b, .event .date, #rumour b) { font-family: var(--serif); font-weight: 700; }
+:root:lang(uk) #build button .k, :root:lang(uk) #build .cost { font-family: var(--ui); font-weight: 400; }
+:root:lang(uk) #sel .path .price { gap: 4px; } :root:lang(uk) #sel button.path { gap: 1px 5px; padding-left: 7px; padding-right: 7px; font-size: 13px; }

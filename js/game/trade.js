@@ -21,13 +21,13 @@ function cartAt({ house, buy, s }) {
 const famine = what => what === 'food' && blight < 1 ? RULES.famine : 1;
 
 // Why a house does not trade with you, or null.
-const tradeBlock = h => houses[h].might <= 0 ? 'Nobody to trade with' : anger(h) > 0 ? 'Not with an enemy' : null;
+const tradeBlock = h => houses[h].might <= 0 ? T('Nobody to trade with', 'Немає з ким торгувати') : anger(h) > 0 ? T('Not with an enemy', 'Не з ворогом') : null;
 function dealsWith(h) {
   const { sells, buys } = HOUSES[h], { lot, worth, friend, neutral, dearer, cheaper } = RULES.trade, [ask, give] = friendly(h) ? friend : neutral;
   const deal = (buy, what, part) => {
     const n = stalls[h][what] ?? 0, press = buy ? 1 + dearer * Math.max(0, n) : Math.max(0.4, 1 - cheaper * Math.max(0, -n));
     const price = Math.max(1, Math.round(worth[what] * famine(what) * part * (buy ? ask : give) * press));
-    const why = buy ? (houses[h].stock[what] < lot ? `it has only ${Math.floor(houses[h].stock[what])}` : gold < price ? `you have ${Math.floor(gold)} gold` : null) : stockOf(what) < lot ? `you have ${Math.floor(stockOf(what))}` : houses[h].stock.gold < price ? `it has only ${Math.floor(houses[h].stock.gold)} gold` : null;
+    const why = buy ? (houses[h].stock[what] < lot ? T(`it has only ${Math.floor(houses[h].stock[what])}`, `там лише ${Math.floor(houses[h].stock[what])}`) : gold < price ? T(`you have ${Math.floor(gold)} gold`, `у тебе ${Math.floor(gold)} золота`) : null) : stockOf(what) < lot ? T(`you have ${Math.floor(stockOf(what))}`, `у тебе ${Math.floor(stockOf(what))}`) : houses[h].stock.gold < price ? T(`it has only ${Math.floor(houses[h].stock.gold)} gold`, `там лише ${Math.floor(houses[h].stock.gold)} золота`) : null;
     return { buy, what, n: lot, gold: price, why };
   };
   return [...Object.entries(sells).map(([what, part]) => deal(true, what, part)), ...Object.entries(buys).map(([what, part]) => deal(false, what, part))];
@@ -40,7 +40,7 @@ function strikeDeal(h, i) {
   stalls[h][what] = (stalls[h][what] ?? 0) + (buy ? 1 : -1);
   const behind = Math.min(0, ...carts.filter(c => c.house === h && c.buy === buy).map(c => c.s - 2.2));      // carts that leave together drive one behind the other
   carts.push({ house: h, buy, what, n, gold: price, s: behind });
-  note(buy ? `ordered ${n} ${what} from ${name} for ${price} gold` : `sent ${n} ${what} to ${name} for ${price} gold`);
+  note(() => buy ? `ordered ${n} ${what} from ${name} for ${price} gold` : `sent ${n} ${what} to ${name} for ${price} gold`);
   sound(440, 0.08, 'triangle', 660, 0.07); noise(0.12, 0.1, 700);
   return true;
 }
@@ -50,7 +50,7 @@ function updateCarts(dt) {
     c.done = true;
     if (c.buy) gain({ [c.what]: c.n }); else gold += c.gold;
     if (houses[c.house].might > 0) stockUp(c.house, c.buy ? { gold: c.gold } : { [c.what]: c.n });
-    popAt(HALL.x, 2.6, HALL.z, c.buy ? `+${c.n} ${c.what}` : `+${c.gold} gold`, PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
+    popAt(HALL.x, 2.6, HALL.z, c.buy ? T(`+${c.n} ${c.what}`, `+${c.n} ${goodsWord(c.what)}`) : T(`+${c.gold} gold`, `+${c.gold} золота`), PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
   }
   if (carts.some(c => c.done)) carts = carts.filter(c => !c.done);
 }
@@ -59,7 +59,7 @@ function updateCarts(dt) {
 function openTrade(h) {
   const why = tradeBlock(h);
   if (why) { popAt(HALL.x, 2.5, HALL.z, why, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); return; }
-  openCard({ kind: 'trade', house: h, turn: 0, head: `Trade with ${HOUSES[h].name}`, body: HOUSES[h].market, picture: ['cart', h], lines: [] });
+  openCard({ kind: 'trade', house: h, turn: 0, head: T(`Trade with ${HOUSES[h].name}`, `Торгівля: ${nm(h)}`), body: HOUSES[h].market, picture: ['cart', h], lines: [] });
   sound(620, 0.08, 'triangle', 740, 0.06);
 }
 function chooseDeal(i) { if (card?.kind === 'trade' && strikeDeal(card.house, i)) card.turn++; }
