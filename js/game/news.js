@@ -67,6 +67,8 @@ function forecast(beat, push) {
   before.houses.forEach((h, i) => Object.assign(houses[i], h));
   return lines;
 }
+// Numbers as keys lose their order in JavaScript, so a beat may say who declares the war with `first`.
+const firstMover = (beat, h) => { const n = (beat.first ?? []).indexOf(h); return n < 0 ? 9 : n; };
 function openCard(next) { card = next; cardAge = 0; newsLeft = 0; }
 
 // Beats in waiting are { at, story, way }, or { at, back } for a house that lost its castle. `needs` are houses that must stand for it,
@@ -96,11 +98,12 @@ function updateStory() {
     rumour.push = outcome(rumour.beat);
     rumour.tale = rumour.beat.rumours[Math.floor(random() * rumour.beat.rumours.length)];
     rumour.lines = forecast(rumour.beat, rumour.push);
+    record('rumour', iconOf(rumour.tale[2]), rumour.tale[0], rumour.tale[1], rumour.lines);
     openCard({ kind: 'rumour', head: rumour.tale[0], body: rumour.tale[1], picture: rumour.tale[2], lines: rumour.lines });
     sound(300, 0.25, 'sine', 240, 0.12);
   }
   if (rumour && !possible(rumour.beat)) {
-    chronicle.unshift({ t: time, head: `${rumour.tale[0]}: it came to nothing`, lines: [['plain', 'A house fell before it could happen']] });
+    record('rumour', iconOf(rumour.tale[2]), `${rumour.tale[0]}: it came to nothing`, 'A house fell before it could happen.');
     note(`rumour came to nothing: ${rumour.beat.head}`);
     rumour = null; beats.shift();
   }
@@ -115,7 +118,8 @@ function updateStory() {
     }
     push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
     const lines = changes(was, push);
-    chronicle.unshift({ t: time, head: beat.head, lines });
+    record('news', iconOf(beat.picture), beat.head, beat.body, lines);
+    recordWars(was.marches, Object.keys(beat.march ?? {}).map(Number).sort((a, b) => firstMover(beat, a) - firstMover(beat, b)));
     openCard({ kind: 'news', head: beat.head, body: beat.body, picture: beat.picture, lines });
     note(`news: ${beat.head}${push.some(Boolean) ? ` (${push.map((v, h) => v ? `${HOUSES[h].name} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')})` : ''}`);
     sound(196, 0.5, 'triangle', 196, 0.16); sound(294, 0.7, 'triangle', 294, 0.12);
@@ -160,7 +164,7 @@ function changes(was, push, soon = false) {
 // The card holds time until the player has read it. It ignores the first moment, so a click meant for the
 // battle does not close it. Closing it with `hold` leaves time held, to rebuild in peace.
 const CARD_GUARD = 0.7;
-let card = null, cardAge = 0, chronicle = [], logOpen = false;
+let card = null, cardAge = 0;
 function closeCard(hold) {
   if (!card || card.kind === 'offers' || cardAge < CARD_GUARD) return;       // offers want an answer, see chooseOffer()
   card = null; drawCard();

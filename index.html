@@ -27,9 +27,7 @@
   <div id="right" class="panel">
     <div>Renown <b id="score">0</b> <span class="dim">best <span id="best">—</span></span></div>
     <div id="speed"><button data-s="0" title="Hold time, you can still build (H)">Hold</button><button data-s="0.5" title="Half speed (F)">0.5×</button><button data-s="1" title="Normal speed (F)">1×</button><button data-s="2" title="Double speed (F)">2×</button></div>
-    <button id="flagkey"><span class="key">N</span> <span>Show all flags</span></button>
-    <button id="logkey"><span class="key">L</span> News log</button>
-    <div id="log" hidden></div>
+    <div id="views"><button id="flagkey" title="Show or hide the flags of all barracks"><span class="key">N</span> Flags</button><button id="logkey" title="Rumours, news and wars so far. Time stops while you read"><span class="key">L</span> History</button></div>
   </div>
   <div id="rumour" class="panel" hidden></div>
   <div id="news" class="panel" role="status"><h2></h2><p></p></div>
@@ -60,6 +58,11 @@
     <div class="go"><button><span class="key">Space</span> Go on</button><button id="cardhold"><span class="key">H</span> Keep time held</button></div>
     <div class="go quiet"><button id="cardquiet"><span class="key">Esc</span> Say nothing</button></div>
   </div>
+</div></div>
+<div id="history" class="screen" role="dialog" aria-labelledby="historyhead"><div>
+  <header><h1 id="historyhead">History</h1><button id="historyclose"><span class="key">Esc</span> Close</button></header>
+  <div id="timeline"></div>
+  <div id="eventinfo" aria-live="polite"></div>
 </div></div>
 <div id="paused" class="screen"><div>
   <h1>Paused</h1>
@@ -93,7 +96,7 @@
     <tr><td class="key">E</td><td>Repair a building, a gate or the hall for gold, once nobody is hitting it</td></tr>
     <tr><td class="key">Click the hall</td><td>Buy wood (V) or stone (R) for gold</td></tr>
     <tr><td class="key">H · F</td><td>Hold time and keep building · change speed (0.5×, 1×, 2×)</td></tr>
-    <tr><td class="key">L</td><td>News log: the latest rumour, and what past news changed</td></tr>
+    <tr><td class="key">L</td><td>History: every rumour, piece of news and war on a timeline. Time stops while it is open</td></tr>
     <tr><td class="key">Wheel / + −</td><td>Zoom in and out · <span class="key">Z</span> switches between your land and the whole country</td></tr>
     <tr><td class="key">Right-drag</td><td>Move around the map when zoomed in (a right click still cancels)</td></tr>
     <tr><td class="key">Esc / P</td><td>Cancel, pause, back to all games</td></tr>
@@ -113,6 +116,7 @@
 <script src="js/game/buildings.js"></script>
 <script src="js/game/news.js"></script>
 <script src="js/game/ravens.js"></script>
+<script src="js/game/history.js"></script>
 <script src="js/game/step.js"></script>
 <script src="js/game/report.js"></script>
 <script src="js/game/save.js"></script>
@@ -126,6 +130,7 @@
 <script src="js/looks/ravens.js"></script>
 <script src="js/looks/pictures.js"></script>
 <script src="js/looks/panels.js"></script>
+<script src="js/looks/history.js"></script>
 <script src="js/frame/loop.js"></script>
 <script src="js/debug.js"></script>
 </body>

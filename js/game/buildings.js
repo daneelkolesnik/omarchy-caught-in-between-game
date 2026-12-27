@@ -142,7 +142,7 @@ function fellKeep(k, by = YOU) {
   noise(1.1, 0.4, 380); sound(130, 0.9, 'sawtooth', 50, 0.14); shake = Math.max(shake, 0.7);
   const returns = planComeback(h), lines = [['good', `Plunder: ${costWords(spoils)}`], ...changes(was, [0, 0, 0, 0])];
   if (thankful.length) lines.push(['good', `${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`]);
-  chronicle.unshift({ t: time, head: `You broke ${name}`, lines });
+  record('news', 'ruin', `You broke ${name}`, `Your soldiers tore down the castle of ${name}.`, lines);
   openCard({ kind: 'news', head: `${name} is broken`, body: `Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`, picture: ['ruin', h], lines });
   note(`broke the castle of ${name}: ${costWords(spoils)}`);
 }
@@ -155,7 +155,7 @@ function lostToWar(k, by) {
   for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
   noise(0.9, 0.3, 380); sound(130, 0.9, 'sawtooth', 50, 0.1); shake = Math.max(shake, 0.3);
   const returns = planComeback(h), lines = changes(was, [0, 0, 0, 0]);
-  chronicle.unshift({ t: time, head: `${winner} broke ${name}`, lines });
+  record('news', 'ruin', `${winner} broke ${name}`, `The army of ${winner} tore down the castle of ${name}.`, lines);
   openCard({ kind: 'news', head: `${winner} breaks ${name}`, body: `The army of ${winner} stood before the castle until its gate gave way. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, picture: ['ruin', h], lines });
   note(`${winner} broke the castle of ${name}`);
 }

@@ -8,6 +8,7 @@ const RULES = {
   start: { wood: 150, stone: 30, gold: 60 }, hallBrings: { wood: 0.5, stone: 0.15, gold: 0.6 },
   pace: 0.45,                // game seconds per real second at 1×; every other time here is in game seconds
   storyLength: 740,          // seconds until the war ends and you win
+  month: 20,                 // seconds in a month of the calendar, see dateAt()
   rumourLead: 30,            // seconds a rumour runs ahead of its news
   grievance: 90,             // seconds after news angers a house in which nothing you do can calm it
   friendlyAt: 30, hostileAt: -30, towersAt: -55, everythingAt: -80,   // where a relation changes behaviour

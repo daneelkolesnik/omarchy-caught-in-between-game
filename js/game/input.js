@@ -25,7 +25,7 @@ function handleInput() {
   if (wasPressed('move')) command('move');
   if (wasPressed('sell')) command('sell');
   if (wasPressed('castle')) viewCastle(viewed === null ? 0 : viewed < 3 ? viewed + 1 : null);
-  if (wasPressed('log')) logOpen = !logOpen;
+  if (wasPressed('log')) return openHistory(true);
   if (wasPressed('allflags')) toggleFlags();
   if (wasPressed('hold')) setSpeed(speed ? 0 : lastSpeed);
   if (wasPressed('faster')) setSpeed(speed ? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] : lastSpeed);
@@ -37,7 +37,7 @@ function handleInput() {
 }
 const SPEEDS = [0.5, 1, 2];
 function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
-function cancelMode() { if (card) { if (card.kind === 'offers') sayNothing(); else closeCard(false); return true; } if (!mode && !selected && viewed === null) return false; if (mode) mode = null; else selected = viewed = null; return true; }
+function cancelMode() { if (logOpen) { openHistory(false); return true; } if (card) { if (card.kind === 'offers') sayNothing(); else closeCard(false); return true; } if (!mode && !selected && viewed === null) return false; if (mode) mode = null; else selected = viewed = null; return true; }
 function viewCastle(h) { viewed = h; selected = null; mode = null; if (h !== null) sound(620, 0.04, 'triangle', 700, 0.06); }
 function chooseBuild(i) { mode = mode?.kind === 'build' && mode.type === BUILDINGS[i] ? null : { kind: 'build', type: BUILDINGS[i] }; selected = viewed = null; }
 

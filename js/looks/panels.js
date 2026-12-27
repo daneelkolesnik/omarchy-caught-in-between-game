@@ -23,9 +23,13 @@ const GOODS_COLORS = { wood: 'var(--wood)', stone: 'var(--foreground)', gold: 'v
 const goodsIcon = r => `<svg class="good-icon" viewBox="0 0 13 13" style="fill:${GOODS_COLORS[r]}" role="img" aria-label="${r}">${GOODS_ICONS[r]}</svg>`;
 // A price as icons and numbers. What you cannot pay is marked, unless `plain`.
 const priceTag = (cost, plain) => `<span class="price">${RESOURCES.filter(r => cost[r]).map(r => `<span class="${!plain && stockOf(r) < cost[r] ? 'short' : ''}">${goodsIcon(r)}${cost[r]}</span>`).join('') || 'free'}</span>`;
+// An open eye, and one that is crossed out. The style sheet shows the one that fits.
+const EYE = '<path fill-rule="evenodd" d="M12 5c5 0 8.500 3.500 10.500 7-2 3.500-5.500 7-10.500 7S3.500 15.500 1.500 12C3.500 8.500 7 5 12 5zm0 2.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm0 2.300a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400z"/>';
+const eyeIcon = `<svg class="eye" viewBox="0 0 24 24" aria-hidden="true">${EYE}<path class="strike" d="M4.200 2.500l17.300 17.300-1.700 1.700L2.500 4.200z"/></svg>`;
 let _houseEls;
 function buildInterface() {
   document.documentElement.style.setProperty('--wood', '#' + mix(COLORS.wood, PALETTE.orange, 0.55).getHexString());
+  $('flagkey').insertAdjacentHTML('beforeend', eyeIcon);
   for (const r of RESOURCES) $(r).previousElementSibling.innerHTML = goodsIcon(r);
   $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${TICKS}</div><div class="war"><span></span><b></b></div><div class="ties">${HOUSES.map((o, k) => k === i ? '' : `<div class="tie" data-k="${k}">${arms(k)}<div class="row"><b>${o.name}</b><span></span></div><div class="bar"><i class="fill"></i><i class="mid"></i></div></div>`).join('')}</div></div>`).join('');
   _houseEls = [...$('houses').children].map(el => ({ st: el.querySelector('.st'), fill: el.querySelector('.fill'), ghost: el.querySelector('.ghost'), war: el.querySelector('.war span'), loot: el.querySelector('.war b'), ties: [...el.querySelectorAll('.tie')].map(t => ({ k: Number(t.dataset.k), word: t.querySelector('.row span'), fill: t.querySelector('.fill') })) }));
@@ -43,7 +47,8 @@ function buildInterface() {
   });
   $('tasks').addEventListener('click', e => { const i = [...$('tasks').children].indexOf(e.target.closest('.task')); if (i >= 0 && state === 'playing') viewCastle(ravens.tasks[i].house); });
   $('ravenkey').addEventListener('click', () => { if (viewed !== null && state === 'playing') sendRaven(viewed); });
-  $('logkey').addEventListener('click', () => { logOpen = !logOpen; });
+  $('logkey').addEventListener('click', () => { if (state === 'playing') openHistory(!logOpen); });
+  buildHistory();
   $('flagkey').addEventListener('click', toggleFlags);
   $('again').addEventListener('click', () => startRound()); $('other').addEventListener('click', () => show('title'));
   $('sel').lastElementChild.addEventListener('click', e => { const { do: what, value } = e.target.closest('button')?.dataset ?? {}; if (what) command(what, value && Number(value)); });
@@ -93,7 +98,7 @@ function bondWord(h, k) {
 // The rumour everyone is waiting on, at the right until its news arrives.
 function drawRumour() {
   const panel = $('rumour');
-  panel.hidden = !rumour || logOpen;                 // the open log tells it already
+  panel.hidden = !rumour;
   if (panel.hidden) return;
   const rest = Math.max(0, rumour.at - time), key = rumour.at + rumour.tale[0];
   if (panel.dataset.key !== key) {
@@ -168,13 +173,6 @@ function drawCard() {
   $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
   paintCard(card.picture);
 }
-function drawLog() {
-  const el = $('log'), key = [logOpen, chronicle.length, chronicle[0]?.t, rumour?.at].join();
-  el.hidden = !logOpen; $('logkey').classList.toggle('on', logOpen);
-  if (!logOpen || el.dataset.key === key) return;
-  el.dataset.key = key;
-  el.innerHTML = (rumour ? `<div class="soon"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p><ul>${newsLines(rumour.lines)}</ul></div>` : '') + chronicle.map(n => `<div><b>${n.head}</b> <span class="dim">${clockText(n.t)}</span><ul>${newsLines(n.lines)}</ul></div>`).join('') || '<p>No news yet.</p>';
-}
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
 function flagHint() {
   const h = flagSpot()?.house;
@@ -186,7 +184,7 @@ function flagHint() {
 function drawInterface() {
   drawCard();
   if (state === 'title') return;
-  drawLog();
+  drawHistory();
   drawRumour();
   const news = $('news'); if (newsLeft <= 0) news.classList.remove('on');
   relation.forEach((r, h) => {
@@ -203,7 +201,7 @@ function drawInterface() {
   for (const r of RESOURCES) { $(r).textContent = Math.floor(stockOf(r)); $(r).nextElementSibling.textContent = `+${perMinute(income(r))}`; }
   $('food').textContent = `${armySize()}k / ${armyLimit()}k`; $('hall').textContent = Math.max(0, Math.ceil(hall.hp / hall.max * 100)) + '%';
   $('ravens').textContent = ravens.ready;
-  $('flagkey').classList.toggle('on', showFlags); $('flagkey').lastElementChild.textContent = showFlags ? 'Hide flags' : 'Show all flags';
+  $('flagkey').classList.toggle('on', showFlags); $('flagkey').setAttribute('aria-pressed', showFlags);
   $('story').firstElementChild.style.width = Math.min(100, time / RULES.storyLength * 100) + '%';
   for (const el of $('speed').children) el.classList.toggle('on', Number(el.dataset.s) === speed);
   [...$('build').children].forEach((el, i) => { el.classList.toggle('on', mode?.kind === 'build' && mode.type === BUILDINGS[i]); const poor = !canPay(BUILDINGS[i].cost[0]), key = RESOURCES.map(r => stockOf(r) >= (BUILDINGS[i].cost[0][r] ?? 0)).join(); el.classList.toggle('poor', poor); if (el.dataset.key !== key) { el.dataset.key = key; el.querySelector('.cost').innerHTML = priceTag(BUILDINGS[i].cost[0]); } });

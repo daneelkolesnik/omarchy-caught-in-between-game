@@ -121,9 +121,23 @@ body.pointing canvas { cursor: pointer; }
 #card .go { display: flex; gap: 8px; margin-top: 18px; opacity: .4; transition: opacity .2s; } #card.ready .go { opacity: 1; } #card .go button { padding: 8px 14px; }
 #cardlines { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; } #cardlines ul { list-style: none; margin: 0; padding: 0; } #cardlines li + li { margin-top: 3px; } #cardlines h2 { margin: 8px 0 1px; font: 600 13px/1.4 var(--ui); color: var(--soft); } #cardlines h2:first-child { margin-top: 0; }
 li.good { color: var(--green); } li.bad { color: var(--orange); }
-#logkey, #flagkey { margin-top: 6px; padding: 3px 9px; font-size: 13px; } #logkey.on, #flagkey.on { border-color: var(--accent); }
-#log { width: 262px; max-height: 46vh; overflow: auto; margin-top: 8px; text-align: left; font-size: 13px; line-height: 1.4; }
-#log > div { padding: 7px 0; border-top: 1px solid var(--line); } #right #log b { font: 600 15px/1.2 var(--head); } #log ul { list-style: none; margin: 3px 0 0; padding: 0; } #log p { margin: 3px 0 0; } #log .soon b { font-style: italic; color: var(--accent); }
+#views { display: flex; gap: 4px; margin-top: 6px; justify-content: flex-end; } #views button { padding: 3px 9px; font-size: 13px; display: flex; align-items: center; gap: 6px; } #flagkey.on, #logkey.on { border-color: var(--accent); }
+.eye { width: 17px; height: 17px; fill: currentColor; } .eye .strike { stroke: var(--background); stroke-width: 1; } #flagkey:not(.on) .eye { opacity: .65; } #flagkey.on .strike { display: none; }
+#history { background: color-mix(in srgb, var(--background) 72%, transparent); }
+#history > div { width: calc(100vw - 48px); max-width: 1320px; padding: 22px 0 24px; text-align: left; border-color: var(--accent); }
+#history header { display: flex; justify-content: space-between; align-items: center; padding: 0 32px; } #history h1 { font-size: 40px; margin: 0; }
+#timeline { display: flex; align-items: flex-start; overflow-x: auto; padding: 14px 32px 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.event { flex: 0 0 172px; display: grid; grid-template-rows: 104px 66px 22px auto; justify-items: center; text-align: center; padding: 8px 8px 6px; border: 1px solid transparent; border-radius: 10px; }
+.event:hover { border-color: var(--line); } .event.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.event .art { display: flex; align-items: center; justify-content: center; height: 100%; gap: 5px; }
+.event b { font: 600 17px/1.15 var(--head); align-self: center; text-wrap: balance; }
+.event > i { position: relative; justify-self: stretch; margin: 0 -9px; } .event > i::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: color-mix(in srgb, var(--foreground) 45%, transparent); } .event > i::after { content: ""; position: absolute; left: 50%; top: 5px; width: 8px; height: 8px; transform: translateX(-50%) rotate(45deg); background: var(--background); border: 2px solid var(--foreground); }
+.event:first-child > i::before { left: 50%; } .event.now > i::before { right: 50%; } .event.on > i::after { background: var(--accent); border-color: var(--accent); } .event.war > i::after { background: var(--orange); border-color: var(--orange); }
+.event .date { font: 600 15px/1.2 var(--head); color: var(--soft); margin-top: 5px; } .event.now { flex-basis: 110px; color: var(--accent); }
+.seal { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; } .seal svg { width: 38px; height: 38px; fill: currentColor; }
+.news .seal { background: var(--foreground); color: var(--background); box-shadow: 0 0 0 3px var(--background), 0 0 0 5px var(--foreground); } .rumour .seal { color: var(--accent); border: 2px dashed currentColor; }
+.crests { display: flex; } .crests svg { width: 42px; height: 50px; } .crests.n2 svg, .crests.n3 svg { width: 34px; height: 40px; } .crests svg + svg { margin-left: -14px; margin-top: 16px; } .crests.n2 svg:first-child { margin-bottom: 16px; } .crossed { width: 32px; height: 32px; flex: none; fill: var(--orange); }
+#eventinfo { margin: 8px 32px 0; padding: 14px 0 0; border-top: 1px solid var(--line); min-height: 150px; max-height: 30vh; overflow: auto; } #eventinfo .kind { font-size: 13px; color: var(--accent); } #eventinfo h2 { margin: 0; font: 600 24px/1.2 var(--head); } #eventinfo p { margin: 4px 0 8px; font: 16px/1.45 var(--serif); max-width: 78ch; } #eventinfo ul { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.5; }
 #title > div { max-width: 1080px; width: calc(100vw - 32px); text-align: left; padding: 30px 38px 24px; }
 #title h1 { font-size: clamp(30px, 4.6vw, 58px); margin: 0; }
 #title h1 span { color: var(--accent); }
@@ -142,7 +156,7 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 @media (max-height: 560px), (max-width: 1000px) {
   #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px minmax(0, 1fr); gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
   #top { top: 6px; left: calc(50% - 18px); gap: 9px; padding: 4px 10px; font-size: 13px; } #top b { font-size: 15px; } .stock .dim { font-size: 11px; } #story { display: none; } #right { top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }
-  #log { width: 176px; font-size: 12px; } #tasks { left: 6px; width: 176px; padding: 2px 8px; } .task { font-size: 12px; } .task > b { font-size: 13px; }
+  #history > div { padding: 12px 0; width: calc(100vw - 16px); } #history h1 { font-size: 26px; } .event { flex-basis: 136px; grid-template-rows: 74px 52px 22px auto; } .event b { font-size: 14px; } .seal { width: 54px; height: 54px; } .seal svg { width: 28px; height: 28px; } #eventinfo { min-height: 90px; } #tasks { left: 6px; width: 176px; padding: 2px 8px; } .task { font-size: 12px; } .task > b { font-size: 13px; }
   #card > div { grid-template-columns: minmax(0, 210px) minmax(0, 1fr); min-height: 0; } #card > div > div { padding: 14px 18px; } #card h1 { font-size: 24px; } #card p { font-size: 15px; } #cardlines { font-size: 13px; }
   #news { top: 44px; padding: 7px 12px; } #news h2 { font-size: 16px; } #news p { font-size: 13px; line-height: 1.3; }
   #build { left: calc(50% + 103px); bottom: 6px; padding: 3px; gap: 1px; width: calc(100vw - 220px); } #build button { padding: 4px 0; font-size: 10px; } #build .cost { font-size: 10px; } #build .price { gap: 2px; } #build .price .good-icon { width: 8px; height: 8px; margin-right: 1px; } #build button svg { width: 18px; height: 18px; } #build .k { display: none; }

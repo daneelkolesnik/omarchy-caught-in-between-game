@@ -114,7 +114,6 @@ function chooseOffer(i) {
   if (offer.meal) lines.push(['plain', `${-offer.meal.food}k less food for ${realTime(offer.meal.lasts)}`]);
   if (!lines.length) lines.push(['plain', 'Nothing changed']);
   note(`${offer.title} to ${HOUSES[h].name} (${offer.odds}%): ${won ? 'yes' : 'no'}${effectWords(effects, h) ? ', ' + effectWords(effects, h) : ''}`);
-  chronicle.unshift({ t: time, head, lines });
   openCard({ kind: 'answer', head, body: fill(body), picture: [scene[0], ...(scene[0] === 'wedding' ? [] : [h])], lines });
   if (won) { sound(523, 0.18, 'triangle', 523, 0.1); sound(784, 0.35, 'triangle', 784, 0.08); } else sound(220, 0.4, 'triangle', 150, 0.12);
 }
@@ -135,8 +134,8 @@ function updateRavens(dt) {
       return false;
     }
     if (t.done < t.need && time < t.until) return true;
-    const won = t.done >= t.need, head = won ? 'Favour done' : 'Favour broken', lines = applyEffects(won ? t.reward : t.fail, t.house);
-    chronicle.unshift({ t: time, head: `${head}: ${name}`, lines });
+    const won = t.done >= t.need, head = won ? 'Favour done' : 'Favour broken';
+    applyEffects(won ? t.reward : t.fail, t.house);
     note(`favour for ${name} ${won ? 'done' : `broken at ${t.done}k of ${t.need}k`}`);
     announce('news', head, `${rulerOf(t.house)} of ${name} ${won ? 'keeps the promise' : 'expected more of you'}: ${effectWords(won ? t.reward : t.fail, t.house) || 'nothing happens'}.`, 7);
     if (won) sound(523, 0.3, 'triangle', 784, 0.12); else sound(220, 0.4, 'triangle', 150, 0.12);

@@ -27,7 +27,7 @@ function drawBlood({ house, x, z }) {
   houses[house].grudge = (houses[house].grudge ?? 0) + before - relation[house];
   popAt(x, 2.2, z, 'First blood', PALETTE.orange); sound(196, 0.35, 'sawtooth', 110, 0.1);
   note(`first blood with ${name} (${Math.round(before)} to ${Math.round(relation[house])})`);
-  chronicle.unshift({ t: time, head: 'First blood', lines: [['bad', `${name}: ${mood} → ${moodOf(house)}. It ${DEEDS[anger(house)]}`]] });
+  record('news', 'drop', 'First blood', `Your raiders attacked soldiers of ${name}.`, [['bad', `${name}: ${mood} → ${moodOf(house)}. It ${DEEDS[anger(house)]}`]]);
   announce('news', 'First blood', `Your raiders attacked soldiers of ${name}, so it is hostile now. It calms down once you leave it in peace.`, 7);
 }
 // Whom your towers and guards fight.

@@ -9,6 +9,7 @@ function update(dt) {
     else if (wasPressed('action')) closeCard(false);
     return;
   }
+  if (logOpen) { historyInput(); return; }
   handleInput();
   newsLeft -= dt;
   // Fast speeds take more steps, slow ones take shorter steps, so no step is ever longer than at 1×.
