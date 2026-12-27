@@ -152,6 +152,17 @@ function walk(u, x, z, dt, closeEnough = 0.05) {
   return d - step <= closeEnough;
 }
 
+// Whoever storms a castle need not stand at its gate: any wall close to it will do.
+const atWall = u => u.prey.type === KEEP_TYPE && dist(u, u.prey) < 4.5 && castleGap(u.prey.h, u).d < girth(u) + 0.35;
+// Nobody walks through a castle, or through the towers around it.
+function keepOutOfCastles(u) {
+  if (Math.abs(u.x) < 25) return;
+  const h = zoneOf(u), room = girth(u) + 0.15, { d, out } = castleGap(h, u);
+  if (d > 9) return;
+  if (!keeps[h].broken) for (const p of outworkSpots(h, keeps[h].level)) { const l = dist(u, p), near = room + 0.6; if (l < near && l > 1e-6) { u.x += (u.x - p.x) / l * (near - l); u.z += (u.z - p.z) / l * (near - l); } }
+  if (d < room) { u.x += out[0] * (room - d); u.z += out[1] * (room - d); }
+}
+
 function updateUnits(dt) {
   const before = units.map(u => shutOut(u) ? { u, x: u.x, z: u.z } : null), stood = units.map(u => ({ x: u.x, z: u.z }));
   const all = units;
@@ -173,7 +184,7 @@ function updateUnits(dt) {
       const gate = [GATE_TYPE, WATCH_TYPE, KEEP_TYPE].includes(u.prey.type);
       if (u.raid !== null && gate) drawBlood({ house: u.raid, x: u.x, z: u.z });
       if (!gate) u.siege += dt;
-      if (walk(u, u.prey.x, u.prey.z, dt, u.prey.size) && u.cool <= 0) {
+      if ((atWall(u) || walk(u, u.prey.x, u.prey.z, dt, u.prey.size)) && u.cool <= 0) {
         burst(u.prey.x + (random() - 0.5), 0.8, u.prey.z + (random() - 0.5), COLORS.stoneHex, 2, 1.6);
         u.cool = 0.8; u.lunge = 0.18; hurtBuilding(u.prey, u.dmg * Math.min(u.troops, RULES.front) * byDay(gate ? RULES.gateSiege : RULES.siege), u.house);      // the last blow at a castle takes the target away
       }
@@ -199,6 +210,7 @@ function updateUnits(dt) {
   }
   for (const b of before) if (b && inWalls(b.u) && !gateOf(b).broken) Object.assign(b.u, { x: b.x, z: b.z });      // nobody is pushed through a wall
   stood.forEach((from, i) => onDryLand(all[i], inWalls(from) ? all[i] : from));         // or into the river; `all` may have grown meanwhile
+  for (const u of units) keepOutOfCastles(u);
   units = units.filter(u => !u.dead);
 }
 
@@ -226,6 +238,8 @@ function followRoute(u, dt) {
   }
 }
 
+// Goods that float up over the place where you got them, one line for each.
+function popGoods(p, bundle) { for (const [i, r] of RESOURCES.filter(r => bundle[r]).entries()) popAt(p.x, 2 + i * 0.9, p.z, `+${bundle[r]} ${r}`, PALETTE.yellow); }
 // Raiders fill their bags once before they come home again, then storm the castle until they fall or it does. The army of a house storms it too.
 function arrive(u) {
   if (u.house === YOU && u.raid === null) { u.route = null; return; }
@@ -235,10 +249,11 @@ function arrive(u) {
   burst(u.x, 0.5, u.z, u.house === YOU ? COLORS.youHex : HOUSES[u.house].color, 5, 2);
   if (u.house !== YOU || friendly(u.raid) || u.bags) return;
   u.bags = true;
-  const castle = houses[u.raid], fallen = castle.might <= 0, loot = fallen ? 0 : Math.min(RULES.raidGold * u.troops, Math.floor(castle.store));
-  castle.store -= loot; gold += loot; score += loot * 2;
+  // What they carry is a bit of everything, in the same mix as it lies in the stores.
+  const fallen = houses[u.raid].might <= 0, all = goodsIn(u.raid), part = fallen || !all ? 0 : Math.min(1, RULES.bag * u.troops / all), bags = withinStock(u.raid, partOf(houses[u.raid].stock, part)), loot = RESOURCES.reduce((n, r) => n + (bags[r] ?? 0), 0);
+  stockUp(u.raid, bags, -1); gain(bags); score += loot * 2;
   report.row.landed[u.raid] += u.troops; report.row.loot[u.raid] += loot;
-  popAt(u.x, 2.2, u.z, loot ? '+' + loot : fallen ? 'Nobody left to rob' : 'The stores are empty', loot ? PALETTE.yellow : PALETTE.orange);
+  if (loot) popGoods(u, bags); else popAt(u.x, 2.2, u.z, fallen ? 'Nobody left to rob' : 'The stores are empty', PALETTE.orange);
   if (loot) sound(880, 0.07, 'triangle', 1250, 0.05); else sound(200, 0.12, 'triangle', 150, 0.05);
   const before = relation[u.raid], raided = houses[u.raid];
   shift(u.raid, -RULES.raidAnger * u.troops);

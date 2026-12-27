@@ -32,10 +32,10 @@ function draw(dt) {
   }
   for (const [name, m] of Object.entries(soldiers)) { m.count = name === 'pole' || name === 'flag' ? lead : shown; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
-  const counts = [0, 0, 0];
+  const counts = [0, 0, 0, 0];
   for (const s of shots) {
     const n = counts[s.kind]; if (n >= darts[s.kind].instanceMatrix.count) continue;
-    const k = Math.min(1, s.t / s.life), arc = s.kind === 2 ? 4.2 : s.kind === 0 ? 0.7 : 0;
+    const k = Math.min(1, s.t / s.life), arc = [0.7, 0, 4.2, 1.5][s.kind];
     const pos = q => [s.from.x + (s.x - s.from.x) * q, s.from.y + (0.5 - s.from.y) * q + Math.sin(q * Math.PI) * arc, s.from.z + (s.z - s.from.z) * q];
     const [x, y, z] = pos(k), [x2, y2, z2] = pos(k + 0.02);
     _e.set(-Math.atan2(y2 - y, Math.hypot(x2 - x, z2 - z)), Math.atan2(x2 - x, z2 - z), 0, 'YXZ');
@@ -213,7 +213,7 @@ function stackAt(p) {
   return tag?.unit ?? near(pickPlane(0.4) ?? p, 0.2) ?? near(p, 0.1);
 }
 function drawTags() {
-  const waiting = buildings.filter(b => (b.gather || b.inside) && b.ready <= 0);       // a barracks shows how full it is
+  const waiting = buildings.filter(b => b.inside && b.ready <= 0);       // a barracks that called its soldiers back shows how many are in
   const numbers = !showFlags ? [] : allBarracks().flatMap((b, n) => [{ b, number: n + 1, x: b.x, y: 2.3, z: b.z }, ...(b.inside ? [] : [{ b, number: n + 1, x: b.flag.position.x + 0.6, y: 2.9, z: b.flag.position.z }])]);
   const clocks = watch.filter(w => w.broken && w.back).map(w => ({ clock: `Back in ${clockText(Math.max(0, w.back - time) / RULES.pace)}`, house: w.h, x: w.x, y: 1.9, z: w.z }));      // the tower being rebuilt
   const loads = carts.filter(c => c.s >= 0).map(c => ({ clock: `${c.n} ${c.what}`, house: c.buy ? c.house : YOU, ...cartAt(c), y: 1.7 }));
@@ -222,7 +222,7 @@ function drawTags() {
     const tag = tags[i] ?? (tags[i] = { el: $('tags').appendChild(document.createElement('span')) });
     tag.unit = u.troops ? u : null;
     const inside = u.type !== undefined, size = inside || u.number || u.clock ? 0 : sizeOf(u);
-    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${u.inside ? stat(u, 'keeps') : u.gather}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
+    const text = u.clock ? u.clock : u.number ? String(u.number) : inside ? `${u.held} / ${stat(u, 'keeps')}k` : u.troops + 'k' + (u.each > RULES.soldierHp * 1.7 ? '++' : u.each > RULES.soldierHp * 1.2 ? '+' : ''), color = inside || u.number || u.house === YOU ? COLORS.youHex : HOUSES[u.house].color;
     if (tag.text !== text) tag.el.textContent = tag.text = text;
     if (tag.color !== color) tag.el.style.borderColor = tag.color = color;
     const look = (u.clock ? 'clock' : u.number ? 'number' : 'size' + size) + (selected?.type.id === 'barracks' && !u.clock && (u.number ? u.b === selected : inside ? u === selected : belongs(u, selected)) ? ' chosen' : '');

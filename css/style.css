@@ -24,7 +24,6 @@ body:not(.ingame) #hud { display: none; }
 .house .st { font-size: 12px; white-space: nowrap; }
 .house .war { font-size: 12px; color: var(--soft); white-space: nowrap; display: flex; justify-content: space-between; gap: 6px; }
 .house .war span { overflow: hidden; text-overflow: ellipsis; }
-.house .war b { font: 600 12px/1.3 var(--ui); color: var(--yellow); }
 .bar { position: relative; height: 10px; background: color-mix(in srgb, var(--foreground) 12%, var(--background)); border-radius: 2px; }
 .bar i { position: absolute; top: 0; bottom: 0; }
 .bar .fill { transition: left .5s, width .5s; }
@@ -78,8 +77,8 @@ body:not(.ingame) #hud { display: none; }
 #sel td { padding: 1px 0; } #sel td + td { text-align: right; white-space: nowrap; padding-left: 8px; } #sel .next { color: var(--green); font-weight: 600; }
 #sel div { display: flex; flex-direction: column; gap: 5px; }
 #sel button { text-align: left; display: flex; justify-content: space-between; }
-#sel .waits { display: grid; gap: 4px; padding: 2px 0; } #sel .waits > span + span { display: flex; gap: 4px; }
-#sel .waits button { flex: 1; justify-content: center; padding: 5px 0; } #sel .waits button.on { background: var(--accent); color: var(--background); border-color: var(--accent); }
+#sel .paths { font-size: 13px; padding: 3px 0 0; }
+#sel button.path { display: grid; grid-template-columns: 24px 1fr auto; gap: 1px 7px; white-space: nowrap; align-items: center; } #sel .path > svg { width: 24px; height: 24px; grid-row: 1 / 3; fill: currentColor; } #sel .path small { white-space: normal; grid-column: 2 / -1; font-size: 11.5px; line-height: 1.3; color: var(--soft); }
 #sel button[disabled] { opacity: .45; cursor: default; }
 #tasks { position: absolute; z-index: 2; left: 14px; width: 262px; padding: 4px 12px; pointer-events: auto; cursor: pointer; }
 .task { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 0; align-items: center; font-size: 13px; } .task + .task { border-top: 1px solid var(--line); }
@@ -91,6 +90,7 @@ body:not(.ingame) #hud { display: none; }
 #castle .crest svg { width: 58px; height: 68px; display: block; margin: 0 auto 6px; }
 #castle h3 { margin: 0; font: 600 22px/1.2 var(--head); }
 #castle p { margin: 3px 0 10px; font-size: 13px; line-height: 1.35; } #castle .ruler b { font: 600 15px/1.3 var(--serif); }
+#castle .goods { display: flex; justify-content: space-between; margin: 0 4px 9px; font-weight: 600; font-size: 14px; } #castle .goods[hidden] { display: none; } #castle .goods .good-icon { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
 #castle .mood { margin: 8px 0; }
 #castle table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; } #castle td { padding: 1px 0; } #castle td + td { text-align: right; }
 .house { pointer-events: auto; cursor: pointer; } .house.on b:first-child, .house:hover .row b { color: var(--accent); }
@@ -153,7 +153,7 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 #sides button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 #title .foot { margin: 14px 0 0; font-size: 14px; }
 #help table { margin: 12px auto; border-spacing: 18px 5px; font-size: 15px; text-align: left; }
-@media (max-height: 800px), (max-width: 1000px) { #sel .waits { grid-column: 1 / -1; font-size: 12px; } #sel table { margin-bottom: 6px; } #sel td { padding: 0; } #sel div { display: grid; grid-template-columns: 1fr 1fr; } #sel button { padding: 5px 7px; font-size: 12px; } }
+@media (max-height: 800px), (max-width: 1000px) { #sel .paths, #sel .path { grid-column: 1 / -1; } #sel .path small { display: none; } #sel table { margin-bottom: 6px; } #sel td { padding: 0; } #sel div { display: grid; grid-template-columns: 1fr 1fr; } #sel button { padding: 5px 7px; font-size: 12px; } }
 @media (max-height: 560px), (max-width: 1000px) {
   #houses { width: 176px; padding: 2px 8px; left: 6px; top: 6px; } .house { padding: 4px 0; grid-template-columns: 24px minmax(0, 1fr); gap: 1px 7px; } .house svg { width: 24px; height: 28px; } .house .war { display: none; } .house b { font-size: 13px; } .house .st { font-size: 11px; } .bar { height: 7px; }
   #top { top: 6px; left: calc(50% - 18px); gap: 9px; padding: 4px 10px; font-size: 13px; } #top b { font-size: 15px; } .stock .dim { font-size: 11px; } #story { display: none; } #right { top: 6px; right: 6px; padding: 4px 8px; font-size: 12px; }

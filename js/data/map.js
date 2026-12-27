@@ -17,7 +17,37 @@ const ARMS = [
 ].map(points => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110).map(p => ({ x: p.x, z: p.z })));
 // Halvern has the desert in the south west, Greymarch the snow in the north east, Thornspire the meadows in the south east and
 // Saltreach the warm coast in the north west.
-const CASTLES = [[-39, 23.9], [37.9, -25.4], [38.5, 24.6], [-39.6, -25.2]], SEA = [[-55.6, -26, 12.75, 13.5], [-68, -38, 22, 19], [-72, -17, 17, 15]];      // the sea is a few ovals: middle and half size
+const CASTLES = [[-42.7, 24.6], [38.3, -25.8], [40, 25.5], [-39.6, -25.2]], SEA = [[-55.6, -26, 12.75, 13.5], [-68, -38, 22, 19], [-72, -17, 17, 15]];      // the sea is a few ovals: middle and half size
+// The ground a castle covers, the same as its model stands on (buildCastle), so nobody walks through its walls. `turn` is how the model
+// is turned and `gate` the side its gate is on; a body is a circle of radius r, or a box from its left back to its right front corner.
+const CASTLE_SIZE = 1.05, CASTLE_BODY = [
+  { turn: 1.85, gate: 1, r: 4.7, front: 4.7 },
+  { turn: -0.5, gate: 1, box: [-5.35, -9, 5.35, 1.15], front: 1.15 },
+  { turn: 1.1, gate: -1, r: 3.6, front: 3.6 },
+  { turn: -1.95, gate: -1, box: [-3.7, -2, 3.7, 2.6], front: 2, mirror: -1 },
+];
+// A point beside the castle of h, `ahead` in front of its middle towards the gate and `aside` of it.
+function byCastle(h, ahead, aside = 0) {
+  const { turn, gate } = CASTLE_BODY[h], s = Math.sin(turn) * gate, c = Math.cos(turn) * gate;
+  return { x: CASTLES[h][0] + s * ahead + c * aside, z: CASTLES[h][1] + c * ahead - s * aside };
+}
+const CASTLE_GATES = CASTLES.map((_, h) => byCastle(h, CASTLE_BODY[h].front * CASTLE_SIZE));
+// How far p is from the walls of the castle of h, below zero inside, and the way out as [x, z].
+function castleGap(h, p) {
+  const { turn, r, box, mirror = 1 } = CASTLE_BODY[h], s = Math.sin(turn), c = Math.cos(turn), dx = p.x - CASTLES[h][0], dz = p.z - CASTLES[h][1];
+  const x = dx * c - dz * s, z = dx * s + dz * c, k = CASTLE_SIZE;
+  let d, nx, nz;
+  if (r) { const l = Math.hypot(x, z) || 1; d = l - r * k; nx = x / l; nz = z / l; }
+  else {
+    const [x0, z0, x1, z1] = (mirror < 0 ? [-box[2], box[1], -box[0], box[3]] : box).map(v => v * k), ox = x < x0 ? x - x0 : x > x1 ? x - x1 : 0, oz = z < z0 ? z - z0 : z > z1 ? z - z1 : 0;
+    if (ox || oz) { d = Math.hypot(ox, oz); nx = ox / d; nz = oz / d; }
+    else { const [least, a, b] = [[x - x0, -1, 0], [x1 - x, 1, 0], [z - z0, 0, -1], [z1 - z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; d = -least; nx = a; nz = b; }
+  }
+  return { d, out: [nx * c + nz * s, -nx * s + nz * c] };
+}
+// The towers a castle gets around it from level II on, clear of its road and its gate.
+const outworkSpots = (h, level) => Array.from({ length: [0, 5, 7][level] }, (_, i) => { const a = 0.3 + i / [0, 5, 7][level] * Math.PI * 2; return { x: CASTLES[h][0] + Math.cos(a) * 5, z: CASTLES[h][1] + Math.sin(a) * 5 }; })
+  .filter(p => dist(p, ARMS[h].at(-1)) > 2.6 && dist(p, ARMS[h].at(-6)) > 2.2 && dist(p, CASTLE_GATES[h]) > 2.8);
 const HALL = { x: 0, z: -3.5 };
 // Plots that hold something worth gathering, by the building that gathers it. All of them lie outside the wall.
 const NODES = {

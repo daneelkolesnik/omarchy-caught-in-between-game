@@ -2,6 +2,7 @@
 
 // ---- Buildings ------------------------------------------------------------------------
 function hurtBuilding(b, amount, by) {
+  if (b.dealt) b.dealt[by] = (b.dealt[by] ?? 0) + Math.min(amount, b.hp);
   b.hp -= amount; b.calm = 0; b.shaken = 0.15;
   if (random() < 0.25) noise(0.08, 0.07, 700);
   if (b.hp <= 0) destroy(b, by);
@@ -63,18 +64,41 @@ function updateGates(dt) {
 // Your raiders can tear them down for the spoils, and so can every army at war with the house. The house rebuilds them one at a time, from the castle outwards. Nobody
 // mans or rebuilds them once it has fallen.
 const watchHates = (h, u) => u.house === YOU ? u.raid === h && !friendly(h) : u.house !== h && !atTruce() && foes(h, u.house);
-const watchTier = i => Math.max(0, Math.min(2, Math.floor((time - i % 3 * 12) / RULES.storyLength * 3)));
+// The prize for a tower or a castle is split between everyone who struck it since it was last whole, by how much damage each did (`dealt`).
+// Whoever made peace with its house in the meantime is out, and their part goes to the others.
+function keepScores(b) {
+  if (b.hp >= b.max) { for (const by in b.dealt) delete b.dealt[by]; return; }
+  for (const by of Object.keys(b.dealt).map(Number)) if (by === YOU ? friendly(b.h) : !foes(by, b.h)) delete b.dealt[by];
+}
+// Whose part is how big, as [[who, part from 0 to 1], ...], the biggest first.
+function sharesOf(b, last) {
+  keepScores(b);
+  const all = Object.entries(b.dealt).map(([by, n]) => [Number(by), n]), sum = all.reduce((n, [, d]) => n + d, 0);
+  b.dealt = {};
+  return sum > 0 ? all.map(([by, n]) => [by, n / sum]).sort((a, b) => b[1] - a[1]) : [[last, 1]];
+}
+const partOfYours = shares => shares.find(([by]) => by === YOU)?.[1] ?? 0;
+const whoBroke = shares => list(shares.map(([by, part]) => `${by === YOU ? 'you' : HOUSES[by].name} (${Math.round(part * 100)}%)`), 'and');
+// The houses put their part into their stores, and you get yours. Returns what you got.
+function shareOut(prize, shares) {
+  for (const [by, part] of shares) if (by !== YOU && houses[by].might > 0) stockUp(by, partOf(prize, part));
+  const mine = partOf(prize, partOfYours(shares));
+  gain(mine);
+  return mine;
+}
 function fellWatch(w, by = YOU) {
-  const { name } = HOUSES[w.h], spoils = WATCH_TYPE.spoils[w.level], before = relation[w.h];
-  w.hp = 0; w.broken = true; w.back = 0;
-  burst(w.x, 1, w.z, COLORS.stoneHex, 18, 4); noise(0.4, by === YOU ? 0.3 : 0.12, 450);
-  if (by !== YOU) return note(`${HOUSES[by].name} tore down a watchtower of ${name}`);      // the spoils are theirs, and so is the anger
-  gain(spoils); score += 60 * (w.level + 1);
-  for (const [i, r] of RESOURCES.filter(r => spoils[r]).entries()) popAt(w.x, 2 + i * 0.9, w.z, `+${spoils[r]} ${r}`, PALETTE.yellow);
+  const { name } = HOUSES[w.h], before = relation[w.h];
+  w.hp = 0;
+  const shares = sharesOf(w, by), mine = partOfYours(shares), spoils = shareOut(WATCH_TYPE.spoils[w.level], shares);
+  w.broken = true; w.back = 0;
+  burst(w.x, 1, w.z, COLORS.stoneHex, 18, 4); noise(0.4, mine ? 0.3 : 0.12, 450);
+  if (!mine) return note(`${whoBroke(shares)} tore down a watchtower of ${name}`);      // none of the spoils are yours, and none of the anger
+  score += Math.round(60 * (w.level + 1) * mine);
+  popGoods(w, spoils);
   sound(523, 0.2, 'triangle', 784, 0.12);
-  shift(w.h, -RULES.watchAnger);
+  shift(w.h, -RULES.watchAnger * mine);
   houses[w.h].grudge = (houses[w.h].grudge ?? 0) + before - relation[w.h]; houses[w.h].quiet = 0;
-  note(`tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${costWords(spoils)}`);
+  note(`tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${mine < 1 ? `${whoBroke(shares)}, your part ` : ''}${costWords(spoils)}`);
 }
 function raiseWatch(w, level) { const was = w.max; w.level = level; w.max = stat(w, 'hp'); w.hp = w.broken ? w.max : w.hp + w.max - was; }
 // Only the innermost gap has a clock (`back`). If a tower nearer to the castle falls, the clock starts anew there.
@@ -90,76 +114,78 @@ function planRebuilding(dt) {
 }
 function updateWatch(dt) {
   planRebuilding(dt);
-  watch.forEach((w, i) => {
+  watch.forEach(w => {
+    keepScores(w);
     w.calm += dt; w.shaken = Math.max(0, (w.shaken ?? 0) - dt);
     if (houses[w.h].might <= 0) return;
     if (w.broken) {
       if (!w.back || time < w.back) return;
-      raiseWatch(w, watchTier(i)); w.broken = false; w.back = 0; w.calm = 99;
+      raiseWatch(w, fortified); w.broken = false; w.back = 0; w.calm = 99;
+      stockUp(w.h, RULES.watchCost, -1);
     } else if (w.calm > 8) {
-      if (w.level < watchTier(i)) raiseWatch(w, w.level + 1);
+      if (w.level < fortified) raiseWatch(w, w.level + 1);
       if (!lastWar) w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
     }
     if ((w.cool -= dt) > 0) return;
     let target = null, near = stat(w, 'range');
     for (const u of units) if (!u.dead && watchHates(w.h, u)) { const d = dist(w, u); if (d < near) { near = d; target = u; } }
     if (!target) { w.cool = 0.15; return; }
-    w.cool = stat(w, 'every');
-    shots.push({ kind: 0, by: w.h, from: { x: w.x, y: 2.6, z: w.z }, target, x: target.x, z: target.z, t: 0, life: near / 15, dmg: stat(w, 'dmg'), hits: 1 });
+    w.cool = stat(w, 'every') / crewOf(w.h);
+    shots.push({ kind: 0, by: w.h, from: { x: w.x, y: 2.6, z: w.z }, target, x: target.x, z: target.z, t: 0, life: near / 15, dmg: stat(w, 'dmg'), hits: stat(w, 'hits') });
   });
 }
 
 // ---- The castles --------------------------------------------------------------------------
-const newKeeps = () => HOUSES.map((_, h) => ({ id: 'keep' + h, h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z, type: KEEP_TYPE, level: 0, hp: KEEP_TYPE.hp[0], max: KEEP_TYPE.hp[0], broken: false, cool: 0, calm: 99, size: 1.2, ready: 0, readyFrom: 1 }));
+const newKeeps = () => HOUSES.map((_, h) => ({ id: 'keep' + h, h, ...CASTLE_GATES[h], type: KEEP_TYPE, level: fortified, hp: KEEP_TYPE.hp[fortified], max: KEEP_TYPE.hp[fortified], dealt: {}, broken: false, cool: 0, calm: 99, size: 1.2, ready: 0, readyFrom: 1 }));
+// Where its two ballistas stand: one on each side of the gate, high enough to shoot over it.
+const KEEP_TOWERS = CASTLES.map((_, h) => [-1, 1].map(s => ({ ...byCastle(h, CASTLE_BODY[h].front * 0.72, s * [2.5, 4.4, 1.2, 2.8][h]), y: [3.4, 4.3, 6, 3.6][h] })));
 const openToAttack = h => houses[h].might > 0 && watch.every(w => w.h !== h || w.broken);
 function updateKeeps(dt) {
   for (const k of keeps) {
+    keepScores(k);
     k.calm += dt; k.shaken = Math.max(0, (k.shaken ?? 0) - dt);
     if (houses[k.h].might <= 0) continue;
     if (k.calm > RULES.keepRest) {
-      if (k.level < watchTier(0)) raiseWatch(k, k.level + 1);
+      if (k.level < fortified) raiseWatch(k, k.level + 1);
       if (!lastWar) k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
     }
     if ((k.cool -= dt) > 0) continue;
-    const near = units.filter(u => u.storm && goalOf(u) === k.h && !u.dead && mayStorm(u, k.h) && dist(k, u) < k.type.range);
-    k.cool = near.length ? stat(k, 'every') : 0.15;
-    // It shoots from two towers at once, at two different stacks if it can.
-    if (near.length) for (const [i, target] of [near[0], near[1] ?? near[0]].entries()) shots.push({ kind: 0, by: k.h, from: { x: k.x + (i ? 1.4 : -1.4), y: 3.4, z: k.z }, target, x: target.x, z: target.z, t: 0, life: 0.2, dmg: stat(k, 'dmg'), hits: 1 });
+    const range = stat(k, 'range'), near = units.filter(u => u.storm && goalOf(u) === k.h && !u.dead && mayStorm(u, k.h) && dist(k, u) < range).sort((a, b) => b.troops - a.troops);
+    k.cool = near.length ? stat(k, 'every') / crewOf(k.h) : 0.15;
+    // Two bolts at once, one from each side of the gate, at two different stacks if it can.
+    if (near.length) KEEP_TOWERS[k.h].forEach((from, i) => {
+      const target = near[i] ?? near[0];
+      shots.push({ kind: 1, by: k.h, from, target, x: target.x, z: target.z, t: 0, life: dist(from, target) / 22, dmg: stat(k, 'dmg'), hits: stat(k, 'hits') });
+      burst(from.x, from.y, from.z, COLORS.stoneHex, 3, 1.2);
+    });
+    if (near.some(u => u.house === YOU)) sound(150, 0.14, 'sawtooth', 60, 0.08);
   }
 }
-// A house without a castle has no armies, no loot and no towers under repair, until the story brings it back.
+// A house without a castle has no armies, no goods and no towers under repair, until the story brings it back. Its stores go to those
+// who broke it, and it remembers whoever did most of it: `felled` is 'you' or 'war'.
 function fellKeep(k, by = YOU) {
-  if (by !== YOU) return lostToWar(k, by);
-  const h = k.h, house = houses[h], { name } = HOUSES[h], was = standing(), spoils = sumOf(k.type.spoils[k.level], { gold: Math.floor(house.store) });
-  const thankful = warsOf(h);
-  k.hp = 0; k.broken = true;
-  for (const t of ravens.tasks) if (t.foe === h) t.done = Math.max(t.done, t.need);      // more than any favour against it asked for
-  Object.assign(house, { before: house.might, might: 0, felled: 'you', store: 0 });
-  for (const f of thankful) cheer(f, RULES.keepCheer);
-  gain(spoils); score += 500 * (k.level + 1);
+  const h = k.h, house = houses[h], { name } = HOUSES[h], was = standing(), stores = withinStock(h, house.stock), thankful = warsOf(h);
+  k.hp = 0;
+  const shares = sharesOf(k, by), mine = partOfYours(shares), [lead] = shares[0], yours = lead === YOU, winner = yours ? 'You' : HOUSES[lead].name, spoils = shareOut(stores, shares);
+  k.broken = true;
+  if (yours) for (const t of ravens.tasks) if (t.foe === h) t.done = Math.max(t.done, t.need);      // more than any favour against it asked for
+  Object.assign(house, { before: house.might, might: 0, felled: yours ? 'you' : 'war', stock: { wood: 0, stone: 0, food: 0, gold: 0 } });
+  if (!yours) house.grudge = 0;
+  if (mine) { for (const f of thankful) cheer(f, RULES.keepCheer * mine); score += Math.round(500 * (k.level + 1) * mine); }
   disband(h);
   for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
-  noise(1.1, 0.4, 380); sound(130, 0.9, 'sawtooth', 50, 0.14); shake = Math.max(shake, 0.7);
+  noise(1.1, mine ? 0.4 : 0.3, 380); sound(130, 0.9, 'sawtooth', 50, mine ? 0.14 : 0.1); shake = Math.max(shake, mine ? 0.7 : 0.3);
   aimArmies();
-  const returns = planComeback(h), lines = [['good', `Plunder: ${costWords(spoils)}`], ...changes(was, [0, 0, 0, 0])];
-  if (thankful.length) lines.push(['good', `${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`]);
-  record('news', 'ruin', `You broke ${name}`, `Your soldiers tore down the castle of ${name}.`, lines);
-  openCard({ kind: 'news', head: `${name} is broken`, body: `Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`, picture: ['ruin', h], lines });
-  note(`broke the castle of ${name}: ${costWords(spoils)}`);
-}
-// Another house broke it: the plunder is theirs, and whoever comes back has no quarrel with you.
-function lostToWar(k, by) {
-  const h = k.h, house = houses[h], { name } = HOUSES[h], winner = HOUSES[by].name, was = standing();
-  k.hp = 0; k.broken = true;
-  Object.assign(house, { before: house.might, might: 0, felled: 'war', store: 0, grudge: 0 });
-  disband(h);
-  for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
-  noise(0.9, 0.3, 380); sound(130, 0.9, 'sawtooth', 50, 0.1); shake = Math.max(shake, 0.3);
-  aimArmies();
-  const returns = planComeback(h), lines = changes(was, [0, 0, 0, 0]);
-  record('news', 'ruin', `${winner} broke ${name}`, `The army of ${winner} tore down the castle of ${name}.`, lines);
-  openCard({ kind: 'news', head: `${winner} breaks ${name}`, body: `The army of ${winner} stood before the castle until its gate gave way. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, picture: ['ruin', h], lines });
-  note(`${winner} broke the castle of ${name}`);
+  const returns = planComeback(h), lines = [];
+  if (mine) lines.push(['good', `Your part of the stores${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`]);
+  for (const [who, part] of shares) if (who !== YOU) lines.push(['plain', `${HOUSES[who].name} gets ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`]);
+  lines.push(...changes(was, [0, 0, 0, 0]));
+  if (mine && thankful.length) lines.push(['good', `${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`]);
+  record('news', 'ruin', `${winner} broke ${name}`, yours ? `Your soldiers tore down the castle of ${name}.` : `The army of ${winner} tore down the castle of ${name}${mine ? ', with your help' : ''}.`, lines);
+  openCard({ kind: 'news', head: yours ? `${name} is broken` : `${winner} breaks ${name}`, picture: ['ruin', h], lines, body: yours
+    ? `Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`
+    : `The army of ${winner} stood before the castle until its gate gave way${mine ? ', and your soldiers stood beside it' : ''}. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}` });
+  note(`the castle of ${name} fell to ${whoBroke(shares)}${mine ? `, your part ${costWords(spoils)}` : ''}`);
 }
 // Its soldiers scatter, and yours turn back home.
 function disband(h) {
@@ -170,7 +196,7 @@ function disband(h) {
 }
 function restoreKeep(h) {
   const k = keeps[h];
-  k.broken = false; k.level = watchTier(0); k.max = stat(k, 'hp'); k.hp = k.max; k.calm = 99;
+  k.broken = false; k.level = fortified; k.max = stat(k, 'hp'); k.hp = k.max; k.calm = 99; k.dealt = {};
   houses[h].felled = null;
 }
 
@@ -239,7 +265,7 @@ function updateBuildings(dt) {
       if (fed && soldiersOf(b) < stat(b, 'keeps') && (b.train -= dt) <= 0) {
         b.train = stat(b, 'trains'); b.held++; fed = canFeedMore();
       }
-      if (b.held >= b.gather && !b.inside) release(b);
+      if (!b.inside) release(b);
       follow(b);
     }
     if (!b.type.tower) continue;
@@ -263,6 +289,7 @@ function updateBuildings(dt) {
     if (!target) { b.cool = 0.1; continue; }
     b.cool = stat(b, 'every'); b.angle = Math.atan2(target.x - b.x, target.z - b.z); b.kick = 1;
     const d = dist(b, target), from = { x: b.x, y: 2.1 + b.level * 0.25, z: b.z };
+    if (b.type.id === 'tower') { shots.push({ kind: 3, from, target, x: target.x, z: target.z, t: 0, life: 0.25 + d / 11, dmg: stat(b, 'dmg'), hits: stat(b, 'hits') }); noise(0.05, 0.05, 900); }
     if (b.type.id === 'archer') { shots.push({ kind: 0, from, target, x: target.x, z: target.z, t: 0, life: d / 15, dmg: stat(b, 'dmg'), hits: stat(b, 'hits') }); noise(0.04, 0.05, 5200); }
     if (b.type.id === 'ballista') { shots.push({ kind: 1, from, target, x: target.x, z: target.z, t: 0, life: d / 22, dmg: stat(b, 'dmg'), hits: stat(b, 'hits') }); sound(170, 0.12, 'sawtooth', 70, 0.07); }
     if (b.type.id === 'mangonel') {
@@ -282,13 +309,16 @@ function updateShots(dt) {
     if (s.kind === 2) {
       burst(s.x, 0.2, s.z, COLORS.stoneHex, 9, 3); noise(0.2, 0.12, 380);
       for (const u of units) if (isThreat(u) && dist(u, s) < 1.33 + girth(u)) hitStack(u, s.dmg, s.hits);
-    } else if (s.kind === 0) { if (s.target) hitStack(s.target, s.dmg, s.hits, s.by); }
+    } else if (s.kind === 0 || s.kind === 3) {      // an arrow, or a rock from a simple tower
+      if (s.kind === 3) burst(s.x, 0.4, s.z, COLORS.stoneHex, 3, 1.6);
+      if (s.target) hitStack(s.target, s.dmg, s.hits, s.by);
+    }
     else {
       const dx = s.x - s.from.x, dz = s.z - s.from.z, d = Math.hypot(dx, dz) || 1;     // through the line behind the target
       for (const u of units) {
-        if (!isThreat(u)) continue;
+        if (s.by === undefined ? !isThreat(u) : u.dead || !watchHates(s.by, u)) continue;
         const along = ((u.x - s.from.x) * dx + (u.z - s.from.z) * dz) / d, off = Math.abs((u.x - s.from.x) * dz - (u.z - s.from.z) * dx) / d;
-        if (along > d - 0.5 && along < d + 3 && off < 0.28 + girth(u)) hitStack(u, s.dmg, s.hits);
+        if (along > d - 0.5 && along < d + 3 && off < 0.28 + girth(u)) hitStack(u, s.dmg, s.hits, s.by);
       }
     }
   }

@@ -13,7 +13,9 @@ const RULES = {
   grievance: 90,             // seconds after news angers a house in which nothing you do can calm it
   friendlyAt: 30, hostileAt: -30, towersAt: -55, everythingAt: -80,   // where a relation changes behaviour
   swornFloor: 40,            // the house you swore to never drops below this
-  raidGold: 10, store: 140, refill: 0.6,   // gold one thousand raiders can carry off, what a castle holds, and what it regains a second
+  // Every castle has stores of its own, see `stock` in HOUSES. bag: goods one thousand raiders carry off · restock: seconds in which its
+  // land brings that much again, half as fast in a war · growth: how much more it keeps by the last day · watchCost: a rebuilt watchtower
+  bag: 10, restock: 300, growth: 0.8, watchCost: { wood: 20, stone: 20 },
   raidAnger: 2.2, raidCheer: 0.6,   // per thousand that reaches a castle
   firstBlood: -40,           // where a neutral house lands once your raiders fight its soldiers
   forgetAfter: 20, forget: 0.2,   // this long after the last raid or fight with raiders, a house forgives that much raid anger a second
@@ -36,7 +38,7 @@ const RULES = {
   // and food are the prices at the hall, at once and from nobody in particular. The houses reckon with what a lot is worth: see `sells`
   // and `buys` in HOUSES. friend, neutral: what they ask and give, compared to that. Every lot you sell lowers their price by `cheaper`.
   trade: { lot: 40, wood: 60, stone: 75, food: 50, dearer: 0.25, calmsIn: 30, worth: { wood: 45, stone: 55, food: 35 }, friend: [0.9, 1.1], neutral: [1.15, 0.9], cheaper: 0.15 },
-  weary: [450, 0.4],         // in the last war the houses run out of people: over this many seconds their armies shrink to this share
+  weary: [200, 0.3],         // in the last war the houses run out of people: over this many seconds their armies shrink to this share
   famine: 1.6, cartSpeed: 3,  // how much dearer food is after a bad harvest, and how fast a cart drives; soldiers walk at soldierSpeed
   repair: { gate: [60, 110, 180], hall: [200, 300, 420], worth: 0.7, calm: 4 },   // gold for mending all of it, for a building the share of its price, and the seconds without a blow it needs
   firstMarch: 38,            // seconds of quiet before the first armies leave
@@ -44,7 +46,6 @@ const RULES = {
   moveCost: 0.2, sellBack: 0.6,
   soldierHp: 12, soldierDmg: 2.2,   // one thousand, whoever they serve: 1k is worth 1k all war long
   every: [44, -6],           // seconds between two armies of a house, times its own `haste`. How big they are is in HOUSES
-  gather: [0, 3, 6, 8, 12, 16],   // how many thousand a barracks can wait for, up to what it keeps, before it opens its doors; 0 sends everyone out at once
 };
 
 // Three values in a list are levels I, II and III; see stat(). Every upgrade also adds reach and strength.
@@ -52,9 +53,7 @@ const RULES = {
 // hits: thousands of a stack one shot lands on · boost, heal: a beacon's help · keeps: thousands of its soldiers alive
 // at once · trains: seconds for one thousand · skill: how tough they are · brings: goods a second, `from` a plot in NODES · food: food a second
 const BUILDINGS = [
-  { id: 'archer',   name: 'Archers',  cost: [{ wood: 40, gold: 5 }, { wood: 20, stone: 35, gold: 20 }, { stone: 65, gold: 50 }],                hp: [180, 400, 900],  range: 4.7, dmg: 1.55, every: [0.55, 0.34, 0.23], hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
-  { id: 'ballista', name: 'Ballista', cost: [{ wood: 75, gold: 15 }, { wood: 35, stone: 50, gold: 35 }, { stone: 95, gold: 80 }],              hp: [165, 370, 830],  range: 7.6, dmg: 4, every: 1.9,  hits: [3, 5, 7], tower: true, about: 'Long reach, pierces every army in line' },
-  { id: 'mangonel', name: 'Mangonel', cost: [{ wood: 75, stone: 25, gold: 10 }, { wood: 40, stone: 70, gold: 35 }, { stone: 115, gold: 90 }], hp: [165, 370, 830],  range: 6.2, dmg: [2.2, 3.4, 5.2], every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
+  { id: 'tower',    name: 'Tower',    cost: [{ wood: 40, gold: 5 }],                hp: [180],  range: 4.7, dmg: 3.1, every: 1.1, hits: 1, tower: true, about: 'Throws rocks, each hits 1k. At level II it becomes archers, a ballista or a mangonel' },
   { id: 'tar',      name: 'Tar pit',  cost: [{ wood: 40, stone: 20 }, { wood: 20, stone: 40, gold: 20 }, { stone: 60, gold: 55 }],             hp: [200, 440, 1000],  range: 3.5, dmg: [0.15, 0.25, 0.37], every: 0.5, tower: true, about: 'Slows and burns whole armies near it' },
   { id: 'beacon',   name: 'Beacon',   cost: [{ wood: 60, stone: 10, gold: 5 }, { wood: 30, stone: 45, gold: 30 }, { stone: 70, gold: 70 }],     hp: [150, 340, 760],  range: 4.6, boost: [1.35, 1.5, 1.65], heal: [1, 1.6, 2.4], tower: true, about: 'Towers near it shoot faster, everyone and every gate heals' },
   { id: 'farm',     name: 'Farm',     cost: [{ wood: 45 }, { wood: 45, stone: 20, gold: 10 }, { wood: 40, stone: 50, gold: 35 }],               hp: 60,  food: [0.6, 1, 1.5], about: 'Steady food for your soldiers, and for gifts' },
@@ -63,18 +62,27 @@ const BUILDINGS = [
   { id: 'lumber',   name: 'Lumber camp', cost: [{ wood: 35 }, { wood: 40, stone: 25, gold: 5 }, { stone: 55, gold: 35 }],                      hp: 60,  brings: [0.9, 1.45, 2.2], from: 'wood', about: 'Steady wood, only in a forest' },
   { id: 'quarry',   name: 'Quarry',   cost: [{ wood: 60 }, { wood: 50, stone: 30, gold: 10 }, { wood: 30, stone: 65, gold: 45 }],               hp: 75,  brings: [0.7, 1.15, 1.75], from: 'stone', about: 'Steady stone, only on grey rock' },
 ];
+// What a tower can become at level II, in the order of the keys U, I and O. From then on it is a building of its own kind, and level III
+// makes it stronger. There is no level I of these.
+const BRANCHES = [
+  { id: 'archer',   name: 'Archers',  cost: [null, { wood: 20, stone: 35, gold: 20 }, { stone: 65, gold: 50 }],    hp: [180, 400, 900],  range: 4.7, dmg: 1.55, every: [0.55, 0.34, 0.23], hits: 1, tower: true, about: 'Quick arrows, each hits 1k' },
+  { id: 'ballista', name: 'Ballista', cost: [null, { wood: 65, stone: 50, gold: 45 }, { stone: 95, gold: 80 }],    hp: [165, 370, 830],  range: 7.6, dmg: 4, every: 1.9,  hits: [3, 5, 7], tower: true, about: 'Long reach, pierces every army in line' },
+  { id: 'mangonel', name: 'Mangonel', cost: [null, { wood: 70, stone: 85, gold: 40 }, { stone: 115, gold: 90 }],   hp: [165, 370, 830],  range: 6.2, dmg: [2.2, 3.4, 5.2], every: 2.6,  hits: 6, tower: true, about: 'Stones that hit up to 6k of an army at once' },
+];
+const [ARCHERS, BALLISTA] = BRANCHES;
 // The town hall stands from the start. Nothing can be upgraded past its level, so it opens each tier for the whole town.
 // builds: seconds an upgrade takes, and only then the new tier opens
 const HALL_TYPE = { id: 'hall', name: 'Town hall', cost: [null, { wood: 90, stone: 50, gold: 50 }, { wood: 120, stone: 190, gold: 200 }], hp: [700, 1500, 3000], food: [0.8, 1.2, 1.6], builds: 10, about: 'Opens the next level for everything you own' };
 // The four passages in the wall are open until you build a gate in them. One that falls is gone, and starts again at level I.
 const GATE_TYPE = { id: 'gate', name: 'Gate', cost: [{ wood: 55, stone: 20 }, { wood: 60, stone: 80, gold: 15 }, { stone: 170, gold: 90 }], hp: [600, 1250, 2400], heals: [0.012, 0.015, 0.018], about: 'Lets friends and neutrals through and holds everyone hostile' };
-// The watchtowers of the houses. They shoot at whoever that house is at war with, and at your raiders. They grow a level
-// with each third of the war. spoils: what your raiders send home when they tear one down.
-const WATCH_TYPE = { id: 'watch', name: 'Watchtower', hp: [170, 320, 560], range: 5.5, dmg: 1.75, every: [0.85, 0.62, 0.46], spoils: [{ wood: 25, gold: 30 }, { wood: 30, stone: 25, gold: 50 }, { wood: 30, stone: 40, gold: 80 }] };
+// The watchtowers of the houses are archers like yours. They shoot at whoever that house is at war with, and at your raiders. They and the
+// castles start at level II, and the news raises all of them to level III once (`fortify` in a beat). spoils: what one is worth to
+// those who tear it down.
+const WATCH_TYPE = { id: 'watch', name: 'Watchtower', hp: ARCHERS.hp, range: ARCHERS.range, dmg: ARCHERS.dmg, every: ARCHERS.every, hits: ARCHERS.hits, spoils: [null, { wood: 30, stone: 25, gold: 50 }, { wood: 30, stone: 40, gold: 80 }] };
 // The castles. Raiders and armies at war with the house can hurt them, but only while none of the three watchtowers stands.
-// They shoot from two towers at whoever storms them: `dmg` and `every` are those of one.
-const KEEP_TYPE = { id: 'keep', name: 'Castle', hp: [1200, 1700, 2600], range: 5, dmg: 1.75, every: [0.45, 0.34, 0.26], spoils: [{ wood: 60, stone: 40, gold: 120 }, { wood: 60, stone: 80, gold: 180 }, { wood: 80, stone: 120, gold: 250 }] };
-const TYPE = Object.fromEntries([...BUILDINGS, GATE_TYPE].map(b => [b.id, b]));
+// A castle has two ballistas like yours, at whoever storms it. Whoever breaks it gets everything in its stores.
+const KEEP_TYPE = { id: 'keep', name: 'Castle', hp: [null, 1000, 1300], range: BALLISTA.range, dmg: BALLISTA.dmg, every: BALLISTA.every, hits: BALLISTA.hits };
+const TYPE = Object.fromEntries([...BUILDINGS, ...BRANCHES, GATE_TYPE].map(b => [b.id, b]));
 const STRENGTH = [1, 1.5, 2.1], REACH = [1, 1.08, 1.16];      // strength and reach at each level
 const stat = ({ type, level }, key) => key === 'hp' && !Array.isArray(type.hp) ? type.hp * STRENGTH[level] : key === 'range' ? type.range * REACH[level] : Array.isArray(type[key]) ? type[key][level] : type[key];
 const RESOURCES = ['wood', 'stone', 'food', 'gold'];
@@ -90,12 +98,13 @@ const BOND_WAR = -70, BOND_PEACE = -15;      // a war pushes it down to this, an
 // compared to the others. The war grows by numbers alone, and each house in its own way:
 //   Halvern buys a big army at once, but gold does not raise sons · Greymarch starts modest and keeps growing
 //   Thornspire has only its sworn few, until the news brings it a foreign army · Saltreach sends small bands, often
+// stock: what lies in its castle on day one, and what its land brings again when it is spent or robbed
 // sells, buys: goods it trades, and for what part of their worth. A house buys for less than anyone sells, so nobody gets rich by
 // carting goods in a circle · market: what its traders say
 // rulers: who sits in the castle, as [name, title]. The story moves on to the next one with `ruler`.
 const HOUSES = [
-  { name: 'Halvern',    color: PALETTE.yellow,  marches: 1, rival: 1, column: [11, 12], haste: 1.05, sells: { stone: 1 }, buys: { food: 0.62, wood: 0.62 }, market: 'The desert gives sandstone and nothing to eat. Its traders pay better than anyone.', rulers: [['Odile', 'Queen Regent'], ['Tancred', 'Cousin of the dead regent']], card: 'The queen regent, rich and hated. At war with Greymarch from the first day, and Thornspire wants its throne.' },
-  { name: 'Greymarch',  color: PALETTE.blue,    marches: 0, rival: 0, column: [8, 18], haste: 1.1, sells: { stone: 0.8 }, buys: { food: 0.5, wood: 0.5 }, market: 'The mountains have more stone than anyone could stack, and a long winter to feed people through.', rulers: [['Edda Rusk', 'Marshal of the Wall Fort']], card: 'The old wall fort of the north. Slow to anger, and already at war with Halvern.' },
-  { name: 'Thornspire', color: SOOT,            marches: null, rival: 0, column: [4, 14], haste: 1, sells: { food: 0.8 }, buys: { stone: 0.5, wood: 0.5 }, market: 'The meadows feed half the realm. An exile with a claim is always building something.', rulers: [['Isaura', 'The exiled heir']], card: 'The exiled heir and her sworn few. At peace for now, with a claim on Halvern and Saltreach watching.' },
-  { name: 'Saltreach',  color: PALETTE.red,     marches: null, rival: 2, column: [5, 11], haste: 0.7, sells: { wood: 0.8 }, buys: { food: 0.5, stone: 0.5 }, market: 'Ship timber, straight and dry. Nobody asks whose ships it came from.', rulers: [['Dunstan Marr', 'High Captain of the Coast']], card: 'Raiders of the drowned coast. At peace today, no friend of Thornspire, and for sale tomorrow.' },
+  { name: 'Halvern',    color: PALETTE.yellow,  marches: 1, rival: 1, column: [11, 12], haste: 1.05, stock: { wood: 30, stone: 90, food: 40, gold: 180 }, sells: { stone: 1 }, buys: { food: 0.62, wood: 0.62 }, market: 'The desert gives sandstone and nothing to eat. Its traders pay better than anyone.', rulers: [['Odile', 'Queen Regent'], ['Tancred', 'Cousin of the dead regent']], card: 'The queen regent, rich and hated. At war with Greymarch from the first day, and Thornspire wants its throne.' },
+  { name: 'Greymarch',  color: PALETTE.blue,    marches: 0, rival: 0, column: [8, 18], haste: 1.1, stock: { wood: 60, stone: 140, food: 50, gold: 70 }, sells: { stone: 0.8 }, buys: { food: 0.5, wood: 0.5 }, market: 'The mountains have more stone than anyone could stack, and a long winter to feed people through.', rulers: [['Edda Rusk', 'Marshal of the Wall Fort']], card: 'The old wall fort of the north. Slow to anger, and already at war with Halvern.' },
+  { name: 'Thornspire', color: SOOT,            marches: null, rival: 0, column: [4, 14], haste: 1, stock: { wood: 60, stone: 40, food: 150, gold: 70 }, sells: { food: 0.8 }, buys: { stone: 0.5, wood: 0.5 }, market: 'The meadows feed half the realm. An exile with a claim is always building something.', rulers: [['Isaura', 'The exiled heir']], card: 'The exiled heir and her sworn few. At peace for now, with a claim on Halvern and Saltreach watching.' },
+  { name: 'Saltreach',  color: PALETTE.red,     marches: null, rival: 2, column: [5, 11], haste: 0.7, stock: { wood: 140, stone: 30, food: 60, gold: 90 }, sells: { wood: 0.8 }, buys: { food: 0.5, stone: 0.5 }, market: 'Ship timber, straight and dry. Nobody asks whose ships it came from.', rulers: [['Dunstan Marr', 'High Captain of the Coast']], card: 'Raiders of the drowned coast. At peace today, no friend of Thornspire, and for sale tomorrow.' },
 ];

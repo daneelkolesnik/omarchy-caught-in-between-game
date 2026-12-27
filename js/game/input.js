@@ -22,7 +22,7 @@ function handleInput() {
   if (wasPressed('release')) { if (viewed !== null) sendRaven(viewed); else command('release'); }
   if (wasPressed('recall')) command('recall');
   if (wasPressed('repair')) command('repair');
-  if (wasPressed('upgrade')) command('upgrade');
+  for (const key of ['upgrade', 'branch2', 'branch3']) if (wasPressed(key)) command(key);
   if (wasPressed('move')) { if (viewed !== null) openTrade(viewed); else command('move'); }
   if (wasPressed('sell')) command('sell');
   if (wasPressed('castle')) viewCastle(viewed === null ? 0 : viewed < 3 ? viewed + 1 : null);
@@ -85,11 +85,12 @@ function act() {
 }
 function refuse(p, text) { popAt(p.x, 1.2, p.z, text, PALETTE.red); sound(140, 0.12, 'square', 100, 0.05); }
 
-const waitChoices = b => RULES.gather.filter(n => n <= stat(b, 'keeps'));
 const needsHall = b => b !== hall && !b.broken && b.level >= hallTier();
-const upgradeCost = b => b.type.cost?.[b.broken ? 0 : b.level + 1] ?? null, moveFee = b => partOf(b.spent, RULES.moveCost), sellGain = b => partOf(b.spent, RULES.sellBack);
+// A simple tower can become any of BRANCHES, `path` says which. Everything else only grows.
+const nextType = (b, path = 0) => b.type === TYPE.tower ? BRANCHES[path] : path ? null : b.type;
+const upgradeCost = (b, path = 0) => nextType(b, path)?.cost?.[b.broken ? 0 : b.level + 1] ?? null, moveFee = b => partOf(b.spent, RULES.moveCost), sellGain = b => partOf(b.spent, RULES.sellBack);
 const notEnough = cost => 'Not enough ' + list(lacking(cost), 'and');
-function command(what, value) {
+function command(what) {
   let b = selected;
   if (what === 'flag' && b?.type.id !== 'barracks') b = selected = buildings.find(o => o.type.id === 'barracks') ?? selected;
   if (b) viewed = null;
@@ -97,27 +98,21 @@ function command(what, value) {
   if (what === 'repair') return repair(b);
   if (b === hall && what !== 'upgrade') { if (what === 'gather') buyLot('wood'); if (what === 'release') buyLot('stone'); if (what === 'move') buyLot('food'); return; }
   if (what === 'flag' && b.type.id === 'barracks') mode = { kind: 'flag', b };
-  if (what === 'gather' && b.type.id === 'barracks') {
-    const choices = waitChoices(b);
-    b.gather = value ?? choices[(choices.indexOf(b.gather) + 1) % choices.length];
-    if (/ (waits for \d+k|sends everyone at once)$/.test(report.notes.at(-1)) && report.notes.at(-1).includes(` ${label(b)} `)) report.notes.pop();   // only the last word counts
-    note(`${label(b)} ${b.gather ? `waits for ${b.gather}k` : 'sends everyone at once'}`); sound(620, 0.04, 'triangle', 700, 0.06);
-  }
-  if (what === 'release' && b.type.id === 'barracks') {
-    if (!b.held) return refuse(b, 'Nobody inside');
-    note(`${label(b)} sends ${b.held}k out early`); b.inside = false; release(b); sound(392, 0.12, 'sawtooth', 587, 0.08);
-  }
   if (what === 'recall' && b.type.id === 'barracks') recall(b);
   if (what === 'move' && b.type.tower) mode = { kind: 'move', b };
   if (what === 'sell' && b.type === GATE_TYPE) { if (!b.broken) { note(`sold ${label(b)}`); gain(sellGain(b)); openPassage(b); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); noise(0.2, 0.15, 600); } return; }
   if (what === 'sell') { note(`sold ${label(b)}`); gain(sellGain(b)); burst(b.x, 0.5, b.z, COLORS.stoneHex, 10, 2.5); removeBuilding(b); noise(0.2, 0.15, 600); }
   if (what === 'upgrade' && b.type === GATE_TYPE && b.broken) return raiseGate(b);
-  if (what === 'upgrade') {
-    const cost = upgradeCost(b);
+  const path = ['upgrade', 'branch2', 'branch3'].indexOf(what);
+  if (path >= 0) {
+    const cost = upgradeCost(b, path), into = nextType(b, path);
     if (cost === null || b.ready > 0 || b.broken) return;
     if (needsHall(b)) return refuse(b, `Needs town hall ${['I', 'II', 'III'][b.level + 1]}`);
     if (!canPay(cost)) return refuse(b, notEnough(cost));
-    pay(cost); b.spent = sumOf(b.spent, cost); b.level++; if (b.model) dress(b); note(`upgraded ${label(b)} to ${['I', 'II', 'III'][b.level]}`);
+    const old = label(b);
+    pay(cost); b.spent = sumOf(b.spent, cost); b.level++;
+    note(into === b.type ? `upgraded ${old} to ${['I', 'II', 'III'][b.level]}` : `turned ${old} into ${into.name} II`);
+    b.type = into; if (b.model) dress(b);
     const max = stat(b, 'hp'); b.hp += max - b.max; b.max = max; b.readyFrom = b.ready = b.type.builds ?? 1.2;
     sound(440, 0.15, 'triangle', 880, 0.12);
   }

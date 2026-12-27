@@ -2,6 +2,7 @@
 
 // ---- The buildings, one look for each level --------------------------------------------------------
 // Level I is timber, II is stone, III is pale stone with gold. A level changes the shape too, so it can be told from afar.
+// Towers have one shape at level I and three from level II on, see BRANCHES.
 // `userData`: `top` turns to its target, `arm` throws, `glow` flickers. Everything on a plot stays within 0.85 of its middle.
 const goldTrim = () => mat(PALETTE.yellow, dark ? 0.8 : 0.15);
 const yours = () => mat(COLORS.you), timber = () => mat(COLORS.wood), shade = () => mat(COLORS.shade);
@@ -27,13 +28,23 @@ const merlons = (g, m, n, r, y, k = 0.2) => around(n, r, (x, z, a) => box(g, m, 
 const logs = (g, x, z, rows) => rows.forEach((n, row) => { for (let i = 0; i < n; i++) put(g, geo('Cylinder', 0.12, 0.12, 0.95, 7), paleWood(), x + (i - (n - 1) / 2) * 0.25, 0.12 + row * 0.22, z).rotation.x = Math.PI / 2; });
 
 const models = {
-  archer(level = 0) {
+  // A simple tower: a lookout on a timber frame, with a pile of rocks to throw.
+  tower() {
+    const g = new THREE.Group(), w = timber(), top = new THREE.Group(), arm = new THREE.Group();
+    scaffold(g, w, 0.6, 0.48, 1.25);
+    for (const s of [-1, 1]) { box(g, w, 1.2, 0.26, 0.07, 0, 1.37, s * 0.58); box(g, w, 0.07, 0.26, 1.2, s * 0.58, 1.37, 0); }
+    for (const [x, y, z, k] of [[-0.36, 1.45, -0.34, 0.15], [-0.14, 1.44, -0.42, 0.13], [-0.4, 1.44, -0.1, 0.13], [-0.28, 1.62, -0.26, 0.13]]) put(g, geo('Dodecahedron', k, 0), mat(COLORS.stone), x, y, z, x * 9);
+    for (const [x, z, k] of [[0.72, 0.6, 0.15], [0.56, 0.76, 0.12], [-0.7, 0.66, 0.13]]) put(g, geo('Dodecahedron', k, 0), mat(COLORS.stone), x, k * 0.6, z, x);
+    top.position.y = 1.37; g.add(top); g.userData.top = top;
+    drum(top, yours(), 0.13, 0.22, 0.5, 0, 0, 0, 6); put(top, geo('Sphere', 0.14, 7, 5), mat(mix(PALETTE.foreground, COLORS.stone, 0.4)), 0, 0.62, 0);
+    arm.position.set(0.18, 0.42, 0); top.add(arm); g.userData.arm = arm;
+    box(arm, yours(), 0.08, 0.42, 0.08, 0, 0, 0); put(arm, geo('Dodecahedron', 0.13, 0), mat(COLORS.stone), 0, 0.5, 0);
+    banner(g, COLORS.you, 0.52, 1.4, -0.52, 0.5);
+    return g;
+  },
+  archer(level = 1) {
     const g = new THREE.Group(), s = frameOf(level), w = timber();
-    if (level === 0) {
-      scaffold(g, w, 0.58, 0.4, 1.35);
-      for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(g, w, 0.07, 0.6, 0.07, x * 0.48, 1.45, z * 0.48);
-      roof(g, yours(), 0.86, 0.5, 0, 2.02, 0, 4, Math.PI / 4);
-    } else if (level === 1) {
+    if (level === 1) {
       drum(g, s, 0.5, 0.66, 1.75, 0, 0, 0, 8); drum(g, w, 0.74, 0.58, 0.24, 0, 1.75, 0, 8);
       around(4, 0.54, (x, z) => box(g, w, 0.09, 0.5, 0.09, x, 1.98, z), 0.78); roof(g, yours(), 0.88, 0.78, 0, 2.45, 0, 8);
       box(g, windows(), 0.14, 0.3, 0.06, 0, 0.95, 0.56);
@@ -44,28 +55,24 @@ const models = {
     }
     return g;
   },
-  ballista(level = 0) {
-    const g = new THREE.Group(), w = timber(), s = frameOf(level), top = new THREE.Group(), high = [0.95, 1.55, 2.05][level], k = [0.9, 1, 1.18][level];
-    if (level === 0) scaffold(g, w, 0.6, 0.5, 0.85);
-    else {
-      box(g, s, 1.15, high - 0.2, 1.15, 0, 0, 0); box(g, shade(), 1.35, 0.2, 1.35, 0, high - 0.2, 0);
-      if (level === 1) box(g, windows(), 0.3, 0.3, 0.06, 0, 0.6, 0.57);
-      else { box(g, s, 1.5, 0.55, 1.5, 0, 0, 0); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { box(g, s, 0.3, high + 0.32, 0.3, x * 0.62, 0, z * 0.62); gem(g, x * 0.62, high + 0.43, z * 0.62); } box(g, yours(), 0.5, 0.75, 0.05, 0, 0.7, 0.6); }
-    }
+  ballista(level = 1) {
+    const g = new THREE.Group(), w = timber(), s = frameOf(level), top = new THREE.Group(), high = [0, 1.55, 2.05][level], k = [0, 1, 1.18][level];
+    box(g, s, 1.15, high - 0.2, 1.15, 0, 0, 0); box(g, shade(), 1.35, 0.2, 1.35, 0, high - 0.2, 0);
+    if (level === 1) box(g, windows(), 0.3, 0.3, 0.06, 0, 0.6, 0.57);
+    else { box(g, s, 1.5, 0.55, 1.5, 0, 0, 0); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { box(g, s, 0.3, high + 0.32, 0.3, x * 0.62, 0, z * 0.62); gem(g, x * 0.62, high + 0.43, z * 0.62); } box(g, yours(), 0.5, 0.75, 0.05, 0, 0.7, 0.6); }
     top.position.y = high + 0.32; top.scale.setScalar(k); g.add(top); g.userData.top = top;
     box(top, w, 0.18, 0.18, 1.5, 0, -0.1, 0.1); drum(top, shade(), 0.16, 0.22, 0.25, 0, -0.32, 0, 6);
     for (const x of [-1, 1]) { box(top, yours(), 0.85, 0.12, 0.12, x * 0.36, -0.06, 0.55, x * -0.4); if (level === 2) gem(top, x * 0.74, 0, 0.4, 0.09); }
-    if (level) box(top, w, 0.7, 0.45, 0.07, 0, -0.05, 0.86);
+    box(top, w, 0.7, 0.45, 0.07, 0, -0.05, 0.86);
     return g;
   },
-  mangonel(level = 0) {
-    const g = new THREE.Group(), w = timber(), s = frameOf(level), top = new THREE.Group(), arm = new THREE.Group(), high = [0.32, 0.8, 1.15][level];
-    if (level === 0) { box(g, w, 1.15, 0.12, 1.3, 0, 0.22, 0); for (const x of [-0.64, 0.64]) for (const z of [-0.42, 0.42]) put(g, geo('Cylinder', 0.27, 0.27, 0.12, 10), shade(), x, 0.27, z).rotation.z = Math.PI / 2; }
-    else if (level === 1) { drum(g, s, 0.78, 0.86, high, 0, 0, 0, 6); }
+  mangonel(level = 1) {
+    const g = new THREE.Group(), w = timber(), s = frameOf(level), top = new THREE.Group(), arm = new THREE.Group(), high = [0, 0.8, 1.15][level];
+    if (level === 1) { drum(g, s, 0.78, 0.86, high, 0, 0, 0, 6); }
     else { drum(g, s, 0.8, 0.88, high, 0, 0, 0, 8); drum(g, shade(), 0.86, 0.82, 0.12, 0, high - 0.12, 0, 8); merlons(g, s, 8, 0.77, high, 0.2); around(4, 0.84, (x, z) => gem(g, x, 0.65, z), 0.4); }
-    top.position.y = high; top.scale.setScalar([0.92, 1, 1.15][level]); g.add(top); g.userData.top = top;
+    top.position.y = high; top.scale.setScalar(level === 2 ? 1.15 : 1); g.add(top); g.userData.top = top;
     for (const x of [-0.38, 0.38]) box(top, w, 0.14, 0.7, 0.9, x, 0, 0); box(top, w, 0.9, 0.12, 0.12, 0, 0.62, 0);
-    if (level) for (const x of [-0.38, 0.38]) box(top, shade(), 0.18, 0.12, 0.96, x, 0.3, 0);
+    for (const x of [-0.38, 0.38]) box(top, shade(), 0.18, 0.12, 0.96, x, 0.3, 0);
     arm.position.y = 0.5; top.add(arm); g.userData.arm = arm;
     box(arm, w, 0.12, 0.12, 1.5, 0, 0, -0.35); drum(arm, yours(), 0.26, 0.16, 0.2, 0, 0.04, -1.05, 7); if (level === 2) box(arm, goldTrim(), 0.17, 0.17, 0.12, 0, 0, 0.3);
     return g;
@@ -254,21 +261,20 @@ function buildGate(level, out) {
 }
 function buildWatchtower(h, level) {
   const g = new THREE.Group(), c = HOUSES[h].color, s = mat(mix(frameOf(level).color, c, 0.2)), w = timber(), r = mat(c);
-  if (level === 0) { scaffold(g, w, 0.6, 0.42, 1.6); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(g, w, 0.07, 0.55, 0.07, x * 0.5, 1.7, z * 0.5); roof(g, r, 0.88, 0.55, 0, 2.22, 0, 4, Math.PI / 4); banner(g, c, 0, 2.7, 0, 0.6); }
-  else if (level === 1) { drum(g, s, 0.5, 0.7, 2.1, 0, 0, 0, 6); drum(g, w, 0.78, 0.56, 0.26, 0, 2.1, 0, 6); around(4, 0.54, (x, z) => box(g, w, 0.09, 0.5, 0.09, x, 2.34, z), 0.78); roof(g, r, 0.92, 0.9, 0, 2.82, 0, 6); banner(g, c, 0, 3.6, 0, 0.65); }
+  if (level === 1) { drum(g, s, 0.5, 0.7, 2.1, 0, 0, 0, 6); drum(g, w, 0.78, 0.56, 0.26, 0, 2.1, 0, 6); around(4, 0.54, (x, z) => box(g, w, 0.09, 0.5, 0.09, x, 2.34, z), 0.78); roof(g, r, 0.92, 0.9, 0, 2.82, 0, 6); banner(g, c, 0, 3.6, 0, 0.65); }
   else {
     drum(g, s, 0.8, 0.92, 0.6, 0, 0, 0, 8); drum(g, s, 0.56, 0.7, 2.2, 0, 0.6, 0, 8); drum(g, shade(), 0.88, 0.62, 0.3, 0, 2.7, 0, 8); merlons(g, s, 8, 0.78, 3, 0.22);
     drum(g, s, 0.42, 0.46, 0.75, 0, 2.95, 0, 8); roof(g, r, 0.68, 1.1, 0, 3.7, 0, 8); around(4, 0.63, (x, z, a) => box(g, windows(), 0.14, 0.36, 0.07, x, 1.6, z, -a + Math.PI / 2), 0.78); banner(g, c, 0, 4.7, 0, 0.75); around(4, 0.84, (x, z) => gem(g, x, 0.72, z, 0.11), 0.78);
   }
   return g;
 }
-// What a castle gains with each third of the war: a ring of outworks, then higher towers with gold.
+// The towers around a castle, higher and with gold at level III. Where they stand is in outworkSpots(), since nobody walks through them.
 function buildOutworks(h, level) {
-  const g = new THREE.Group(), c = HOUSES[h].color, s = mat(mix(frameOf(level).color, c, 0.2));
-  if (level) around(level === 1 ? 5 : 7, 5, (x, z) => {
-    if (dist({ x: x + CASTLES[h][0], z: z + CASTLES[h][1] }, ARMS[h].at(-1)) < 2.4 || dist({ x: x + CASTLES[h][0], z: z + CASTLES[h][1] }, ARMS[h].at(-6)) < 2) return;      // not on the road
-    const tall = level === 1 ? 1.5 : 2.3; drum(g, s, 0.5, 0.6, tall, x, 0, z, 6); merlons(g, s, 6, 0.44, tall, 0.2); if (level === 2) { roof(g, mat(c), 0.6, 0.9, x, tall, z, 6); gem(g, x, tall + 1.02, z, 0.13); }
-  }, 0.3);
-  g.position.set(CASTLES[h][0], 0, CASTLES[h][1]);
+  const g = new THREE.Group(), c = HOUSES[h].color, s = mat(mix(frameOf(level).color, c, 0.2)), tall = level === 1 ? 1.5 : 2.3;
+  for (const { x, z } of outworkSpots(h, level)) {
+    const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
+    drum(t, s, 0.5, 0.6, tall, 0, 0, 0, 6); merlons(t, s, 6, 0.44, tall, 0.2);
+    if (level === 2) { roof(t, mat(c), 0.6, 0.9, 0, tall, 0, 6); gem(t, 0, tall + 1.02, 0, 0.13); }
+  }
   return g;
 }

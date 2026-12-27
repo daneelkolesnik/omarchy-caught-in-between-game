@@ -31,7 +31,26 @@ function defendCastle(h) {
 
 // Anger from raids fades once the raids stop. Anger from the news never does.
 const forgiving = house => house.grudge > 0 && house.quiet > RULES.forgetAfter;
-function updateStores(dt) { for (const house of houses) if (house.might > 0) house.store = Math.min(RULES.store, house.store + RULES.refill * dt); }
+// The land of a house fills its stores again, up to what it keeps at this point of the war. A war takes half of it.
+function updateStores(dt) {
+  houses.forEach((house, h) => {
+    if (house.might <= 0) return;
+    for (const r of RESOURCES) {
+      const usual = HOUSES[h].stock[r], most = usual * byDay([1, RULES.growth]) * (r === 'food' ? blight : 1);
+      if (house.stock[r] < most) house.stock[r] = Math.min(most, house.stock[r] + usual / RULES.restock * (warsOf(h).length ? 0.5 : 1) * dt);
+    }
+  });
+}
+// What goods a beat moves between the houses, never more than the giver has. Nobody carts anything to or from a fallen house.
+function flowsOf(beat) {
+  const there = h => h === null || houses[h].might > 0 || beat.might?.[h] > 0;
+  return (beat.goods ?? []).filter(([from, to]) => there(from) && there(to)).map(([from, to, bundle]) => [from, to, from === null ? bundle : withinStock(from, bundle)]).filter(([, , bundle]) => Object.keys(bundle).length);
+}
+function flowLines(flows, soon) {
+  const lost = flows.filter(([, to]) => to === null), rest = lost.length > 2 ? flows.filter(([, to]) => to !== null) : flows;      // what many houses lose fits on one line
+  return [...rest.map(flow => flowLine(flow, soon)), ...(rest === flows ? [] : [['plain', `Their stores ${soon ? 'will shrink' : 'shrink'}: ${lost.map(([h, , bundle]) => `${HOUSES[h].name} by ${costWords(bundle)}`).join('; ')}`]])];
+}
+const flowLine = ([from, to, bundle], soon) => ['plain', from === null ? `${HOUSES[to].name} ${soon ? 'will have' : 'has'} ${costWords(bundle)} more in its stores` : to === null ? `${HOUSES[from].name} ${soon ? 'will lose' : 'loses'} ${costWords(bundle)}` : `${HOUSES[from].name} ${soon ? 'will give' : 'gives'} ${HOUSES[to].name} ${costWords(bundle)}`];
 function updateGrudges(dt) {
   houses.forEach((house, h) => {
     if (!(house.grudge > 0)) return;
@@ -44,6 +63,8 @@ function updateGrudges(dt) {
 
 // Moves the numbers of a beat, and nothing else, so a rumour can try it out first.
 function turnTables(beat, push) {
+  for (const [from, to, bundle] of flowsOf(beat)) { if (from !== null) stockUp(from, bundle, -1); if (to !== null) stockUp(to, bundle); }
+  if (beat.fortify) fortified = beat.fortify;
   for (const [h, m] of Object.entries(beat.might ?? {})) houses[h].might = m;
   for (const [h, n] of Object.entries(beat.ruler ?? {})) houses[h].ruler = n;
   const marched = (a, b) => houses[a].marches === b || houses[b].marches === a, pairs = BONDS.map(([a, b]) => [a, b, marched(a, b)]);
@@ -60,10 +81,10 @@ function turnTables(beat, push) {
 }
 // What would change if this happened right now: play it, note it, put everything back.
 function forecast(beat, push) {
-  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight, truceUntil };
+  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight, truceUntil, fortified }, flows = flowLines(flowsOf(beat), true);
   turnTables(beat, push);
-  const lines = changes(was, push, true);
-  relation = before.relation; blight = before.blight; truceUntil = before.truceUntil;
+  const lines = [...changes(was, push, true), ...flows];
+  fortified = before.fortified; relation = before.relation; blight = before.blight; truceUntil = before.truceUntil;
   before.houses.forEach((h, i) => Object.assign(houses[i], h));
   return lines;
 }
@@ -108,7 +129,7 @@ function updateStory() {
     rumour = null; beats.shift();
   }
   if (rumour && time >= rumour.at) {
-    const told = STORY[beats[0].story], beat = told?.everyone ? told.ways[0]() : rumour.beat, push = outcome(beat), was = standing();
+    const told = STORY[beats[0].story], beat = told?.everyone ? told.ways[0]() : rumour.beat, push = outcome(beat), was = standing(), flows = flowLines(flowsOf(beat));
     rumour = null; beats.shift();
     turnTables(beat, push);
     for (const [h, m] of Object.entries(beat.might ?? {}).map(([h, m]) => [Number(h), m])) {
@@ -117,7 +138,7 @@ function updateStory() {
       disband(h);
     }
     push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
-    const lines = changes(was, push);
+    const lines = [...changes(was, push), ...flows];
     record('news', iconOf(beat.picture), beat.head, beat.body, lines);
     recordWars(was.marches, Object.keys(beat.march ?? {}).map(Number).sort((a, b) => firstMover(beat, a) - firstMover(beat, b)));
     openCard({ kind: 'news', head: beat.head, body: beat.body, picture: beat.picture, lines });
@@ -134,13 +155,13 @@ const DEEDS = ['passes through', 'fights your soldiers, and breaks any gate in i
 const RELIEFS = ['stops attacking you and passes through', 'leaves your buildings alone, but still breaks any gate in its way', 'leaves your farms, works and hall alone, but still attacks gates and towers'];
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
 const moodOf = h => houses[h].might <= 0 ? 'Fallen' : h === side ? 'Sworn' : friendly(h) ? 'Friendly' : MOODS[anger(h)];
-const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: foodMade(), blight, truce: truceUntil });
+const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: foodMade(), blight, truce: truceUntil, fortified });
 function changes(was, push, soon = false) {
   const lines = [], say = (now, later) => soon ? later : now, friend = h => h === side || friendly(h);
   houses.forEach((house, h) => {
     const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h], deed = friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)];
     if (house.might <= 0) {
-      if (was.might[h] > 0) lines.push([old === 'Sworn' || old === 'Friendly' ? 'bad' : old === 'Neutral' ? 'plain' : 'good', `${name} ${say('has fallen', 'falls')}: no armies and no loot`]);
+      if (was.might[h] > 0) lines.push([old === 'Sworn' || old === 'Friendly' ? 'bad' : old === 'Neutral' ? 'plain' : 'good', `${name} ${say('has fallen', 'falls')}: no armies, and nothing in its stores`]);
       return;
     }
     if (h === side) { if (old === 'Fallen') lines.push(['good', `${name} ${say('is back', 'comes back')} in the field`]); return; }
@@ -154,6 +175,7 @@ function changes(was, push, soon = false) {
   houses.forEach((house, h) => { if (house.might > 0 && house.marches !== was.marches[h]) lines.push(['plain', `War: ${HOUSES[h].name} ${say('now marches', 'will march')} on ${HOUSES[house.marches].name}`]); });
   houses.forEach((house, h) => { if (was.might[h] <= 0 && house.might > 0 && house.marches === was.marches[h] && warsOf(h).length) lines.push(['plain', `War: ${HOUSES[h].name} ${say('is', 'will be')} at war with ${list(warsOf(h).map(k => HOUSES[k].name), 'and')}`]); });
   if (truceUntil !== was.truce) lines.push(['good', `No house marches for ${realTime(truceUntil - time)}. Armies on the road ${say('go', 'will go')} home`]);
+  if (fortified > was.fortified) lines.push(['plain', `Every house ${say('builds', 'will build')} its watchtowers and its castle up to level ${['I', 'II', 'III'][fortified]}`]);
   const bigger = [0, 1, 2, 3].filter(h => was.might[h] > 0 && houses[h].might > was.might[h]);
   if (bigger.length) lines.push([bigger.every(friend) ? 'good' : 'bad', bigger.length > 2 && bigger.length === houses.filter(h => h.might > 0).length ? `Every house ${say('sends', 'will send')} bigger armies` : `${list(bigger.map(h => HOUSES[h].name), 'and')} ${say(bigger.length > 1 ? 'send' : 'sends', 'will send')} bigger armies`]);
   if (blight !== was.blight) lines.push([blight < was.blight ? 'bad' : 'good', `Your farms and hall ${say('bring', 'will bring')} ${perMinute(foodMade())} food a minute, ${say('was', 'now')} ${perMinute(was.food)}`]);

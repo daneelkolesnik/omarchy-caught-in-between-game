@@ -33,7 +33,7 @@ How it is built:
 - `targetOf(h)`: whom a house marches on, or null for peace. A house that is attacked marches back. `rival` in `HOUSES` is whom it hates at the start, war or not. Only Halvern and Greymarch start at war.
 - The King's Burial (`truce` in a beat): every army goes home for 34 game seconds.
 - Prices are bundles like `{ wood: 40, gold: 5 }`: `canPay()`, `pay()`, `gain()`, `priceTag()`.
-- Z switches between your land and the whole country, since 0 now builds a quarry. Keys 1 to 8 are as before, 9 is the lumber camp.
+- Z switches between your land and the whole country, since 0 now builds a quarry. (Build keys changed later, see below.)
 
 Filled in by Claude, open to change:
 
@@ -43,7 +43,24 @@ Filled in by Claude, open to change:
 
 Measured with simple bots, 5 wars for each sworn house: building only won 14 of 20, with upgrades 15, also raiding 14. Doing nothing won 3 of 20. Halvern is the hardest side, Saltreach the easiest.
 
-### Flags that command everyone, trade, and the last war (after playtest 14, not played yet)
+### Towers that specialize, stores, and shared prizes (after the flags and trade, not played yet)
+
+Asked for by Daniel after fighting Halvern in the game that followed playtest 14 (no war report). The numbers are Claude's.
+
+- **Castles are solid**: `CASTLE_BODY`, `castleGap()`, `CASTLE_GATES` in `map.js`, `keepOutOfCastles()`. Halvern's road ended inside its castle, so its attackers stood inside the model. Castles moved a little so every road ends at a gate. Checked: 0 of about 24,000 positions inside a castle.
+- **The prize is shared** by damage dealt since the building was last at full health (`dealt`, `keepScores()`, `sharesOf()`). A house at peace with the owner by then gets nothing, and the others split its part. The biggest share decides `felled` ('you' or 'war') and the anger. This replaced `lostToWar()` and "the last blow takes it all".
+- **Stores**: each house has wood, stone, food and gold (`stock` in `HOUSES`, `house.stock`), shown over the relation bar in the castle panel. The abstract loot is gone. Beats move them with `goods` (the bride's house is paid at the Salt Wedding, the Murder empties Halvern's treasury, and so on), and the news card says so. Trade, ravens, raids and rebuilding a tower use the same stores. They refill slowly (`updateStores()`), half as fast in a war. Raiders carry `RULES.bag` (10) goods per 1k, and whoever breaks a castle gets all that is in it.
+- **Towers**: only a plain tower is built, and it throws rocks. At level II it becomes archers, a ballista or a mangonel (`BRANCHES`, keys U, I, O, needs hall II). Level III makes that branch stronger. Build keys are now 1 to 8: tower, tar pit, beacon, farm, mine, barracks, lumber camp, quarry.
+- **House towers** are archers II from the start, their castles ballistas II. Both go to III with the King's Burial (`fortify` in a beat, `fortified`), at 482 of 740 game seconds. They no longer grow with each third of the war.
+- **Two shots from a castle**: the rule from playtest 13 was there, but both arrows left the same spot at the same moment and looked like one. Now two ballistas stand apart (`KEEP_TOWERS`) and aim at two armies if they can.
+- **Barracks**: waiting for a chosen number (`gather`) is gone. Every 1k leaves as soon as it is trained. The flag is the only control, plus B: it recalls everyone, and pressed again it sends them back to the flag as one stack.
+- Recalling has no benefit yet. Daniel's ideas: soldiers at home eat less, or soldiers in the field cost gold. Kept for a rebalance round after the bandits.
+- Tests: 8k of level I fells 1 of 3 towers of a peaceful house early (all 3 before), 16k fells 2, 24k of level II all. One barracks alone still breaks a peaceful castle: level II in 326 game seconds, level III in 145 mid war (was 210 and 64). Gathering through recall did worse than trickling.
+- Bots, 24 wars: 17 won, 18 before. No army stuck, in the water or outside its zone.
+- **The last war got harder.** With the old rules a bot won 7 of the 9 last wars it reached. With level III towers it won 2 of 8. So armies now shrink to 30% within 200 game seconds (`RULES.weary`), and enemy towers and castles shoot slower at the same rate (`crewOf()`). Then it won 5 of 9 (12 to 29 minutes at 1x), lost 2, and 2 had no end after 37 minutes. With two houses on the player's side it always won. Alone with one house against three it is a gamble.
+- `SAVE_VERSION` is 22, older saves are dropped.
+
+### Flags that command everyone, trade, and the last war (after playtest 14, played once without a war report)
 
 Asked for by Daniel. The numbers are Claude's.
 
@@ -180,7 +197,10 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
 - A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
 - One flag per barracks. Anywhere on your own land: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a raid.
 - All soldiers of a barracks follow its flag at any time, wherever they are, and can be recalled into the barracks (Daniel, after playtest 14; before that, soldiers sent out could not be called back).
-- Gathering happens inside the barracks: new soldiers wait there until the chosen number is reached, then march to the flag together. No second flag.
+- Every thousand leaves the barracks as soon as it is trained. The flag and the recall are the only controls (Daniel, after playtest 14; before that, soldiers could wait inside for a chosen number).
+- The prize for a tower or castle is split between everyone who attacked it since it was last at full health. Houses that have made peace with its owner since then get nothing (Daniel, after playtest 14).
+- Houses own the same four goods as the player, and the lore moves them (Daniel, after playtest 14).
+- The player builds plain towers and picks what they become at level II (Daniel, after playtest 14).
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
 - First blood: when raiders fight soldiers of a neutral house, it turns hostile at once. That anger fades like other raid anger.
 - One soldier stands for 1,000 troops.
@@ -221,6 +241,7 @@ The two files in `js/frame/` come from the omarchy-make-game template. Leave the
 
 - `RULES`, `BUILDINGS`, `RAVENS`: all tuning numbers. In `BUILDINGS`, a list of three is levels I, II and III, read through `stat()`. `FACTS` turns them into the panel's rows. `[from, more]` pairs grow over the war through `byDay()`.
 - `HOUSES`, `STORY`: houses and news beats. Each beat has one or more `ways`; a round picks one. `outcome()` turns a beat into relation changes for the side the player took, and the rumour preview uses the same numbers.
+- `BRANCHES`: what a tower can become at level II. `goods` and `fortify` in a beat move house stores and raise house towers.
 - `ARMS`, `CASTLES`, `NODES`: the map. Four road arms run from the crossing (0, 0) to the castles.
 - `think()`: who a soldier fights or attacks. `anger()` returns 0 to 3 for the four behaviours above. `areEnemies()` decides every fight.
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
@@ -454,12 +475,12 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - `SAVE_VERSION` is 4.
 - Bots won 85 of 118 wars. They never upgrade, move towers or time raids. The war may be too easy: raise `column` or `siege` first.
 
-### Step 2e: loot and a better report (done, played)
+### Step 2e: loot and a better report (done, played; loot replaced by stores, see "The country")
 
 - A castle holds `store` (140) gold and regains `refill` (0.6) a game second. A thousand raiders take up to `raidGold` (7). A fallen house pays nothing and does not refill, but raiding it still angers it.
 - The house panel shows the loot.
 
-### Step 2f: gathering and flags (done, played)
+### Step 2f: gathering and flags (done, played; gathering later removed)
 
 - Daniel's idea: gathering is the player's choice, per barracks. V cycles `RULES.gather`. Off by default. The gathering place on the road was replaced by Step 2h.
 - Only the selected barracks shows its flag, unless N shows them all (Step 5).
@@ -472,7 +493,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Raids sent just after a column has passed still get through (59 of 60 tries), 16k sent at random late got through 2 in 10.
 - Simple bots won 86 of 124 wars.
 
-### Step 2h: waiting inside the barracks (done, played)
+### Step 2h: waiting inside the barracks (done, played; waiting later removed)
 
 - Daniel's idea, after waiting armies on the narrow road got stuck or were dragged off by passing columns. `held` counts the soldiers inside, `release()` sends them out as one stack, to guard or to raid. They eat like all others, and get out if the barracks is sold or destroyed. The barracks shows "5 / 8k" above it.
 - Soldiers already outside follow a moved flag at once.

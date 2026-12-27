@@ -32,6 +32,8 @@ function aimArmies() {
 }
 // Nobody has endless sons. The first months of the last war are the hardest, then it belongs to whoever still marches.
 const weariness = () => lastWar ? Math.max(RULES.weary[1], 1 - (1 - RULES.weary[1]) * (time - lastWar.since) / RULES.weary[0]) : 1;
+// How many are left on the walls: the towers and castles of your enemies shoot slower and slower. Your allies hold theirs.
+const crewOf = h => lastWar?.theirs.includes(h) ? weariness() : 1;
 // The bars still move, but nobody changes sides any more.
 const holdSide = (h, value) => !lastWar ? value : lastWar.yours.includes(h) ? Math.max(value, RULES.friendlyAt) : lastWar.theirs.includes(h) ? Math.min(value, RULES.hostileAt) : value;
 
@@ -49,7 +51,7 @@ function fightOn() {
   record('war', null, 'The last war', body, [], { left: yours.length ? yours : [YOU], right: theirs });
   note(`fights on: with ${sideNames(yours) || 'nobody'}, against ${sideNames(theirs)}`);
   show('playing');
-  openCard({ kind: 'news', head: 'The last war', body, picture: ['march'], lines: [['good', 'You win when the last enemy castle falls'], ['bad', 'You lose if your hall falls. Without allies, every enemy marches on it'], ['plain', 'No house mends or rebuilds anything any more, so every tower you tear down stays down'], ['plain', 'The houses are running out of people: month by month, their armies get smaller'], ['plain', 'No more news: the sides stay as they are']] });
+  openCard({ kind: 'news', head: 'The last war', body, picture: ['march'], lines: [['good', 'You win when the last enemy castle falls'], ['bad', 'You lose if your hall falls. Without allies, every enemy marches on it'], ['plain', 'No house mends or rebuilds anything any more, so every tower you tear down stays down'], ['plain', 'The houses are running out of people: month by month their armies get smaller, and enemy towers and castles shoot slower'], ['plain', 'No more news: the sides stay as they are']] });
   sound(196, 0.5, 'triangle', 196, 0.16); sound(294, 0.7, 'triangle', 294, 0.12);
 }
 function checkLastWar() {

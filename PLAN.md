@@ -1,30 +1,29 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after the changes that followed playtest 14. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after the fight with Halvern. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
-- [ ] The flag commands all soldiers of a barracks, wherever they are
-- [ ] Click soldiers to select their barracks
-- [ ] B recalls everyone into the barracks
-- [ ] Trade with the houses: click a castle, then G. Carts take about 35 s. Is that the right wait, and are the prices fair?
-- [ ] After a won war, F fights on until the last castle. Is it exciting, or too long?
-- [ ] The report and the top bar now show time at 1x
+- [ ] Armies stay outside the castles, Halvern's above all
+- [ ] Click a castle: its wood, stone, food and gold stand over the relation bar, and the news moves them
+- [ ] A shared prize when several houses attack the same tower or castle
+- [ ] One plain tower that throws rocks. With town hall II it becomes archers (U), a ballista (I) or a mangonel (O)
+- [ ] House towers start at level II and grow once, with the King's Burial. Is an early raid hard enough now, or too hard?
+- [ ] Castles shoot two ballista bolts, one from each side of the gate
+- [ ] Every thousand leaves the barracks at once. B recalls everyone, B again sends them back to the flag
+- [ ] The last war is harder than before if most houses are against you. Fair, or too much?
 
 ## To decide
 
-- [ ] A barracks that waits for as many as it can keep never fills while anyone is outside. Is recalling them enough, or should the doors open once nobody more can be trained?
 - [ ] Food was never short in playtest 14 (571 left, one barracks). You can now sell it. Is that enough, or should farms be weaker too?
 - [ ] Nothing was lost in playtest 14. Are the smaller armies too weak?
-- [ ] Share the plunder when you and another house break a castle together? Now the last blow takes it all
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
-- [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. In playtest 13 two did it in 73 game seconds. Make that harder?
+- [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. It is slower now, but in tests one at level III still needs only 145 game seconds. Make that harder?
 - [ ] Two houses can ask for the same kills, and each kill counts for both. Keep that?
 
 ## Parked: for you to rethink
 
 - [ ] Life outside the wall, below: bandits, hungry houses, robbed traders. Gold could pay them off
-- [ ] Should a waiting barracks march once food runs out, even if it is not full? You sent soldiers out by hand 22 times in playtest 13. The new food stock may already help
 
 ## Next: life outside the wall
 
@@ -34,6 +33,10 @@
 - [ ] Decide: should raids work in the middle of a war? Now they meet the whole army on the road
 - [ ] Settle how many ravens you can hold (3 is for testing)
 
+## After that: a rebalance round
+
+- [ ] Give the recall a benefit: soldiers at home eat less, or soldiers in the field cost gold
+
 ## Next: a slower game with more RTS
 
 We settle the design before any code.
@@ -42,7 +45,7 @@ We settle the design before any code.
 - [ ] A much slower pace
 - [x] Town hall upgrades
 - [x] More resources to gather: wood and stone
-- [ ] Tower specializations
+- [x] Tower specializations, a first version: archers, ballista or mangonel at level II
 - [ ] Different kinds of troops
 - [ ] Decide: commanding armies directly
 - [ ] Look at how fast buildings die: one army took the hall in 13 seconds in playtest 9
@@ -62,7 +65,8 @@ We settle the design before any code.
 
 ## Done in the country (branch `territories`)
 
-- [x] **After playtest 14** (not played yet): flags that command everyone, recall, trade with carts, the clock at 1x, the last war
+- [x] **After the fight with Halvern** (not played yet): solid castles, shared prizes, house stores, towers that specialize, stronger house towers and castles, barracks without waiting
+- [x] **After playtest 14** (played once): flags that command everyone, recall, trade with carts, the clock at 1x, the last war
 - [x] **After playtest 13** (played once): food as a stock with its own count for troops, food at the hall, smaller armies by lore, houses that storm castles, castles that shoot like two towers, refills that join a fight, History, the Flags button with an eye
 - [x] **After playtest 12** (played once): gates you build yourself, a market square with the hall beside it, straight streets, a river and a ridge between the zones, paving that grows with the hall, five different lands, Halvern and Saltreach swapped
 - [x] **After playtest 11** (played once): armies break the towers they pass, sturdier towers, town hall levels, rumour countdown, relations between houses, a model per level, flags anywhere on your land, a ring round the selected building
@@ -102,3 +106,4 @@ We settle the design before any code.
 | 12 | Won, 9,516 | Gates you build yourself, a market square with the hall beside it, straight streets in town |
 | 13 | Won, 7,490, broke Saltreach | Loved the five lands. Fixed favours that could not be finished before the war ends; food as a stock, smaller armies, houses that storm castles, History |
 | 14 | Won, 5,840 | Flags that command everyone, recall, trade with carts, a clock at 1x, fighting on until the last castle |
+| 15 | No war report, fought Halvern | Solid castles, shared prizes, stores for each house, one tower with three paths, no more waiting in barracks |

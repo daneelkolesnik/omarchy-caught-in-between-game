@@ -1,7 +1,8 @@
 'use strict';
 
 // ---- State of a round --------------------------------------------------------------
-let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, food, hunger, blight, truceUntil = 0, gates = [], watch = [], keeps = [], market = {}, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
+let side = Math.min(3, Math.max(0, saved.get('side', 1))), time, gold, wood, stone, food, hunger, blight, truceUntil = 0, fortified = 1, gates = [], watch = [], keeps = [], market = {}, relation = [0, 0, 0, 0], houses, units = [], buildings = [], shots = [], beats, rumour, hall;
+// `fortified` is the level of all watchtowers and castles, counted from 0.
 // `selected` is a building of yours, `viewed` the number of a house whose castle is open. Never both.
 let mode = null, selected = null, viewed = null, cursor = { c: 9, r: 7 }, cursorShown = false, speed = 1, lastSpeed = 1, newsLeft = 0, _nextId = 1;
 const foes = (a, b) => a !== b && (lastWar ? opposing(a, b) : houses[a].marches === b || houses[b].marches === a) && houses[a].might > 0 && houses[b].might > 0;
@@ -36,6 +37,10 @@ const lacking = cost => RESOURCES.filter(k => stockOf(k) < (cost[k] ?? 0));
 const canPay = cost => !lacking(cost).length;
 function gain(bundle, sign = 1) { wood += sign * (bundle.wood ?? 0); stone += sign * (bundle.stone ?? 0); gold += sign * (bundle.gold ?? 0); food = Math.max(0, food + sign * (bundle.food ?? 0)); }
 const pay = cost => gain(cost, -1);
+// The stores of a castle. A new list each time, so a rumour can put the old one back.
+const goodsIn = h => RESOURCES.reduce((n, r) => n + Math.floor(houses[h].stock[r]), 0);
+const withinStock = (h, bundle) => Object.fromEntries(RESOURCES.map(r => [r, Math.min(Math.round(bundle[r] ?? 0), Math.floor(houses[h].stock[r]))]).filter(([, n]) => n > 0));
+function stockUp(h, bundle, sign = 1) { houses[h].stock = Object.fromEntries(RESOURCES.map(r => [r, Math.max(0, houses[h].stock[r] + sign * (bundle[r] ?? 0))])); }
 const partOf = (bundle, k) => Object.fromEntries(RESOURCES.map(r => [r, Math.round((bundle[r] ?? 0) * k)]).filter(([, n]) => n));
 const sumOf = (a, b) => Object.fromEntries(RESOURCES.map(r => [r, (a[r] ?? 0) + (b[r] ?? 0)]).filter(([, n]) => n));
 const costWords = cost => RESOURCES.filter(r => cost[r]).map(r => `${cost[r]} ${r}`).join(', ') || 'nothing';
@@ -68,8 +73,8 @@ function reset() {
   for (const b of buildings) scene.remove(b.model);
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; ({ wood, stone, food, gold } = RULES.start); hunger = { wait: 0, left: 0, told: false }; blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
-  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens(); carts = []; stalls = [{}, {}, {}, {}]; lastWar = null;
-  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: 1, timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0, felled: null, bonds: newBonds(i) }));      // felled: who brought it down, 'story' or 'you'
+  mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; logOpen = false; ravens = newRavens(); carts = []; stalls = [{}, {}, {}, {}]; lastWar = null; fortified = 1;
+  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: 1, timer: RULES.firstMarch + i * 6, stock: { ...h.stock }, ruler: 0, felled: null, bonds: newBonds(i) }));      // felled: who brought it down, 'story' or 'you'
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (HOUSES[h].rival === side) relation[h] = -36;
   relation[HOUSES[side].rival] = -42;
@@ -80,7 +85,7 @@ function reset() {
   buildings.push(hall);
   // `broken`: nothing stands in the passage, whether a gate fell there (`fell`) or none was built yet.
   gates = GATES.map(g => ({ id: 'gate' + g.a, type: GATE_TYPE, x: g.x, z: g.z, level: 0, hp: 0, max: stat({ type: GATE_TYPE, level: 0 }, 'hp'), broken: true, fell: false, ready: 0, readyFrom: 1, calm: 99, size: 1.15, spent: {} }));
-  watch = WATCHTOWERS.map(({ h, x, z }, i) => ({ id: 'watch' + i, h, x, z, type: WATCH_TYPE, level: 0, hp: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), max: stat({ type: WATCH_TYPE, level: 0 }, 'hp'), broken: false, back: 0, cool: 0, calm: 99, size: 0.95, ready: 0, readyFrom: 1 }));
+  watch = WATCHTOWERS.map(({ h, x, z }, i) => ({ id: 'watch' + i, h, x, z, type: WATCH_TYPE, level: fortified, hp: WATCH_TYPE.hp[fortified], max: WATCH_TYPE.hp[fortified], dealt: {}, broken: false, back: 0, cool: 0, calm: 99, size: 0.95, ready: 0, readyFrom: 1 }));
   keeps = newKeeps();
   market = { wood: 0, stone: 0, food: 0 };
   const free = (type, near, inside) => {             // the free plot nearest to a place, inside the wall or out
@@ -89,7 +94,7 @@ function reset() {
     return spots.sort((a, b) => a.d - b.d)[0];
   };
   const start = (type, near, inside) => { const { c, r } = free(type, near, inside); addBuilding(type, c, r).ready = 0; };
-  start(TYPE.archer, gates[HOUSES[side].rival], true);      // the one tower looks at the first enemy
+  start(TYPE.tower, gates[HOUSES[side].rival], true);      // the one tower looks at the first enemy
   start(TYPE.barracks, { x: 3, z: 0 }, true);
   start(TYPE.farm, { x: -9.7, z: 3 }, false);
   start(TYPE.lumber, HALL, false);
@@ -106,7 +111,7 @@ function addBuilding(type, c, r) {
   dress(b);
   if (type.id === 'barracks') {
     const spot = nearestRoad(b, true, true);
-    b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.gather = 0; b.held = 0; b.inside = false;
+    b.home = { x: spot.x, z: spot.z }; b.target = null; b.train = 1.5; b.held = 0; b.inside = false;
     b.flag = makeFlag(COLORS.you); scene.add(b.flag); placeFlag(b);
   }
   buildings.push(b);
@@ -148,9 +153,9 @@ function setFlag(b, spot) {
   sound(520, 0.12, 'triangle', 780, 0.12);
   return true;
 }
-// New soldiers wait inside until `gather` thousand are there, then march to the flag as one stack.
 const soldiersOf = b => b.held + units.reduce((n, u) => n + (belongs(u, b) ? u.troops : 0), 0);
 const doorOf = b => { const front = { x: b.x, z: b.z + 0.9 }; return inWalls(front) === inWalls(b) && !apart(b, front) ? front : { x: b.x, z: b.z - 0.9 }; };
+// Every thousand marches to the flag as soon as it is trained. Only a recall keeps soldiers inside, and the flag sends them out as one stack.
 function release(b) {
   if (!b.held) return;
   const door = doorOf(b), u = addUnit(YOU, door.x, door.z, stat(b, 'skill'), b.held);
@@ -168,9 +173,13 @@ function sendRaid(u, house) {
 }
 // Back along the road until they stand on your land; from there they find the flag by themselves.
 function comeHome(u) { Object.assign(u, newOrder, { raid: null, route: inLand(u.x, u.z) ? null : routeHome(u) }); }
-// Recall: everyone walks back into the barracks, and stays there with the new ones until the flag moves or they are sent out.
+// Recall: everyone walks back into the barracks, and stays there with the new ones until the flag moves or a second recall sends them back out.
 function recall(b) {
-  if (b.inside) return refuse(b, 'They are called back already');
+  if (b.inside) {
+    b.inside = false; release(b); placeFlag(b); b.wave = 1;
+    note(`${label(b)} sends its soldiers back to the flag`); sound(392, 0.12, 'sawtooth', 587, 0.08);
+    return;
+  }
   b.inside = true; b.target = null;
   follow(b); placeFlag(b);
   note(`${label(b)} calls its soldiers back`); sound(587, 0.12, 'sawtooth', 392, 0.08);

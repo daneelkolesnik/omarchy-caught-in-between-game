@@ -29,15 +29,17 @@ function sendRaven(h) {
 function offersFor(h) {
   const { name } = HOUSES[h], friend = h === side || friendly(h), r = relation[h], sour = bitter(h) ? 10 : 0;
   const odds = n => THREE.MathUtils.clamp(upTo5(n - sour), 5, 95), push = (n, more = {}) => ({ push: [0, 1, 2, 3].map(i => i === h ? n : more[i] ?? 0) });
+  // Friends and payers give what they can spare, and never more than lies in their stores.
+  const spare = (r, range) => Math.max(10, Math.floor(Math.min(byDay(range), houses[h].stock[r]) / 5) * 5);
   let pool = [];
   const gift = good => {
     const loved = good === wantedBy(h), cost = Object.fromEntries(Object.entries(RAVENS.gifts[good]).map(([r, n]) => [r, upTo5(byDay(n))]));
     return { kind: 'gift', title: GOODS[good], cost, odds: odds((loved ? 90 : 65) + r * 0.1), yes: push(loved ? RAVENS.wanted : RAVENS.unwanted), no: {} };
   };
   if (h !== side) {
-    const other = WANTS[h].filter(g => g !== wantedBy(h)), spare = other.length ? other[Math.floor(random() * other.length)] : 'pigs';
+    const other = WANTS[h].filter(g => g !== wantedBy(h)), second = other.length ? other[Math.floor(random() * other.length)] : 'pigs';
     pool.push(gift(wantedBy(h)));
-    if (!friend) pool.push(gift(spare));
+    if (!friend) pool.push(gift(second));
   }
   if (!friend && !ravens.wed.includes(h)) {
     const rivals = Object.fromEntries([0, 1, 2, 3].filter(k => k !== side && foes(h, k)).map(k => [k, RAVENS.jealous]));
@@ -46,7 +48,7 @@ function offersFor(h) {
   if (!friend) {
     const chance = THREE.MathUtils.clamp(odds(10 + 40 * armySize() / Math.max(1, columnOf(h))), 5, 85);
     pool.push(anger(h) ? { kind: 'threat', title: 'A threat: keep your armies home', odds: chance, yes: { halt: RAVENS.halt }, no: { ...push(RAVENS.insult), strike: true } }
-      : { kind: 'toll', title: 'A threat: pay for my road', odds: chance, yes: { gold: upTo5(byDay(RAVENS.toll)) }, no: push(RAVENS.insult) });
+      : { kind: 'toll', title: 'A threat: pay for my road', odds: chance, yes: { gold: spare('gold', RAVENS.toll) }, no: push(RAVENS.insult) });
   }
   // At peace it still wants its rival bled, as long as that rival has armies in the field to kill.
   const prey = [0, 1, 2, 3].filter(k => k !== side && !friendly(k) && (foes(h, k) || (HOUSES[h].rival === k && targetOf(k) !== null))).sort((a, b) => (houses[h].marches === b) - (houses[h].marches === a))[0];
@@ -55,8 +57,8 @@ function offersFor(h) {
     pool.push({ kind: 'favour', title: `A favour: kill ${need}k of ${HOUSES[prey].name}`, odds: 100, yes: { task: { house: h, foe: prey, need, reward: friend ? { gold: upTo5(byDay(RAVENS.favourPays)) } : push(Math.round(byDay(RAVENS.favourWins))), fail: push(Math.round(byDay(RAVENS.broken))) } }, no: {} });
   }
   if (friend) pool.push(
-    { kind: 'gold', title: 'Ask for gold', odds: odds(40 + r * 0.4), yes: { gold: upTo5(byDay(RAVENS.lend)) }, no: push(RAVENS.begging) },
-    { kind: 'grain', title: 'Ask for grain', odds: odds(50 + r * 0.4), yes: { food: upTo5(byDay(RAVENS.feast)) }, no: push(RAVENS.begging) },
+    { kind: 'gold', title: 'Ask for gold', odds: odds(40 + r * 0.4), yes: { gold: spare('gold', RAVENS.lend) }, no: push(RAVENS.begging) },
+    { kind: 'grain', title: 'Ask for grain', odds: odds(50 + r * 0.4), yes: { food: spare('food', RAVENS.feast) }, no: push(RAVENS.begging) },
     { kind: 'help', title: 'Ask for an army, now', odds: odds(50 + r * 0.4), yes: { strike: true }, no: push(RAVENS.begging) });
   for (const o of pool) o.cost ??= {};
   if (targetOf(h) === null) pool = pool.filter(o => o.kind !== 'help' && o.kind !== 'threat');      // no war, no armies to send or keep home
@@ -86,6 +88,7 @@ function applyEffects(e, h) {
     if (v > 0) { houses[k].bitter = 0; houses[k].grudge = Math.max(0, (houses[k].grudge ?? 0) - v); }
     if (v) shift(k, v);
   });
+  if (e.gold || e.food) stockUp(h, { gold: e.gold, food: e.food }, -1);
   if (e.gold) { gold += e.gold; lines.push(['good', `+${e.gold} gold`]); }
   if (e.food) { gain({ food: e.food }); lines.push(['good', `+${e.food} food`]); }
   if (e.halt) { houses[h].timer = Math.max(houses[h].timer, e.halt); houses[h].halt = time + e.halt; lines.push(['good', `${HOUSES[h].name} sends no army for ${realTime(e.halt)}`]); }
@@ -105,7 +108,7 @@ function chooseOffer(i) {
   const offer = card?.offers?.[i], h = card?.house;
   if (!offer || cardAge < CARD_GUARD) return;
   if (!canPay(offer.cost)) { sound(140, 0.12, 'square', 100, 0.05); return; }
-  pay(offer.cost);
+  pay(offer.cost); stockUp(h, offer.cost);
   const won = random() * 100 < offer.odds, [head, body, scene] = ANSWERS[offer.kind][won ? 'yes' : 'no'], effects = won ? offer.yes : offer.no;
   const fill = text => text.replaceAll('{who}', rulerOf(h)).replaceAll('{house}', HOUSES[h].name).replaceAll('{foe}', HOUSES[effects.task?.foe]?.name);
   const lines = applyEffects(effects, h);

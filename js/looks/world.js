@@ -261,7 +261,7 @@ function build() {
   const flat = () => new THREE.MeshBasicMaterial({ depthTest: false, transparent: true });
   bars = { back: instanced(new THREE.PlaneGeometry(1, 0.14), flat(), 160), fill: instanced(new THREE.PlaneGeometry(1, 0.09), flat(), 160) };
   bars.back.renderOrder = 9; bars.fill.renderOrder = 10; bars.back.castShadow = bars.fill.castShadow = false;
-  darts = [instanced(geo('Box', 0.04, 0.04, 0.6), steel, 80, false), instanced(geo('Box', 0.08, 0.08, 1.2), mat(COLORS.wood), 40, false), instanced(geo('Dodecahedron', 0.22, 0), mat(COLORS.stone), 40, false)];
+  darts = [instanced(geo('Box', 0.04, 0.04, 0.6), steel, 80, false), instanced(geo('Box', 0.08, 0.08, 1.2), mat(COLORS.wood), 40, false), instanced(geo('Dodecahedron', 0.22, 0), mat(COLORS.stone), 40, false), instanced(geo('Dodecahedron', 0.17, 0), mat(COLORS.stone), 60, false)];
   dust = instanced(geo('Box', 1, 1, 1), new THREE.MeshBasicMaterial(), MAX_DUST); dust.castShadow = false;
 
   const see = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
@@ -275,7 +275,7 @@ function build() {
   for (const p of YOUR_BORDER) { const d = new THREE.Mesh(geo('Circle', 0.16, 12), see(COLORS.you, 0.8)); d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.08, p.z); landGlow.add(d); }
   scene.add(landGlow);
   castleRings = [0, 1, 2, 3].map(h => { const r = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.9, 48), see(PALETTE.orange, 0.8)); r.rotation.x = -Math.PI / 2; r.position.set(CASTLES[h][0], 0.1, CASTLES[h][1]); scene.add(r); return r; });
-  ghost = Object.fromEntries(BUILDINGS.map(b => { const g = seeThrough(models[b.id]()); g.visible = false; scene.add(g); return [b.id, g]; }));
+  ghost = Object.fromEntries([...BUILDINGS, ...BRANCHES].map(b => { const g = seeThrough(models[b.id]()); g.visible = false; scene.add(g); return [b.id, g]; }));
 
   if (dark && launchParam('bloom') !== '0') {
     composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));

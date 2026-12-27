@@ -2,8 +2,8 @@
 
 // ---- Trade with the houses -----------------------------------------------------------------
 // A deal sends a cart from whoever sells to whoever buys. The goods or the gold you give are set aside at once, and both sides get
-// their share when the cart arrives. Nobody can attack a cart and it bumps into no one. What a house pays with is its loot, so a
-// castle that has been robbed cannot buy.
+// their share when the cart arrives. Nobody can attack a cart and it bumps into no one. What a house pays with and what
+// it sells comes out of its stores, so a castle that has been robbed can do neither.
 // carts: { house, buy, what, n, gold, s }, `s` is how far it has come. stalls: per house and good, lots you bought (above zero) or sold (below).
 let carts = [], stalls = [{}, {}, {}, {}];
 const CART_WAYS = CASTLES.map((_, h) => {
@@ -27,7 +27,7 @@ function dealsWith(h) {
   const deal = (buy, what, part) => {
     const n = stalls[h][what] ?? 0, press = buy ? 1 + dearer * Math.max(0, n) : Math.max(0.4, 1 - cheaper * Math.max(0, -n));
     const price = Math.max(1, Math.round(worth[what] * famine(what) * part * (buy ? ask : give) * press));
-    const why = buy ? (gold < price ? `you have ${Math.floor(gold)} gold` : null) : stockOf(what) < lot ? `you have ${Math.floor(stockOf(what))}` : houses[h].store < price ? `it has only ${Math.floor(houses[h].store)} gold` : null;
+    const why = buy ? (houses[h].stock[what] < lot ? `it has only ${Math.floor(houses[h].stock[what])}` : gold < price ? `you have ${Math.floor(gold)} gold` : null) : stockOf(what) < lot ? `you have ${Math.floor(stockOf(what))}` : houses[h].stock.gold < price ? `it has only ${Math.floor(houses[h].stock.gold)} gold` : null;
     return { buy, what, n: lot, gold: price, why };
   };
   return [...Object.entries(sells).map(([what, part]) => deal(true, what, part)), ...Object.entries(buys).map(([what, part]) => deal(false, what, part))];
@@ -36,7 +36,7 @@ function strikeDeal(h, i) {
   const deal = tradeBlock(h) ? null : dealsWith(h)[i];
   if (!deal || deal.why) { sound(140, 0.12, 'square', 100, 0.05); return false; }
   const { buy, what, n, gold: price } = deal, { name } = HOUSES[h];
-  if (buy) gold -= price; else { gain({ [what]: n }, -1); houses[h].store -= price; }
+  if (buy) { gold -= price; stockUp(h, { [what]: n }, -1); } else { gain({ [what]: n }, -1); stockUp(h, { gold: price }, -1); }
   stalls[h][what] = (stalls[h][what] ?? 0) + (buy ? 1 : -1);
   const behind = Math.min(0, ...carts.filter(c => c.house === h && c.buy === buy).map(c => c.s - 2.2));      // carts that leave together drive one behind the other
   carts.push({ house: h, buy, what, n, gold: price, s: behind });
@@ -48,8 +48,8 @@ function updateCarts(dt) {
   for (const stall of stalls) for (const what in stall) stall[what] = Math.sign(stall[what]) * Math.max(0, Math.abs(stall[what]) - dt / RULES.trade.calmsIn);
   for (const c of carts) if ((c.s += RULES.cartSpeed * dt) >= cartWay(c.house)) {
     c.done = true;
-    if (c.buy) { gain({ [c.what]: c.n }); houses[c.house].store = Math.min(RULES.store, houses[c.house].store + c.gold); }
-    else gold += c.gold;
+    if (c.buy) gain({ [c.what]: c.n }); else gold += c.gold;
+    if (houses[c.house].might > 0) stockUp(c.house, c.buy ? { gold: c.gold } : { [c.what]: c.n });
     popAt(HALL.x, 2.6, HALL.z, c.buy ? `+${c.n} ${c.what}` : `+${c.gold} gold`, PALETTE.yellow); sound(700, 0.07, 'triangle', 950, 0.06);
   }
   if (carts.some(c => c.done)) carts = carts.filter(c => !c.done);
