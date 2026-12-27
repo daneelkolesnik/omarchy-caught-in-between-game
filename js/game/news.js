@@ -45,7 +45,14 @@ function updateGrudges(dt) {
 function turnTables(beat, push) {
   for (const [h, m] of Object.entries(beat.might ?? {})) houses[h].might = m;
   for (const [h, n] of Object.entries(beat.ruler ?? {})) houses[h].ruler = n;
+  const marched = (a, b) => houses[a].marches === b || houses[b].marches === a, pairs = BONDS.map(([a, b]) => [a, b, marched(a, b)]);
   for (const [h, target] of Object.entries(beat.march ?? {})) houses[h].marches = target;
+  for (const [a, b, before] of pairs) {
+    const now = houses[a].bonds[b];
+    if (marched(a, b) && !before) setBond(a, b, Math.min(now, BOND_WAR));
+    if (!marched(a, b) && before) setBond(a, b, Math.max(now, BOND_PEACE));
+  }
+  for (const [a, b, value] of beat.bond ?? []) setBond(a, b, value);
   if (beat.blight) blight = beat.blight;
   if (beat.truce) truceUntil = time + beat.truce;
   push.forEach((v, h) => { if (v) shift(h, v); });

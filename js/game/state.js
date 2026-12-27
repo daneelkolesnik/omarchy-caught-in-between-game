@@ -14,6 +14,10 @@ function targetOf(h) {
   const attacker = houses.findIndex((o, k) => o.marches === h && foes(h, k));
   return attacker < 0 ? null : attacker;
 }
+const newBonds = h => [0, 1, 2, 3].map(k => BONDS.find(([a, b]) => (a === h && b === k) || (a === k && b === h))?.[2] ?? 0);
+function setBond(a, b, value) {      // new lists each time, so a rumour can put the old ones back
+  for (const [h, k] of [[a, b], [b, a]]) houses[h].bonds = houses[h].bonds.map((v, i) => i === k ? value : v);
+}
 const warsOf = h => [0, 1, 2, 3].filter(k => foes(h, k));
 const byDay = ([from, more]) => from + more * Math.min(1, time / RULES.storyLength);
 const friendly = h => relation[h] >= RULES.friendlyAt;
@@ -59,7 +63,7 @@ function reset() {
   for (const b of buildings) if (b.flag) scene.remove(b.flag);
   time = 0; ({ wood, stone, gold } = RULES.start); blight = 1; truceUntil = 0; units = []; buildings = []; shots = []; score = 0;
   mode = null; selected = null; viewed = null; speed = lastSpeed = 1; newsLeft = 0; rumour = null; card = null; chronicle = []; ravens = newRavens();
-  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0, felled: null }));      // felled: who brought it down, 'story' or 'you'
+  houses = HOUSES.map((h, i) => ({ marches: h.marches, might: [1, 1, 0.8, 0.8][i], timer: RULES.firstMarch + i * 6, store: RULES.store, ruler: 0, felled: null, bonds: newBonds(i) }));      // felled: who brought it down, 'story' or 'you'
   relation = [0, 5, -5, -10];
   for (let h = 0; h < 4; h++) if (HOUSES[h].rival === side) relation[h] = -36;
   relation[HOUSES[side].rival] = -42;

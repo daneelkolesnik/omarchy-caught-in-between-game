@@ -27,8 +27,8 @@ let _houseEls;
 function buildInterface() {
   document.documentElement.style.setProperty('--wood', '#' + mix(COLORS.wood, PALETTE.orange, 0.55).getHexString());
   for (const r of RESOURCES) $(r).previousElementSibling.innerHTML = goodsIcon(r);
-  $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${TICKS}</div><div class="war"><span></span><b></b></div></div>`).join('');
-  _houseEls = [...$('houses').children].map(el => ({ st: el.querySelector('.st'), fill: el.querySelector('.fill'), ghost: el.querySelector('.ghost'), war: el.querySelector('.war span'), loot: el.querySelector('.war b') }));
+  $('houses').innerHTML = HOUSES.map((h, i) => `<div class="house">${arms(i)}<div class="row"><b>${h.name}</b><span class="st"></span></div><div class="bar"><i class="ghost"></i><i class="fill"></i>${TICKS}</div><div class="war"><span></span><b></b></div><div class="ties">${HOUSES.map((o, k) => k === i ? '' : `<div class="tie" data-k="${k}">${arms(k)}<div class="row"><b>${o.name}</b><span></span></div><div class="bar"><i class="fill"></i><i class="mid"></i></div></div>`).join('')}</div></div>`).join('');
+  _houseEls = [...$('houses').children].map(el => ({ st: el.querySelector('.st'), fill: el.querySelector('.fill'), ghost: el.querySelector('.ghost'), war: el.querySelector('.war span'), loot: el.querySelector('.war b'), ties: [...el.querySelectorAll('.tie')].map(t => ({ k: Number(t.dataset.k), word: t.querySelector('.row span'), fill: t.querySelector('.fill') })) }));
   [...$('houses').children].forEach((el, h) => el.addEventListener('click', () => state === 'playing' && viewCastle(viewed === h ? null : h)));
   $('castle').children[3].innerHTML = '<i class="fill"></i>' + TICKS;
   $('build').innerHTML = BUILDINGS.map((b, i) => `<button title="${b.about}"><span class="k">${(i + 1) % 10}</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.id]}</svg>${b.name}<div class="cost">${priceTag(b.cost[0])}</div></button>`).join('');
@@ -82,6 +82,28 @@ const factsAt = (b, level) => {
 function factsTable(b) {
   const next = b.level < 2 ? factsAt(b, b.level + 1) : [];
   return (next.length ? `<tr><td></td><td>Now</td><td class="next">${['II', 'III'][b.level]}</td></tr>` : '') + factsAt(b, b.level).map(([name, value], i) => `<tr><td>${name}</td><td>${value}</td>${next.length ? `<td class="next">${next[i][1]}</td>` : ''}</tr>`).join('');
+}
+// What two houses think of each other, as [word, colour].
+function bondWord(h, k) {
+  const v = houses[h].bonds[k];
+  if (houses[h].might <= 0 || houses[k].might <= 0) return ['Fallen', 'var(--soft)'];
+  if (foes(h, k)) return [atTruce() ? 'Truce' : 'At war', 'var(--orange)'];
+  return v >= 30 ? ['Allies', 'var(--green)'] : v <= -30 ? ['Rivals', 'var(--orange)'] : ['Neutral', 'var(--soft)'];
+}
+// The rumour everyone is waiting on, at the right until its news arrives.
+function drawRumour() {
+  const panel = $('rumour');
+  panel.hidden = !rumour || logOpen;                 // the open log tells it already
+  if (panel.hidden) return;
+  const rest = Math.max(0, rumour.at - time), key = rumour.at + rumour.tale[0];
+  if (panel.dataset.key !== key) {
+    panel.dataset.key = key;
+    panel.innerHTML = `<div class="row"><b>${rumour.tale[0]}</b><span class="left"></span></div><div class="bar"><i></i></div><ul>${newsLines(rumour.lines)}</ul><div class="tip panel"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p></div>`;
+  }
+  const left = panel.querySelector('.left');
+  left.textContent = clockText(rest / RULES.pace); left.classList.toggle('late', rest < 10);
+  panel.querySelector('.bar i').style.width = Math.min(100, rest / RULES.rumourLead * 100) + '%';
+  panel.style.top = $('right').offsetTop + $('right').offsetHeight + 8 + 'px';
 }
 // Favours you agreed to, under the list of houses. The rows are rebuilt only when a favour comes or goes, so hovering is steady.
 function drawTasks() {
@@ -165,6 +187,7 @@ function drawInterface() {
   drawCard();
   if (state === 'title') return;
   drawLog();
+  drawRumour();
   const news = $('news'); if (newsLeft <= 0) news.classList.remove('on');
   relation.forEach((r, h) => {
     const el = _houseEls[h], mad = anger(h), color = r < 0 ? 'var(--orange)' : 'var(--green)';
@@ -173,6 +196,7 @@ function drawInterface() {
     el.st.style.color = mad ? 'var(--orange)' : friendly(h) ? 'var(--green)' : 'var(--soft)';
     el.war.textContent = houses[h].might <= 0 ? 'No army in the field' : atTruce() ? 'Truce, armies stay home' : warsOf(h).length ? `At war: ${warsOf(h).map(k => HOUSES[k].name).join(', ')}` : 'At peace'; el.war.title = el.war.textContent;
     el.loot.textContent = houses[h].might <= 0 ? 'No loot' : `Loot ${Math.floor(houses[h].store)}`; el.loot.style.opacity = houses[h].might > 0 && houses[h].store >= 20 ? 1 : 0.5;
+    for (const t of el.ties) { const [word, tint] = bondWord(h, t.k), v = houses[h].bonds[t.k]; t.word.textContent = word; t.word.style.color = tint; setBar(t.fill, 0, v, v < 0 ? 'var(--orange)' : 'var(--green)'); }
     const push = rumour?.push[h] ?? 0, next = THREE.MathUtils.clamp(r + push, h === side ? RULES.swornFloor : -100, 100);
     el.ghost.style.left = 50 + Math.min(r, next) / 2 + '%'; el.ghost.style.width = push ? Math.abs(next - r) / 2 + '%' : '0'; el.ghost.style.color = push < 0 ? PALETTE.orange : PALETTE.green;
   });

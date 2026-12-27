@@ -74,6 +74,9 @@ const RESOURCES = ['wood', 'stone', 'gold'];
 const CROWN = 0, GREY = 1, THORN = 2, SALT = 3, YOU = -1;
 // Thornspire is greyish black: the theme's magenta was too close to its red, and those two castles face each other.
 const SOOT = '#' + new THREE.Color(PALETTE.background).lerp(new THREE.Color(PALETTE.foreground), PALETTE.mode === 'dark' ? 0.12 : 1).multiplyScalar(PALETTE.mode === 'dark' ? 1 : 0.55).getHexString();
+// BONDS: what the houses think of each other at the start, as [one, other, from -100 to 100]. Wars and the news move it.
+const BONDS = [[CROWN, GREY, -70], [CROWN, THORN, -45], [THORN, SALT, -45], [CROWN, SALT, 5], [GREY, THORN, 0], [GREY, SALT, -5]];
+const BOND_WAR = -70, BOND_PEACE = -15;      // a war pushes it down to this, and its end lifts it up to that
 // marches: whom it is at war with on day one, null for nobody · rival: whom it hates, war or not
 // rulers: who sits in the castle, as [name, title]. The story moves on to the next one with `ruler`.
 const HOUSES = [

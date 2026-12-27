@@ -36,7 +36,7 @@ function modernize(data) {
   if (data.v === 14) {
     const level = Math.max(0, ...data.buildings.map(b => b.level), ...data.gates.map(g => g.level));
     const fit = (b, type) => { const max = stat({ type, level: b.level }, 'hp'); return { ...b, max, hp: b.hp / b.max * max }; };
-    data = { ...data, v: 15, buildings: data.buildings.map(b => b.type === 'hall' ? fit({ ...b, level, spent: {} }, HALL_TYPE) : fit(b, TYPE[b.type])), watch: data.watch.map(w => fit(w, WATCH_TYPE)) };
+    data = { ...data, v: 15, buildings: data.buildings.map(b => b.type === 'hall' ? fit({ ...b, level, spent: {} }, HALL_TYPE) : fit(b, TYPE[b.type])), watch: data.watch.map(w => fit(w, WATCH_TYPE)), houses: data.houses.map((h, i) => ({ ...h, bonds: newBonds(i).map((v, k) => k !== i && (h.marches === k || data.houses[k].marches === i) ? Math.min(v, BOND_WAR) : v) })) };
   }
   return data;
 }
