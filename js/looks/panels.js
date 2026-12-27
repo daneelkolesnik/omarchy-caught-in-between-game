@@ -53,7 +53,7 @@ function buildInterface() {
 function barracksFacts(b, full) {
   const sum = raiding => units.reduce((n, u) => n + (belongs(u, b) && (u.raid !== null) === raiding ? u.troops : 0), 0);
   const [guards, raiders] = [sum(false), sum(true)], out = guards || raiders ? 'Out now: ' + [guards && `${guards}k on guard`, raiders && `${raiders}k raiding`].filter(Boolean).join(', ') + '.' : 'Nobody is out now.';
-  const goal = b.target === null ? 'guard your road' : `raid ${HOUSES[b.target].name}`;
+  const goal = b.target === null ? 'guard the flag' : `raid ${HOUSES[b.target].name}`;
   if (!b.gather) return `Every new soldier leaves at once to ${goal}. ${out}`;
   return `${b.held}k of ${b.gather}k wait inside, then leave to ${goal}. ${out}` + (b.held >= b.gather ? '' : full ? ' Food limit reached: build farms or wait for fewer.' : soldiersOf(b) >= stat(b, 'keeps') ? ' It keeps no more soldiers until some outside fall or arrive.' : '');
 }
@@ -159,7 +159,7 @@ function flagHint() {
   if (h !== undefined && friendly(h)) return `${HOUSES[h].name} is a friend. You cannot raid it`;
   if (h !== undefined && houses[h].might <= 0) return `${HOUSES[h].name} has fallen. Nobody is left to raid`;
   if (h !== undefined && anger(h) === 0) return `${HOUSES[h].name} is neutral. It turns hostile as soon as your raiders fight its soldiers`;
-  return 'Click your road to gather there, or a castle to raid it (keys 1–4). Raiders tear down its three watchtowers, then the castle itself';
+  return 'Click anywhere on your land to guard it, or a castle to raid it (keys 1–4). Raiders tear down its three watchtowers, then the castle itself';
 }
 function drawInterface() {
   drawCard();

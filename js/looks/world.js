@@ -28,7 +28,7 @@ function paintGround() {
   return tex;
 }
 
-let soldiers, bars, darts, dust, ghost, gateModels = [], watchModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, roadGlow, castleRings = [], composer, castles = [];
+let soldiers, bars, darts, dust, ghost, gateModels = [], watchModels = [], nodeModels = [], rangeRing, cellMark, chosenRings, pickRing, landGlow, castleRings = [], composer, castles = [];
 const MAX_FIGURES = 900, MAX_DUST = 500, particles = Array.from({ length: MAX_DUST }, () => ({ life: 0 })), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 let _dust = 0;
 function burst(x, y, z, color, n, power) {
@@ -148,9 +148,10 @@ function build() {
   cellMark = new THREE.Mesh(new THREE.PlaneGeometry(CELL * 0.96, CELL * 0.96), see(PALETTE.accent, 0.35)); cellMark.rotation.x = -Math.PI / 2; cellMark.position.y = 0.07; scene.add(cellMark);
   chosenRings = instanced(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), see('#ffffff', 0.9), 60, false); chosenRings.castShadow = chosenRings.receiveShadow = false;
   chosenRings.material.color.set(dark ? '#ffffff' : COLORS.you);
-  roadGlow = new THREE.Group();
-  for (const arm of ARMS) for (const p of arm.filter((q, i) => i % 2 === 0 && inLand(q.x, q.z))) { const d = new THREE.Mesh(geo('Circle', 0.16, 12), see(COLORS.you, 0.8)); d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.08, p.z); roadGlow.add(d); }
-  scene.add(roadGlow);
+  pickRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 56), see(dark ? '#ffffff' : COLORS.you, 0.95)); pickRing.rotation.x = -Math.PI / 2; pickRing.position.y = 0.12; scene.add(pickRing);
+  landGlow = new THREE.Group();
+  for (const p of YOUR_BORDER) { const d = new THREE.Mesh(geo('Circle', 0.16, 12), see(COLORS.you, 0.8)); d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.08, p.z); landGlow.add(d); }
+  scene.add(landGlow);
   castleRings = [0, 1, 2, 3].map(h => { const r = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.9, 48), see(PALETTE.orange, 0.8)); r.rotation.x = -Math.PI / 2; r.position.set(CASTLES[h][0], 0.1, CASTLES[h][1]); scene.add(r); return r; });
   ghost = Object.fromEntries(BUILDINGS.map(b => { const g = models[b.id](); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; o.castShadow = false; } }); g.visible = false; scene.add(g); return [b.id, g]; }));
 

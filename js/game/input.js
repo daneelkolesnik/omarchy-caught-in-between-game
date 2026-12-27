@@ -47,13 +47,12 @@ function flagSpot() {
   const p = hovering();
   const h = _hover && castleAt(p);
   if (h !== null) return { house: h, x: ARMS[h].at(-1).x, z: ARMS[h].at(-1).z };
-  const road = nearestRoad(p, true);
-  return road && (road.d < 3 || !_hover) ? { x: road.x, z: road.z } : null;
+  return inLand(p.x, p.z) ? { x: p.x, z: p.z } : null;            // anywhere on your own land; beyond it only castles
 }
 
 function act() {
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
-  if (mode?.kind === 'flag') { const spot = flagSpot(); if (spot && setFlag(mode.b, spot)) mode = null; return; }
+  if (mode?.kind === 'flag') { const spot = flagSpot(); if (!spot) refuse(p, 'Only on your land, or on a castle'); else if (setFlag(mode.b, spot)) mode = null; return; }
   if (mode?.kind === 'build') {
     if (!cell || !canBuild(mode.type, cell.c, cell.r)) return refuse(p, mode.type.from ? { wood: 'It needs a forest', stone: 'It needs grey rock', gold: 'It needs glowing ore' }[mode.type.from] : cell && nodeCells.has(cell.c + ',' + cell.r) ? 'Keep this for gathering' : 'Not here');
     const cost = mode.type.cost[0];

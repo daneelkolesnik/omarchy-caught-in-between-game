@@ -130,7 +130,7 @@ function setFlag(b, spot) {
     follow(b);
   } else { b.target = null; b.home = { x: spot.x, z: spot.z }; }
   placeFlag(b); b.wave = 1;
-  note(`flag of ${label(b)} to ${b.target === null ? 'your road' : HOUSES[b.target].name}`);
+  note(`flag of ${label(b)} to ${b.target === null ? `your land at ${Math.round(b.home.x)},${Math.round(b.home.z)}` : HOUSES[b.target].name}`);
   sound(520, 0.12, 'triangle', 780, 0.12);
   return true;
 }

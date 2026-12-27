@@ -149,9 +149,12 @@ function drawPointer() {
   for (const g of Object.values(ghost)) g.visible = false;
   rangeRing.visible = cellMark.visible = false;
   const playing = state === 'playing', flagging = playing && mode?.kind === 'flag';
-  roadGlow.visible = flagging;
+  landGlow.visible = flagging;
   castleRings.forEach((r, h) => { const aim = flagging && !friendly(h) && houses[h].might > 0; r.visible = aim || (playing && viewed === h); r.material.opacity = aim ? 0.5 + Math.sin(_t * 5) * 0.3 : 0.8; r.material.color.set(aim ? PALETTE.orange : PALETTE.foreground); });
   document.body.classList.toggle('pointing', playing && !mode && Boolean(_hover) && castleAt(_hover) !== null);
+  // A ring round the building you have selected, so there is no doubt which one the panel is about.
+  pickRing.visible = Boolean(selected) && state !== 'title';
+  if (selected) { pickRing.position.set(selected.x, 0.12, selected.z); pickRing.scale.setScalar((selected === hall ? 2.6 : selected.type === GATE_TYPE ? 2.3 : 1.35) * (1 + Math.sin(_t * 4) * 0.035)); }
   if (!playing) return;
   const p = hovering(), cell = _hover ? cellAt(p.x, p.z) : cursor;
   const type = mode?.kind === 'build' ? mode.type : mode?.kind === 'move' ? mode.b.type : null;
@@ -168,7 +171,6 @@ function drawPointer() {
     const at = cellPos(cursor.c, cursor.r);
     cellMark.visible = true; cellMark.position.set(at.x, 0.07, at.z); cellMark.material.color.set(PALETTE.foreground);
   }
-  if (!type && selected?.type === GATE_TYPE) { cellMark.visible = true; cellMark.position.set(selected.x, 0.07, selected.z); cellMark.material.color.set(PALETTE.foreground); }
   if (!type && selected && selected.type.range) ring(selected.x, selected.z, stat(selected, 'range'));
 }
 
