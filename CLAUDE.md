@@ -49,7 +49,7 @@ Daniel: playtest 10 was "really sweaty", he needs time to react. Slow down first
 
 - `RULES.pace` went from 0.7 to 0.45, so everything takes about half as long again: a war is 27:24 at 1x, a rumour comes 67 s ahead. 2x is a little faster than 1x was. The balance does not change, since all other times are game seconds. Ravens keep Daniel's 2 minutes, so there are more of them in a war.
 - Panels show rates at 1x: goods a minute, training in real seconds.
-- `watch`: the watchtowers of a round (type `WATCH_TYPE`, saved). They grow a level with each third of the war. Raiders attack every one they pass and send `spoils` home at once, an exception to "only soldiers who arrive earn gold". Attacking one is first blood, and felling one costs `watchAnger`. How they are rebuilt changed, see the next section. A fallen house's towers are left alone.
+- `watch`: the watchtowers of a round (type `WATCH_TYPE`, saved). They grow a level with each third of the war. Raiders, and house armies at war, attack every one they pass. Raiders send `spoils` home at once, an exception to "only soldiers who arrive earn gold". Attacking one is first blood, and felling one costs `watchAnger`. How they are rebuilt changed, see the next section. A fallen house's towers are left alone.
 - Raids on an empty road, spoils and loot in gold: 12k earns 139 early, 178 mid war, 160 late. At mid war 8k earns 100 and nobody arrives, 24k earns 262. In a war 12k still dies on the road, and only 24k of level II soldiers earned anything early (118).
 - The hall sells wood and stone for gold (`trade`, `buyLot()`): V and R with the hall selected. E mends a building, gate or the hall at once (`repair()`), but not within 4 seconds of a blow, so gold cannot hold a gate under attack.
 - Upgrading bots: 19 of 24 wars without these, 18 with repairs, 20 with both at today's prices. With a cheap trader (30 and 36 gold) they won 24 of 24, so do not make goods cheap.
@@ -70,6 +70,28 @@ Daniel's idea: as in a MOBA, tear down a house's towers, then the castle itself,
 - Simple raiding bots never broke a castle in 16 wars and won all 16. A bot that saves up for a big march only got four marches of 25k to 30k out in 16 wars, all into a war, and broke nothing. So no bot has shown it in a whole war yet: watch in playtests whether it is too hard.
 - `SAVE_VERSION` is 14.
 
+### Sturdier towers, hall levels and clearer houses (after playtest 11, waiting for Daniel to play it)
+
+Daniel asked for eight things: other armies break the towers they pass, towers balanced for how fast they fall, hall levels that open the next tier, rumours that stay on screen with a countdown, relations between houses, a different model per level for every building, barracks flags anywhere on his land, and a ring round the selected building.
+
+- `watchAhead()`: house armies at war also attack the watchtowers they pass, not in a truce. `fellWatch(w, by)`: when another house does it, the player gets no spoils and no anger, only a line in the report. A tower's clock pauses while any enemy is near it.
+- Daniel said the "TTK of towers is too high". They fell in 2 to 4 real seconds at 1x, so Claude read it as "they die too fast". Towers got more health (a list per level in `BUILDINGS`) and about 12% less damage; costs did not change. **Ask Daniel whether that reading was right.**
+- One army against one tower, real seconds at 1x: archers I early 4, now 11. Archers II mid war 2, now 11. Archers III late 2, now 16. Ballista II mid war 9. A level I archer tower late still falls in 2, and a farm at once: only towers changed.
+- `HALL_TYPE`: the hall has levels I to III. No building or gate may pass its level (`hallTier()`, `needsHall()`). It also feeds more and gets stronger. Bots reach level II at about 3:00 on the war clock; none was seen reaching III, so watch its price.
+- `bonds` in a house: what the houses think of each other, -100 to 100, saved. `BONDS` at the start, moved by wars and by `bond` in a beat. Display only so far: hover a house in the list to see them.
+- `drawRumour()`: the panel on the right with the countdown. Hidden while the log is open.
+- `flagSpot()`: a flag stands on any point of the player's land. Outside it only on castles, until there are bandits, predators and other neutral mobs to hunt.
+- `js/looks/town.js`: three shapes for every building. `pickRing` in `world.js` marks the selected one.
+- Bots, 20 wars each: with upgrades 15, also raiding 14 (15 and 15 before). With trade, 12 each: 11 and 8.
+- Castles at mid war, 6 tries each: at peace 36k of level II always, 12k or 24k of level I never. In a war 36k of level II never in one march, 3 of 6 in three waves, 48k of level III always.
+- `SAVE_VERSION` is 15.
+
+Left alone on Daniel's word: only one house was hostile late in playtest 11, because he had allied with the others.
+
+Not decided: Daniel finds it weird that he can play both sides of a war with no remorse, and asked for a solution but not to build it yet. Claude's proposal: each house remembers what you do for its enemies. Gifts, marriages and favours for one house also move the others by their `bonds`, shown on the card before you choose. Helping both sides of the same war makes you "two-faced": both trust you less and ravens get worse odds, until you pick a side or the war ends.
+
+Still open: one barracks can grind down a castle at peace.
+
 Parked by Daniel until he has thought them over: bandits and news that hits the land outside, whether gates are too safe, and whether a waiting barracks marches when food runs out. Do not build them before he says so.
 
 ## Rules Daniel has decided
@@ -85,7 +107,7 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
 - Castles can be destroyed but not captured. The story brings the house back (Daniel, 27 Dec 2026; before that castles had no health).
 - Barracks replace the fallen without end, up to their own limit and the food limit. Food is a limit on army size, not a cost. A death frees its food.
 - A barracks keeps a limited number of soldiers alive at once and trains them at a set pace. Both improve with its level.
-- One flag per barracks. On your own road: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
+- One flag per barracks. Anywhere on your own land: soldiers gather and guard. On a neutral or hostile castle: soldiers go on a one-way raid.
 - Soldiers already sent out cannot be recalled.
 - Gathering happens inside the barracks: new soldiers wait there until the chosen number is reached, then march to the flag together. No second flag.
 - Only soldiers who reach the castle earn gold, and they anger that house. Those killed on the way earn nothing.
@@ -102,7 +124,7 @@ Parked by Daniel until he has thought them over: bandits and news that hits the 
 
 ## Filled in by Claude, open to change
 
-- The hall. Losing it ends the round, since there was no other way to lose.
+- The hall. Losing it ends the round, since there was no other way to lose. Its level is the highest any building may reach (Daniel, after playtest 11).
 - The sworn house never turns on you, but the story can make it collapse for a while.
 - Thanks for good deeds stop at `RULES.cheerLimit`, so the news still matters.
 - A war lasts 740 seconds of game time, about 27:24 at 1x. Surviving it wins.
@@ -120,7 +142,7 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
 - `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
-- `js/looks/`: no rules. `models.js`, `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
+- `js/looks/`: no rules. `models.js` (soldiers and shared shapes), `town.js` (every building, three levels each), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`.
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
 

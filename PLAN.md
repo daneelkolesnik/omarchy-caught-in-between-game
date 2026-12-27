@@ -1,13 +1,23 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 27 Dec 2026, after playtest 11. Newest at the top. Details live in CLAUDE.md.*
+*Updated 27 Dec 2026, after the eight changes from playtest 11. Newest at the top. Details live in CLAUDE.md.*
 
-## Now: to decide after playtest 11
+## Now: waiting for you to play
 
-- [x] Fixed: The Last March brought Saltreach back 13 seconds after you broke it
+- [ ] Armies at war break the watchtowers they pass
+- [ ] Towers last longer (about 11 seconds against one army, was 2 to 4) and hit about 12% softer. Is that the right direction?
+- [ ] Town hall levels II and III open the next tier for everything else
+- [ ] The rumour stays on the right, with a countdown to its news
+- [ ] Hover a house at the top left to see what it thinks of the others
+- [ ] Every building looks different at each level
+- [ ] Barracks flags go anywhere on your land
+- [ ] A ring shows which building is selected
+
+## To decide
+
+- [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
 - [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. Make that harder?
-- [ ] Only one house was hostile for the second half of the war. Should the Last March turn more of them?
-- [ ] Goods pile up at the end while food holds the army back. What should they buy?
+- [ ] Goods pile up at the end. See if the town hall uses them up
 
 ## Parked: for you to rethink
 
@@ -29,7 +39,7 @@ We settle the design before any code.
 
 - [ ] Decide how long a war lasts (now 27:24 at 1x)
 - [ ] A much slower pace
-- [ ] Town hall upgrades
+- [x] Town hall upgrades
 - [x] More resources to gather: wood and stone
 - [ ] Tower specializations
 - [ ] Different kinds of troops
@@ -83,4 +93,4 @@ We settle the design before any code.
 | 8 | Won, 13,986 | First blood |
 | 9 | Lost at 6:09 | Faster ravens, fair favours, task panel, the slower RTS plan |
 | 10 | Won, 5,602, first of the country | More variety in raven offers; gold, gates and life outside the wall to settle |
-| 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; castles at peace, late danger and unspent goods to settle |
+| 11 | Won, 7,692, broke Saltreach | Fixed a house that came back too early; sturdier towers, town hall levels, rumour countdown, relations between houses, models per level, free flags |
