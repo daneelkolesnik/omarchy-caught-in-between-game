@@ -12,10 +12,11 @@
 - [ ] House towers start at level II and grow once, with the King's Burial. Is an early raid hard enough now, or too hard?
 - [ ] Castles shoot two ballista bolts, one from each side of the gate
 - [ ] Every thousand leaves the barracks at once. B recalls everyone, B again sends them back to the flag
-- [ ] The last war is harder than before if most houses are against you. Fair, or too much?
+- [ ] The last war: houses repair, rebuild and upgrade nothing any more, you still can. It is harder than before if most houses are against you. Fair, or too much?
 
 ## To decide
 
+- [ ] The last war with one ally against three houses often has no end. Put enemy towers and castles back to level II when it starts? In tests that helped a little: 5 of 9 won instead of 4
 - [ ] Food was never short in playtest 14 (571 left, one barracks). You can now sell it. Is that enough, or should farms be weaker too?
 - [ ] Nothing was lost in playtest 14. Are the smaller armies too weak?
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built

@@ -101,9 +101,11 @@ function fellWatch(w, by = YOU) {
   note(`tore down a level ${['I', 'II', 'III'][w.level]} watchtower of ${name}: ${mine < 1 ? `${whoBroke(shares)}, your part ` : ''}${costWords(spoils)}`);
 }
 function raiseWatch(w, level) { const was = w.max; w.level = level; w.max = stat(w, 'hp'); w.hp = w.broken ? w.max : w.hp + w.max - was; }
+// The houses mend, rebuild and strengthen nothing any more. You still can.
+const loreOver = () => Boolean(lastWar);
 // Only the innermost gap has a clock (`back`). If a tower nearer to the castle falls, the clock starts anew there.
 function planRebuilding(dt) {
-  if (lastWar) return;                          // in the last war nothing is built up again, so every tower that falls counts
+  if (loreOver()) return;                       // nothing is built up again, so every tower that falls counts
   houses.forEach((house, h) => {
     const next = house.might > 0 ? watch.findLast(w => w.h === h && w.broken) : null;
     for (const w of watch) if (w.h === h && w !== next) w.back = 0;
@@ -122,9 +124,9 @@ function updateWatch(dt) {
       if (!w.back || time < w.back) return;
       raiseWatch(w, fortified); w.broken = false; w.back = 0; w.calm = 99;
       stockUp(w.h, RULES.watchCost, -1);
-    } else if (w.calm > 8) {
+    } else if (w.calm > 8 && !loreOver()) {
       if (w.level < fortified) raiseWatch(w, w.level + 1);
-      if (!lastWar) w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
+      w.hp = Math.min(w.max, w.hp + w.max * 0.012 * dt);
     }
     if ((w.cool -= dt) > 0) return;
     let target = null, near = stat(w, 'range');
@@ -145,9 +147,9 @@ function updateKeeps(dt) {
     keepScores(k);
     k.calm += dt; k.shaken = Math.max(0, (k.shaken ?? 0) - dt);
     if (houses[k.h].might <= 0) continue;
-    if (k.calm > RULES.keepRest) {
+    if (k.calm > RULES.keepRest && !loreOver()) {
       if (k.level < fortified) raiseWatch(k, k.level + 1);
-      if (!lastWar) k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
+      k.hp = Math.min(k.max, k.hp + k.max * RULES.keepHeals * dt);
     }
     if ((k.cool -= dt) > 0) continue;
     const range = stat(k, 'range'), near = units.filter(u => u.storm && goalOf(u) === k.h && !u.dead && mayStorm(u, k.h) && dist(k, u) < range).sort((a, b) => b.troops - a.troops);

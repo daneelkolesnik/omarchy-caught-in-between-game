@@ -54,6 +54,13 @@ Asked for by Daniel before starting on the bandits. The numbers are Claude's.
 - Bots, 24 wars: 17 won, the same as before. One march fells about as many towers as before. No army stuck, in the water, outside its zone or inside a castle, and 60 of 60 flag orders were obeyed.
 - `SAVE_VERSION` is 23, older saves are dropped.
 
+### Once the story ends, only the player repairs (not played yet)
+
+- Decided by Daniel: from the end of the lore, houses no longer repair or rebuild towers and castles. The player keeps every mechanic of the war: repairs, building, upgrades, gates, trade, ravens.
+- Mending and rebuilding were already off in the last war. One gap was left: a tower or castle that had not yet grown to level III could still do so there, and gained up to 500 health. `loreOver()` now covers all of it.
+- Starting the rule at the last news instead (90 game seconds earlier) changed no result in 12 bot wars, so it starts with the last war.
+- The last war on the wider map, 9 reached by a bot: 4 won, 2 lost, 3 with no end after 37 minutes. All the unfinished ones were one ally against three houses. With enemy towers and castles put back to level II at its start it was 5, 2 and 2, and wins with two allies came in 9 to 11 minutes instead of 11 to 12. Not built, Daniel decides.
+
 ### Towers that specialize, stores, and shared prizes (after the flags and trade, not played yet)
 
 Asked for by Daniel after fighting Halvern in the game that followed playtest 14 (no war report). The numbers are Claude's.
