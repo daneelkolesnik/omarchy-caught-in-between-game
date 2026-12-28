@@ -36,6 +36,10 @@ function handleInput() {
   if (wasPressed('zoomfit')) toggleCountry();
   if (wasClicked(0) || wasPressed('action')) act();
 }
+// Any click in the game gives it the keyboard. Buttons cancel `mousedown` (see core.js), which also keeps the page from
+// getting it, and then Esc would reach Game Vibes instead, which goes back to its list and quits on that same press.
+addEventListener('pointerdown', () => { if (!document.hasFocus()) window.focus(); }, true);
+
 const SPEEDS = [0.5, 1, 2];
 function setSpeed(s) { speed = s; if (s) lastSpeed = s; }
 function cancelMode() { if (logOpen) { openHistory(false); return true; } if (card) { if (card.kind === 'offers') sayNothing(); else closeCard(false); return true; } if (!mode && !selected && viewed === null) return false; if (mode) mode = null; else selected = viewed = null; return true; }
