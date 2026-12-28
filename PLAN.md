@@ -1,15 +1,18 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 28 Dec 2026, after the night of four branches (`ukrainian`, `graphics`, `bandits`, `clips`). Newest at the top. Details live in CLAUDE.md.*
+*Updated 28 Dec 2026. Branch `alpha01` holds everything so far: `ukrainian`, `graphics`, `bandits`, `clips` and the fixes after them. Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] Compare the three archives and pick the one for your brother: `1-ukrainian`, `2-graphics`, `3-alpha01`, in `~/Games/vibes-work/archives`
+- [ ] Debug panel: switch it on under Debug in the settings, then K for the FPS counter. What should it get next?
+- [ ] History in both languages: start a new war, switch the language after a few events
 - [ ] Moving pictures (branch `clips`): on the cards and in History. Any scene too busy, too slow or odd?
 - [ ] Bandits (branch `bandits`): are they worth clearing, or just a chore? Too many, too strong? Is paying ever tempting?
 - [ ] Graphics: Low, Medium or High, and which extras do you like? Is it smoother than before?
 - [ ] The new pause menu
 - [ ] Ukrainian: do any lines sound wrong? Language is on the start screen and in the pause menu
-- [ ] The archive for your brother: does it start on Windows in Chrome?
+- [ ] The chosen archive: does it start on Windows in Chrome?
 
 ## Next: core gameplay and content
 
@@ -25,6 +28,12 @@ The last war is optional, so its balance waits.
 - [ ] Playing both sides: should houses mind what you do for their enemies? Proposal in CLAUDE.md, not built
 - [ ] Castles at peace: one barracks can grind one down by sending soldiers without a pause. It is slower now, but in tests one at level III still needs only 145 game seconds. Make that harder?
 - [ ] Two houses can ask for the same kills, and each kill counts for both. Keep that?
+
+## Backlog: decide later
+
+- [ ] **Play on the GTX instead of the Intel chip.** Chrome picks one chip for all its windows when it starts, and here it takes the Intel one. Mid war at 1920×1080: Medium 17 fps on Intel, 94 on the GTX; High 10 and 65. Two ways, neither tried on screen yet:
+  - A separate "Game Vibes (GTX)" launcher with its own Chrome profile (Claude's pick). Only the game uses the GTX, but the saved war and best scores need copying over
+  - All of Chrome on the GTX, one setting. Nothing to copy, but more heat and battery use for everything
 
 ## Parked: for you to rethink
 

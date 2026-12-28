@@ -4,6 +4,8 @@ A fork of `../caught-in-between`, started 27 Dec 2026 to rethink the game as a s
 
 A tower defence + RTS hybrid for Omarchy's Game Vibes, made by Daniel. This file carries over the design talks that happened before the project moved here. Read it before changing anything, and update it when a decision changes.
 
+**Branch `alpha01`** (28 Dec 2026) holds everything so far and is the one on GitHub: `ukrainian`, `graphics`, `bandits`, `clips`, then the Esc fix, the debug panel and History in both languages. The older branches are all part of it.
+
 ## The idea
 
 You are a minor lord, not the hero. Your land sits at a crossroads between four great houses that march through it to fight each other. Nobody targets you. You are in the way. Scripted news changes who is friendly, neutral or hostile, and you have to rethink your defence and economy each time.
@@ -20,7 +22,7 @@ Asked for by Daniel, for himself and his brother, who gets the game as an archiv
 - The player is "ти", and no sentence gives the player a gender. Names follow the trailer: Галверн, Ґреймарч, Торнспайр, Солтріч, Перехрестя, title "Між двох вогнів: Лорди" without the 2.
 - `name` of houses and buildings stays English, `shown` is for the screen. The war report is always English: `note()` takes a function. `titled()` remembers the English of headlines for it.
 - Moods are compared as numbers (`moodRank()`), not by their words.
-- Changing the language saves the war and loads the page again. Cards and History entries that already exist keep their language.
+- Changing the language saves the war and loads the page again. **Cards, rumours and History follow it**: they are written with `both(() => T(...))`, which keeps `{ en, uk }`, and drawn with `said()`. Anything new given to `record()` needs `both()`, and so does a list of words made once at the start (`MOODS`, `DEEDS`). What `both()` runs is run twice, so no dice and no changes in it. Entries of wars saved before this stay in their old language.
 - Headlines use Ruslan Display (`:root:lang(uk)` in the style sheet), small ones the serif, since Ruslan is hard to read below about 18px.
 - `js/looks/settings.js`: `SETTINGS` is one list, shown wherever an element has the class `settings`: on the start screen and in the pause menu.
 - Keys work on a keyboard without Latin letters: `keyBinding()` falls back to the place of the key. A deliberate frame edit, like `canLeave()`, which hides the way back to Game Vibes when `<html data-standalone>` is set.
@@ -38,6 +40,8 @@ Asked for by Daniel: more polygons and life on the map, every piece of it switch
 - **It was slow before**: 84 ms a frame at 1920x1080 on Daniel's Intel UHD 630, which his browser uses. Now 43 on low, 48 on medium with everything on, about 85 on high. What helped: `matte()` instead of MeshStandardMaterial (use it for everything but water), a lighter picture buffer, `smoothEdges()` instead of 4x smoothing below high, a smaller glow, shadows every other frame, the ground drawn last, and a sixth of the frames in a pause. Measure like this: `frame()`, then `gl.readPixels()`, and take the middle of 24.
 - The pause menu has buttons in three groups: this war, settings, leave. All keys work as before. `giveUp()` in `save.js`.
 - `antialias` in `core.js` is off when bloom is on, a deliberate frame edit.
+- **Which graphics chip** is up to the browser, once for all its windows, when it starts. Chrome on Daniel's laptop takes the Intel one. A page can only ask with `powerPreference: 'high-performance'`; tried in a headless Chromium on 28 Dec, it changed nothing, so it is not in the code. Daniel put the fix off: see the backlog in PLAN.md, and do not build it before he says so.
+- **Esc closed all of Game Vibes** (28 Dec): it does that when its own bar has the keyboard, not the game. Game buttons did not take the keyboard back when clicked, now every click does (`pointerdown` in `input.js`). Right after a click on the bar itself, Esc still goes to Game Vibes; that part is Omarchy's.
 
 ## Moving pictures (28 Dec 2026, branch `clips`, not played yet)
 
@@ -629,7 +633,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 ### Step 4d: headline font and debug toolkit (built)
 
 - Daniel picked Germania One over MedievalSharp and Skranji for the title, headlines, house and building names (`--head`). Story text and numbers keep their fonts. First choice was the Ukrainian Tsybulka, which is only given for a donation and may lack English letters.
-- The debug toolkit is Daniel's idea: a panel for trying things while playing, to grow with more tools. The ` key opens it. Tools are entries in `TOOLS`, and their keys work only while it is open. The first tool is B, which switches the headline font. `window.CIB` for tests lives in the same file.
+- The debug toolkit is Daniel's idea: a panel for trying things while playing, to grow with more tools. "Debug" in the settings or the ` key opens it (28 Dec: before that only the key did). Tools are entries in `TOOLS`, and their keys work only while it is open, so they must be free in the game: K shows an FPS counter in the bottom left (above an open panel), J switches the headline font (was B, which also recalls soldiers). The counter shows how often the browser draws. In a pause or behind a card the map itself is drawn only every sixth frame. `window.CIB` for tests lives in the same file.
 
 ### Step 5: HUD (done, played)
 
