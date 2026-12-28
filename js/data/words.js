@@ -12,7 +12,16 @@ document.documentElement.lang = LANG;
 const T = (en, uk) => LANG === 'uk' ? uk : en;
 function inEnglish(say) { const was = LANG; LANG = 'en'; try { return say(); } finally { LANG = was; } }
 // Headlines are made once and kept as text, so the report looks up what they were in English.
-const _english = new Map(), enOf = text => _english.get(text) ?? text;
+const _english = new Map(), enOf = text => text?.en ?? _english.get(text) ?? text;
+// What outlives a change of language (cards, rumours, History) is made in both: both(() => T(...)) gives { en, uk } wherever
+// the two differ, inside lists and objects too, and said() picks today's. `make` runs twice, so it must change nothing and
+// roll no dice. A plain text from an older save stays as it is.
+function both(make) {
+  const was = LANG, inLang = lang => { LANG = lang; return make(); };
+  try { return twin(inLang('en'), inLang('uk')); } finally { LANG = was; }
+}
+const twin = (en, uk) => typeof en === 'string' ? en === uk ? en : { en, uk } : Array.isArray(en) ? en.map((v, i) => twin(v, uk[i])) : en && typeof en === 'object' ? Object.fromEntries(Object.keys(en).map(k => [k, twin(en[k], uk[k])])) : en;
+const said = text => text?.[LANG === 'uk' ? 'uk' : 'en'] ?? text;
 const titled = (en, uk) => { const text = T(en, uk); if (text !== en) _english.set(text, en); return text; };
 
 // The houses in all cases: n(ominative), g(enitive), d(ative), a(ccusative), i(nstrumental), l(ocative). All four are masculine.

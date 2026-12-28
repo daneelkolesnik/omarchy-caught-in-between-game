@@ -40,10 +40,10 @@ function drawHistory() {
   _historyKey = key;
   if (!on) return;
   const track = $('timeline'), date = t => { const [month, year] = dateAt(t); return `<span class="date">${month}<br>${year}</span>`; };
-  if (opened) track.innerHTML = chronicle.map((e, i) => `<button class="event ${e.kind}" data-event="${i}"><span class="art">${eventArt(e)}</span><b>${e.head}</b><i></i>${date(e.t)}</button>`).reverse().join('') + `<div class="event now"><span class="art"></span><b>${T('Now', 'Зараз')}</b><i></i>${date(time)}</div>`;
+  if (opened) track.innerHTML = chronicle.map((e, i) => `<button class="event ${e.kind}" data-event="${i}"><span class="art">${eventArt(e)}</span><b>${said(e.head)}</b><i></i>${date(e.t)}</button>`).reverse().join('') + `<div class="event now"><span class="art"></span><b>${T('Now', 'Зараз')}</b><i></i>${date(time)}</div>`;
   for (const o of track.querySelectorAll('[data-event]')) { const chosen = Number(o.dataset.event) === _chosenEvent; o.classList.toggle('on', chosen); o.setAttribute('aria-pressed', chosen); if (chosen && !opened) o.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
   if (opened) track.scrollLeft = track.scrollWidth;
   const e = chronicle[_chosenEvent];
   showClip($('eventart'), e && pictureOf(e));
-  $('eventinfo').innerHTML = e ? `<div class="kind">${EVENT_KINDS[e.kind]}</div><h2>${e.head}</h2><p>${e.body ?? ''}</p><ul>${newsLines(e.lines)}</ul>` : '';
+  $('eventinfo').innerHTML = e ? `<div class="kind">${EVENT_KINDS[e.kind]}</div><h2>${said(e.head)}</h2><p>${said(e.body) ?? ''}</p><ul>${newsLines(e.lines)}</ul>` : '';
 }

@@ -1,7 +1,8 @@
 'use strict';
 
 // ---- History: rumours, news and wars, newest first -----------------------------------------
-// An entry is { t, kind, icon, head, body, lines, picture }. The picture is that of its card, as in PICTURES. kind: 'rumour', 'news' or 'war'. A war has `left` and `right`, the houses on
+// An entry is { t, kind, icon, head, body, lines, picture }. The picture is that of its card, as in PICTURES. kind: 'rumour', 'news' or 'war'.
+// The texts are in both languages, see both() in words.js. A war has `left` and `right`, the houses on
 // each side with whoever declared it first, instead of an icon. js/looks/history.js draws them on the timeline.
 let chronicle = [], logOpen = false, _chosenEvent = 0;
 function record(kind, icon, head, body, lines = [], more = {}) { chronicle.unshift({ t: time, kind, icon, head, body, lines, ...more }); }
@@ -36,8 +37,8 @@ function recordWars(was, order = []) {
     }
     told.push({ left, right });
     const names = some => list(some.map(o => HOUSES[o].name), 'and');
-    const deeds = all.filter(k => houses[k].marches !== null && foes(k, houses[k].marches) && [...left, ...right].includes(k)).map(k => T(`${HOUSES[k].name} marches on ${HOUSES[houses[k].marches].name}.`, `${nm(k)} іде на ${nm(houses[k].marches, 'a')}.`));
-    record('war', null, T(`${names(left)} against ${names(right)}`, `${nms(left)} проти ${nms(right, 'g')}`), deeds.join(' '), [], { left, right });
+    const deeds = () => all.filter(k => houses[k].marches !== null && foes(k, houses[k].marches) && [...left, ...right].includes(k)).map(k => T(`${HOUSES[k].name} marches on ${HOUSES[houses[k].marches].name}.`, `${nm(k)} іде на ${nm(houses[k].marches, 'a')}.`));
+    record('war', null, both(() => T(`${names(left)} against ${names(right)}`, `${nms(left)} проти ${nms(right, 'g')}`)), both(() => deeds().join(' ')), [], { left, right });
   }
 }
 

@@ -106,10 +106,10 @@ function drawRumour() {
   const panel = $('rumour');
   panel.hidden = !rumour;
   if (panel.hidden) return;
-  const rest = Math.max(0, rumour.at - time), key = rumour.at + rumour.tale[0];
+  const rest = Math.max(0, rumour.at - time), [head, body] = rumour.tale.map(said), key = rumour.at + head;
   if (panel.dataset.key !== key) {
     panel.dataset.key = key;
-    panel.innerHTML = `<div class="row"><b>${rumour.tale[0]}</b><span class="left"></span></div><div class="bar"><i></i></div><ul>${newsLines(rumour.lines)}</ul><div class="tip panel"><b>${rumour.tale[0]}</b><p>${rumour.tale[1]}</p></div>`;
+    panel.innerHTML = `<div class="row"><b>${head}</b><span class="left"></span></div><div class="bar"><i></i></div><ul>${newsLines(rumour.lines)}</ul><div class="tip panel"><b>${head}</b><p>${body}</p></div>`;
   }
   const left = panel.querySelector('.left');
   left.textContent = clockText(rest / RULES.pace); left.classList.toggle('late', rest < 10);
@@ -139,7 +139,7 @@ function drawTasks() {
   if (below && panel.offsetTop + panel.offsetHeight > below.offsetTop - 6) panel.classList.add('tight');
 }
 // The panel of a castle. A new fact about a house is one more row in castleFacts().
-const DEED_OF_FRIENDS = T('fights your enemies on your land', 'б’ється з твоїми ворогами на твоїй землі');
+const DEED_OF_FRIENDS = both(() => T('fights your enemies on your land', 'б’ється з твоїми ворогами на твоїй землі'));
 function castleFacts(h) {
   const house = houses[h];
   if (house.might <= 0) return [[T('Army', 'Військо'), T('none', 'немає')], [T('Castle', 'Замок'), keeps[h].broken ? T('in ruins', 'у руїнах') : T('empty', 'порожній')]];
@@ -151,7 +151,7 @@ function drawCastle() {
   panel.hidden = h === null;
   [...$('houses').children].forEach((el, i) => el.classList.toggle('on', i === h));
   if (h === null) return;
-  const fallen = houses[h].might <= 0, [crest, name, ruler, goods, bar, mood, table, send, trade] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler];
+  const fallen = houses[h].might <= 0, [crest, name, ruler, goods, bar, mood, table, send, trade] = panel.children, [who, title] = HOUSES[h].rulers[houses[h].ruler].map(said);
   if (crest.dataset.h !== String(h)) { crest.dataset.h = h; crest.innerHTML = arms(h); }
   name.textContent = nm(h);
   ruler.innerHTML = fallen ? T('The throne is empty', 'Трон порожній') : `<b>${who}</b><br>${title}`;
@@ -164,7 +164,7 @@ function drawCastle() {
   send.disabled = Boolean(block); send.lastElementChild.textContent = block && ravens.ready > 0 ? block : next;
   const shut = tradeBlock(h); trade.disabled = Boolean(shut); trade.lastElementChild.textContent = shut ?? '';
 }
-const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join('');
+const newsLines = lines => lines.map(([kind, text]) => `<li class="${kind}">${said(text)}</li>`).join('');
 // A rumour sorts its lines into risks and benefits. News lists them as they are.
 function cardList({ kind, lines, offers, house }) {
   if (kind === 'trade') {
@@ -181,13 +181,13 @@ function drawCard() {
   const on = Boolean(card) && state === 'playing', el = $('card');
   el.classList.toggle('show', on); el.classList.toggle('ready', cardAge >= CARD_GUARD);
   if (!card) el.dataset.head = '';
-  const fresh = card && card.kind + card.head + (card.turn ?? '');
+  const fresh = card && card.kind + said(card.head) + (card.turn ?? '');
   if (!on || el.dataset.head === fresh) return;
   el.dataset.head = fresh; el.classList.toggle('rumour', card.kind === 'rumour'); el.classList.toggle('offers', card.kind === 'offers' || card.kind === 'trade');
   $('cardquiet').lastElementChild.textContent = card.kind === 'trade' ? T('Done', 'Готово') : T('Say nothing', 'Промовчати');
   const pace = speed || lastSpeed, wait = rumour ? Math.round((rumour.at - time) / RULES.pace / pace) : 0;
   $('cardkind').textContent = card.kind === 'rumour' ? T(`Rumour · about ${wait} s to prepare at ${pace}×`, `Чутка · маєш близько ${wait} с на підготовку при ${pace}×`) : { news: T('News', 'Вість'), offers: T('Raven · choose one', 'Крук · обери одне'), answer: T('The answer', 'Відповідь'), trade: T('Market · time stands still', 'Ринок · час стоїть') }[card.kind];
-  $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
+  $('cardhead').textContent = said(card.head); $('cardbody').textContent = said(card.body); $('cardlines').innerHTML = cardList(card);
   showClip($('cardart'), card.picture); el.firstElementChild.classList.toggle('plain', $('cardart').hidden);
 }
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }

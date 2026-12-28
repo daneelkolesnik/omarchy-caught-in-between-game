@@ -179,15 +179,18 @@ function fellKeep(k, by = YOU) {
   for (let i = 0; i < 5; i++) burst(CASTLES[h][0] + (random() - 0.5) * 6, 1 + random() * 3, CASTLES[h][1] + (random() - 0.5) * 6, i % 2 ? PALETTE.orange : COLORS.stoneHex, 24, 6);
   noise(1.1, mine ? 0.4 : 0.3, 380); sound(130, 0.9, 'sawtooth', 50, mine ? 0.14 : 0.1); shake = Math.max(shake, mine ? 0.7 : 0.3);
   aimArmies();
-  const returns = planComeback(h), lines = [];
-  if (mine) lines.push(['good', T(`Your part of the stores${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`, `Твоя частка комор${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`)]);
-  for (const [who, part] of shares) if (who !== YOU) lines.push(['plain', T(`${HOUSES[who].name} gets ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`, `${nm(who)} бере ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`)]);
-  lines.push(...changes(was, [0, 0, 0, 0]));
-  if (mine && thankful.length) lines.push(['good', T(`${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`, `${nms(thankful)} ${thankful.length > 1 ? 'пам’ятатимуть' : 'пам’ятатиме'}, хто це зробив`)]);
-  record('news', 'ruin', T(`${winner} broke ${name}`, `${yours ? 'Замок впав від твоєї руки' : `Замок узяв ${nm(lead)}`}: ${nm(h)}`), yours ? T(`Your soldiers tore down the castle of ${name}.`, `Твої воїни зруйнували замок ${nm(h)}.`) : T(`The army of ${winner} tore down the castle of ${name}${mine ? ', with your help' : ''}.`, `${nm(lead)} зруйнував замок ${nm(h)}${mine ? ' з твоєю допомогою' : ''}.`), lines, { picture: ['ruin', h] });
-  openCard({ kind: 'news', head: yours ? T(`${name} is broken`, `${nm(h)} розбитий`) : T(`${winner} breaks ${name}`, `${nm(lead)} розбиває ${nm(h, 'a')}`), picture: ['ruin', h], lines, body: yours
+  const returns = planComeback(h), lines = both(() => {
+    const lines = [];
+    if (mine) lines.push(['good', T(`Your part of the stores${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`, `Твоя частка комор${mine < 1 ? `, ${Math.round(mine * 100)}%` : ''}: ${costWords(spoils)}`)]);
+    for (const [who, part] of shares) if (who !== YOU) lines.push(['plain', T(`${HOUSES[who].name} gets ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`, `${nm(who)} бере ${mine || shares.length > 1 ? `${Math.round(part * 100)}%: ` : ''}${costWords(partOf(stores, part))}`)]);
+    lines.push(...changes(was, [0, 0, 0, 0]));
+    if (mine && thankful.length) lines.push(['good', T(`${list(thankful.map(f => HOUSES[f].name), 'and')} will remember who did it`, `${nms(thankful)} ${thankful.length > 1 ? 'пам’ятатимуть' : 'пам’ятатиме'}, хто це зробив`)]);
+    return lines;
+  });
+  record('news', 'ruin', both(() => T(`${winner} broke ${name}`, `${yours ? 'Замок впав від твоєї руки' : `Замок узяв ${nm(lead)}`}: ${nm(h)}`)), both(() => yours ? T(`Your soldiers tore down the castle of ${name}.`, `Твої воїни зруйнували замок ${nm(h)}.`) : T(`The army of ${winner} tore down the castle of ${name}${mine ? ', with your help' : ''}.`, `${nm(lead)} зруйнував замок ${nm(h)}${mine ? ' з твоєю допомогою' : ''}.`)), lines, { picture: ['ruin', h] });
+  openCard({ kind: 'news', head: both(() => yours ? T(`${name} is broken`, `${nm(h)} розбитий`) : T(`${winner} breaks ${name}`, `${nm(lead)} розбиває ${nm(h, 'a')}`)), picture: ['ruin', h], lines, body: both(() => yours
     ? T(`Your soldiers are in the halls of ${name}, and whoever could run has run. ${returns ? 'But a house is more than its walls. Sooner or later, somebody will raise its banner again.' : 'Nobody will raise its banner again before this war is over.'}`, `Твої воїни в залах замку ${nm(h)}, а хто міг утекти, той утік. ${returns ? 'Та дім це більше, ніж мури. Рано чи пізно хтось знову підійме його знамено.' : 'До кінця цієї війни вже ніхто не підійме його знамена.'}`)
-    : T(`The army of ${winner} stood before the castle until its gate gave way${mine ? ', and your soldiers stood beside it' : ''}. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, `${nm(lead)} стояв перед замком, доки не піддалася брама${mine ? ', і твої воїни стояли поруч' : ''}. ${returns ? `${nm(h)} розпорошений, але хтось збере його знову.` : `Цю війну ${nm(h)} уже не дочекається.`}`) });
+    : T(`The army of ${winner} stood before the castle until its gate gave way${mine ? ', and your soldiers stood beside it' : ''}. ${returns ? `${name} is scattered, but somebody will gather it again.` : `This war will end without ${name}.`}`, `${nm(lead)} стояв перед замком, доки не піддалася брама${mine ? ', і твої воїни стояли поруч' : ''}. ${returns ? `${nm(h)} розпорошений, але хтось збере його знову.` : `Цю війну ${nm(h)} уже не дочекається.`}`)) });
   note(() => `the castle of ${name} fell to ${whoBroke(shares)}${mine ? `, your part ${costWords(spoils)}` : ''}`);
 }
 // Its soldiers scatter, and yours turn back home.

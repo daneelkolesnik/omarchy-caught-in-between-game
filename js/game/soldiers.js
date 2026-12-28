@@ -22,12 +22,12 @@ function clash(u, foe) {
 function drawBlood({ house, x, z }) {
   houses[house].quiet = 0;
   if (anger(house) > 0) return;
-  const { name } = HOUSES[house], before = relation[house], mood = moodOf(house);
+  const { name } = HOUSES[house], before = relation[house], rank = moodRank(house);
   shift(house, RULES.firstBlood - before);
   houses[house].grudge = (houses[house].grudge ?? 0) + before - relation[house];
   popAt(x, 2.2, z, T('First blood', 'Перша кров'), PALETTE.orange); sound(196, 0.35, 'sawtooth', 110, 0.1);
   note(() => `first blood with ${name} (${Math.round(before)} to ${Math.round(relation[house])})`);
-  record('news', 'drop', T('First blood', 'Перша кров'), T(`Your raiders attacked soldiers of ${name}.`, `Твої нападники вдарили по воїнах дому ${nm(house)}.`), [['bad', T(`${name}: ${mood} → ${moodOf(house)}. It ${DEEDS[anger(house)]}`, `${nm(house)}: ${mood} → ${moodOf(house)}. Він ${DEEDS[anger(house)]}`)]], { picture: ['battle', YOU, house] });
+  record('news', 'drop', both(() => T('First blood', 'Перша кров')), both(() => T(`Your raiders attacked soldiers of ${name}.`, `Твої нападники вдарили по воїнах дому ${nm(house)}.`)), both(() => [['bad', T(`${name}: ${moodWord(rank)} → ${moodOf(house)}. It ${said(DEEDS[anger(house)])}`, `${nm(house)}: ${moodWord(rank)} → ${moodOf(house)}. Він ${said(DEEDS[anger(house)])}`)]]), { picture: ['battle', YOU, house] });
   announce('news', T('First blood', 'Перша кров'), T(`Your raiders attacked soldiers of ${name}, so it is hostile now. It calms down once you leave it in peace.`, `Твої нападники вдарили по воїнах дому ${nm(house)}, і тепер він ворожий. Він заспокоїться, якщо дати йому спокій.`), 7);
 }
 // Whom your towers and guards fight.

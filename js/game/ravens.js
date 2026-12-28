@@ -6,7 +6,7 @@ const newRavens = () => ({ ready: RAVENS.start, timer: RAVENS.every, out: [], ta
 let ravens = newRavens();
 const taskFor = h => ravens.tasks.find(t => t.house === h);
 const wantedBy = h => blight < 1 ? 'grain' : WANTS[h][Math.floor(time / RAVENS.wants) % WANTS[h].length];
-const rulerOf = h => HOUSES[h].rulers[houses[h].ruler][0], isWoman = h => HOUSES[h].rulers[houses[h].ruler][2] === 'f';
+const rulerOf = h => said(HOUSES[h].rulers[houses[h].ruler][0]), isWoman = h => HOUSES[h].rulers[houses[h].ruler][2] === 'f';
 const realTime = s => { const n = Math.max(0, Math.round(s / RULES.pace)); return n < 90 ? T(`${n} s`, `${n} с`) : T(`${clockText(n)} min`, `${clockText(n)} хв`); };               // as the player's clock runs at 1×
 const upTo5 = n => Math.round(n / 5) * 5;
 

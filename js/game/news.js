@@ -81,9 +81,9 @@ function turnTables(beat, push) {
 }
 // What would change if this happened right now: play it, note it, put everything back.
 function forecast(beat, push) {
-  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight, truceUntil, fortified }, flows = flowLines(flowsOf(beat), true);
+  const was = standing(), before = { relation: [...relation], houses: houses.map(h => ({ ...h })), blight, truceUntil, fortified }, flows = both(() => flowLines(flowsOf(beat), true));
   turnTables(beat, push);
-  const lines = [...changes(was, push, true), ...flows];
+  const lines = [...both(() => changes(was, push, true)), ...flows];
   fortified = before.fortified; relation = before.relation; blight = before.blight; truceUntil = before.truceUntil;
   before.houses.forEach((h, i) => Object.assign(houses[i], h));
   return lines;
@@ -113,7 +113,7 @@ function planComeback(h) {
 
 function updateStory() {
   while (!rumour && beats.length && time >= beats[0].at - RULES.rumourLead) {
-    const beat = tell(beats[0]);
+    const beat = both(() => tell(beats[0]));
     if (!beat) { beats.shift(); continue; }
     rumour = { at: Math.max(beats[0].at, time + RULES.rumourLead), beat };      // a rumour held up by other news still leaves the full time to prepare
     rumour.push = outcome(rumour.beat);
@@ -124,13 +124,13 @@ function updateStory() {
     sound(300, 0.25, 'sine', 240, 0.12);
   }
   if (rumour && !possible(rumour.beat)) {
-    record('rumour', iconOf(rumour.tale[2]), T(`${rumour.tale[0]}: it came to nothing`, `${rumour.tale[0]}: нічого не сталося`), T('A house fell before it could happen.', 'Дім упав раніше, ніж це могло статися.'), [], { picture: rumour.tale[2] });
+    record('rumour', iconOf(rumour.tale[2]), both(() => T(`${said(rumour.tale[0])}: it came to nothing`, `${said(rumour.tale[0])}: нічого не сталося`)), both(() => T('A house fell before it could happen.', 'Дім упав раніше, ніж це могло статися.')), [], { picture: rumour.tale[2] });
     const { head } = rumour.beat;
     note(() => `rumour came to nothing: ${enOf(head)}`);
     rumour = null; beats.shift();
   }
   if (rumour && time >= rumour.at) {
-    const told = STORY[beats[0].story], beat = told?.everyone ? told.ways[0]() : rumour.beat, push = outcome(beat), was = standing(), flows = flowLines(flowsOf(beat));
+    const told = STORY[beats[0].story], beat = told?.everyone ? both(told.ways[0]) : rumour.beat, push = outcome(beat), was = standing(), flows = both(() => flowLines(flowsOf(beat)));
     rumour = null; beats.shift();
     turnTables(beat, push);
     for (const [h, m] of Object.entries(beat.might ?? {}).map(([h, m]) => [Number(h), m])) {
@@ -139,7 +139,7 @@ function updateStory() {
       disband(h);
     }
     push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
-    const lines = [...changes(was, push), ...flows];
+    const lines = [...both(() => changes(was, push)), ...flows];
     record('news', iconOf(beat.picture), beat.head, beat.body, lines, { picture: beat.picture });
     recordWars(was.marches, Object.keys(beat.march ?? {}).map(Number).sort((a, b) => firstMover(beat, a) - firstMover(beat, b)));
     openCard({ kind: 'news', head: beat.head, body: beat.body, picture: beat.picture, lines });
@@ -150,26 +150,27 @@ function updateStory() {
 }
 
 // What a news beat changed for you, or will change (`soon`), as [good, bad or plain, text]. The cards and the log show it.
-const MOODS = T(['Neutral', 'Hostile', 'Hits towers', 'Hits everything'], ['Нейтральний', 'Ворожий', 'Б’є вежі', 'Б’є все']);
-const DEEDS = [T('passes through', 'проходить повз'), T('fights your soldiers, and breaks any gate in its way', 'б’ється з твоїми воїнами й ламає кожну браму на шляху'), T('breaks gates, and attacks towers near its way', 'ламає брами й нападає на вежі біля шляху'), T('attacks everything: your works outside, then the town and the hall', 'нападає на все: спершу на твої промисли за муром, тоді на місто й ратушу')];
+const MOODS = both(() => T(['Neutral', 'Hostile', 'Hits towers', 'Hits everything'], ['Нейтральний', 'Ворожий', 'Б’є вежі', 'Б’є все']));
+const DEEDS = both(() => [T('passes through', 'проходить повз'), T('fights your soldiers, and breaks any gate in its way', 'б’ється з твоїми воїнами й ламає кожну браму на шляху'), T('breaks gates, and attacks towers near its way', 'ламає брами й нападає на вежі біля шляху'), T('attacks everything: your works outside, then the town and the hall', 'нападає на все: спершу на твої промисли за муром, тоді на місто й ратушу')]);
 // The same moods when a house has calmed down to them: what it stops doing comes first, since that is the good part.
-const RELIEFS = [T('stops attacking you and passes through', 'більше не нападає й проходить повз'), T('leaves your buildings alone, but still breaks any gate in its way', 'не чіпає твоїх будівель, але ламає кожну браму на шляху'), T('leaves your farms, works and hall alone, but still attacks gates and towers', 'не чіпає ферм, промислів і ратуші, але нападає на брами й вежі')];
+const RELIEFS = both(() => [T('stops attacking you and passes through', 'більше не нападає й проходить повз'), T('leaves your buildings alone, but still breaks any gate in its way', 'не чіпає твоїх будівель, але ламає кожну браму на шляху'), T('leaves your farms, works and hall alone, but still attacks gates and towers', 'не чіпає ферм, промислів і ратуші, але нападає на брами й вежі')]);
 const list = (names, last) => names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`;
-const moodOf = h => houses[h].might <= 0 ? T('Fallen', 'Упав') : h === side ? T('Sworn', 'Сюзерен') : friendly(h) ? T('Friendly', 'Дружній') : MOODS[anger(h)];
-// The same as a number, to compare: -3 fallen, -2 sworn, -1 friendly, then what anger() says.
+// How a house feels about you, as a number to compare: -3 fallen, -2 sworn, -1 friendly, then what anger() says. And in words.
 const moodRank = h => houses[h].might <= 0 ? -3 : h === side ? -2 : friendly(h) ? -1 : anger(h);
-const standing = () => ({ moods: houses.map((_, h) => moodOf(h)), ranks: houses.map((_, h) => moodRank(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: foodMade(), blight, truce: truceUntil, fortified });
+const moodWord = rank => rank === -3 ? T('Fallen', 'Упав') : rank === -2 ? T('Sworn', 'Сюзерен') : rank === -1 ? T('Friendly', 'Дружній') : said(MOODS[rank]);
+const moodOf = h => moodWord(moodRank(h));
+const standing = () => ({ ranks: houses.map((_, h) => moodRank(h)), marches: houses.map(h => h.marches), might: houses.map(h => h.might), food: foodMade(), blight, truce: truceUntil, fortified });
 function changes(was, push, soon = false) {
   const lines = [], say = (now, later) => soon ? later : now, friend = h => h === side || friendly(h);
   houses.forEach((house, h) => {
-    const { name } = HOUSES[h], mood = moodOf(h), old = was.moods[h], rank = was.ranks[h], wasMad = rank > 0, deed = friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)];
+    const { name } = HOUSES[h], mood = moodOf(h), rank = was.ranks[h], old = moodWord(rank), wasMad = rank > 0, deed = said(friendly(h) ? DEED_OF_FRIENDS : DEEDS[anger(h)]);
     if (house.might <= 0) {
       if (was.might[h] > 0) lines.push([rank === -2 || rank === -1 ? 'bad' : rank === 0 ? 'plain' : 'good', T(`${name} ${say('has fallen', 'falls')}: no armies, and nothing in its stores`, `${nm(h)} ${say('упав', 'упаде')}: ні війська, ні запасів у коморах`)]);
       return;
     }
     if (h === side) { if (rank === -3) lines.push(['good', T(`${name} ${say('is back', 'comes back')} in the field`, `${nm(h)} ${say('повернувся', 'повернеться')} на поле бою`)]); return; }
     if (rank === -3) lines.push([anger(h) ? 'bad' : friendly(h) ? 'good' : 'plain', T(`${name} ${say('is back', 'comes back')}: ${mood}. It ${deed}`, `${nm(h)} ${say('повернувся', 'повернеться')}: ${mood}. Він ${deed}`)]);
-    else if (rank !== moodRank(h)) lines.push([push[h] < 0 ? 'bad' : 'good', T(`${name}: ${old} → ${mood}. It ${push[h] > 0 && wasMad && !friendly(h) ? RELIEFS[anger(h)] : deed}`, `${nm(h)}: ${old} → ${mood}. Він ${push[h] > 0 && wasMad && !friendly(h) ? RELIEFS[anger(h)] : deed}`)]);
+    else if (rank !== moodRank(h)) lines.push([push[h] < 0 ? 'bad' : 'good', T(`${name}: ${old} → ${mood}. It ${push[h] > 0 && wasMad && !friendly(h) ? said(RELIEFS[anger(h)]) : deed}`, `${nm(h)}: ${old} → ${mood}. Він ${push[h] > 0 && wasMad && !friendly(h) ? said(RELIEFS[anger(h)]) : deed}`)]);
     else if (push[h] > 0 && anger(h)) lines.push(['plain', T(`${name}: a little less angry, but still ${mood.toLowerCase()}`, `${nm(h)}: трохи лагідніший, але досі ${mood.toLowerCase()}`)]);
     else if (push[h]) lines.push([push[h] < 0 ? 'bad' : 'good', T(`${name}: still ${mood.toLowerCase()}, but ${push[h] < 0 ? 'angrier' : 'warmer'}`, `${nm(h)}: досі ${mood.toLowerCase()}, але ${push[h] < 0 ? 'сердитіший' : 'прихильніший'}`)]);
   });

@@ -101,7 +101,7 @@ function reset() {
   banditry = newBanditry();
   for (const p of particles) p.life = 0;
   report = newReport();
-  record('news', 'crown', T('The king is dead', 'Король мертвий'), T(`Nobody was named to follow him, and four houses called their banners. You are sworn to ${HOUSES[side].name}.`, `Наступника він не назвав, і чотири доми скликали знамена. Твоя присяга належить дому ${nm(side)}.`), [], { picture: ['king'] });
+  record('news', 'crown', both(() => T('The king is dead', 'Король мертвий')), both(() => T(`Nobody was named to follow him, and four houses called their banners. You are sworn to ${HOUSES[side].name}.`, `Наступника він не назвав, і чотири доми скликали знамена. Твоя присяга належить дому ${nm(side)}.`)), [], { picture: ['king'] });
   recordWars([null, null, null, null]);
   announce('news', T('The king is dead', 'Король мертвий'), T(`You are sworn to ${HOUSES[side].name}. ${HOUSES[HOUSES[side].rival].name} is its enemy, so it is yours too. Every passage in your wall is open: click one to build a gate. Wood, stone and gold lie outside.`, `Твоя присяга належить дому ${nm(side)}. Його ворог ${nm(HOUSES[side].rival)}, тож він і твій. Усі проходи в мурі відчинені: клацни по проходу, щоб поставити браму. Дерево, камінь і золото лежать зовні.`), 12);
 }
