@@ -169,7 +169,9 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 }
 @media (max-width: 620px) { #card > div { grid-template-columns: 1fr; } #cardart { height: 150px; border: 0; } }
 
-#debug { position: fixed; right: 14px; bottom: 14px; z-index: 5; display: grid; gap: 6px; padding: 8px 10px; font-size: 13px; background: var(--background); }
+#fps { position: fixed; left: 14px; bottom: 14px; z-index: 6; padding: 4px 10px; font: 700 15px/1.3 var(--ui); font-variant-numeric: tabular-nums; color: var(--foreground); background: var(--background); border: 2px solid var(--foreground); border-radius: 4px; pointer-events: none; }
+#fps[hidden], #debug[hidden] { display: none; }
+#debug { position: fixed; right: 14px; bottom: 124px; z-index: 5; display: grid; gap: 6px; padding: 8px 10px; font-size: 13px; background: var(--background); }
 #debug button { display: flex; justify-content: space-between; gap: 14px; }
 
 /* Settings, the same on the start screen and in the pause menu. */
@@ -182,7 +184,7 @@ li.good { color: var(--green); } li.bad { color: var(--orange); }
 #paused .row, #paused .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 #resume, #paused .row button { padding: 10px 14px; width: 100%; display: flex; gap: 10px; justify-content: center; align-items: center; } #paused .row button[hidden] { display: none; }
 #resume { background: var(--accent); color: var(--background); border-color: var(--accent); } #resume .key { color: inherit; } #giveup.sure { border-color: var(--orange); color: var(--orange); }
-#paused .settings { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; } #paused .setting { display: grid; grid-template-columns: 82px 1fr; gap: 12px; } #paused .choice button { min-width: 0; }
+#paused .settings { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; } #paused .setting { display: grid; grid-template-columns: 100px 1fr; gap: 12px; } #paused .choice button { min-width: 0; }
 #paused .extras { align-items: start; } #paused .extras > span { padding-top: 6px; } #paused .extras .choice { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
 #paused .kept { margin: 16px 0 0; text-align: center; font-size: 13px; }
 :root:lang(uk) :is(#build button, .house b, .task > b, .event b, .event .date, #rumour b) { font-family: var(--serif); font-weight: 700; }

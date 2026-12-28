@@ -1,16 +1,39 @@
 'use strict';
 
 // =============================================================================
-// DEBUG TOOLKIT: for trying things out while the game runs. ` (left of 1) opens and closes it.
-// To add a tool, add an entry to TOOLS. Its key works only while the panel is open, so pick one the game leaves free.
-//   values: what it steps through, the first being the game's own · set: applies one
-// The panel and every choice are remembered on this computer.
+// DEBUG TOOLKIT: for trying things out while the game runs. "Debug" in the settings or ` (left of 1) opens and closes it.
+// To add a tool, add an entry to TOOLS. Its key works only while the panel is open, so pick one the game leaves free: J, K and Y are.
+//   values: what it steps through, the first being the game's own · set: applies one · word: how the button shows it
+// The panel and every choice are remembered on this computer. A tool that is on stays on while the panel is closed.
 // =============================================================================
+const debugOpen = () => !$('debug').hidden;
+function openDebug(on) { $('debug').hidden = !on; saved.set('debug-open', on); showSettings(); }
 {
   const HEADLINES = LANG === 'uk' ? 'Ruslan Display' : 'Germania One';      // the game's own font comes first
+
+  // Pictures a second, counted by the browser and shown twice a second. It sits in the bottom left, above an open panel.
+  const meter = document.createElement('div');
+  meter.id = 'fps'; meter.hidden = true;
+  document.body.append(meter);
+  let counted = 0, since = 0;
+  function countFrame(now) {
+    if (meter.hidden) return;
+    counted++;
+    if (now - since >= 500) { meter.textContent = `${Math.round(counted * 1000 / (now - since))} FPS`; counted = 0; since = now; }
+    requestAnimationFrame(countFrame);
+  }
+  function showMeter(on) {
+    if (on !== meter.hidden) return;
+    meter.hidden = !on; meter.textContent = '… FPS'; counted = 0; since = performance.now();
+    if (on) requestAnimationFrame(countFrame);
+  }
+  const corner = ['sel', 'castle'].map($), above = new ResizeObserver(() => { const tall = Math.max(...corner.map(el => el.offsetHeight)); meter.style.bottom = (tall ? tall + 22 : 14) + 'px'; });
+  for (const el of corner) above.observe(el);
+
   const TOOLS = [
+    { id: 'fps', key: 'k', name: T('FPS counter', 'Лічильник FPS'), values: [false, true], set: showMeter, word: on => on ? T('On', 'Увімк.') : T('Off', 'Вимк.') },
     {
-      id: 'font-' + LANG, key: 'b', name: 'Headline font',
+      id: 'font-' + LANG, key: 'j', name: T('Headline font', 'Шрифт заголовків'),
       values: [...[...document.fonts].map(font => font.family.replace(/"/g, '')), 'System serif'].sort((a, b) => (b === HEADLINES) - (a === HEADLINES)),
       set: font => document.documentElement.style.setProperty('--head', font === 'System serif' ? 'var(--serif)' : `"${font}", var(--serif)`),
     },
@@ -19,7 +42,7 @@
   const panel = document.createElement('div');
   panel.id = 'debug';
   panel.className = 'panel';
-  panel.innerHTML = '<div class="dim"><span class="key">`</span> Debug toolkit</div>';
+  panel.innerHTML = `<div class="dim"><span class="key">\`</span> ${T('Debug panel', 'Налагодження')}</div>`;
   document.body.append(panel);
 
   for (const tool of TOOLS) {
@@ -28,19 +51,18 @@
       tool.at = (i + tool.values.length) % tool.values.length;
       const value = tool.values[tool.at];
       tool.set(value);
-      button.innerHTML = `<span><span class="key">${tool.key.toUpperCase()}</span> ${tool.name}</span><span>${value}</span>`;
+      button.innerHTML = `<span><span class="key">${tool.key.toUpperCase()}</span> ${tool.name}</span><span>${tool.word?.(value) ?? value}</span>`;
     };
     tool.next = () => { tool.pick(tool.at + 1); saved.set('debug-' + tool.id, tool.values[tool.at]); };
     tool.pick(Math.max(0, tool.values.indexOf(saved.get('debug-' + tool.id, null))));
     button.onclick = tool.next;
   }
 
-  const open = yes => { panel.hidden = !yes; saved.set('debug-open', yes); };
-  open(saved.get('debug-open', false));
+  openDebug(saved.get('debug-open', false));
   addEventListener('keydown', event => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'Backquote') open(panel.hidden);
-    else if (!panel.hidden) TOOLS.find(tool => tool.key === keyBinding(event))?.next();
+    if (event.code === 'Backquote') openDebug(!debugOpen());
+    else if (debugOpen()) TOOLS.find(tool => tool.key === keyBinding(event))?.next();
   });
 }
 

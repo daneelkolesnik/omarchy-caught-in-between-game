@@ -20,6 +20,10 @@ const SETTINGS = [
     get: () => QUALITY, set: value => { if (value !== QUALITY) { setQuality(value); loadAgain(); } },
   },
   {
+    id: 'debug', name: T('Debug', 'Налагодження'), values: [[true, T('On', 'Увімк.')], [false, T('Off', 'Вимк.')]],
+    get: () => saved.get('debug-open', false), set: on => openDebug(on),
+  },
+  {
     id: 'extras', name: T('Extras', 'Оздоби'), switches: EXTRAS, get: id => extras[id], set: setExtra,
   },
 ];
