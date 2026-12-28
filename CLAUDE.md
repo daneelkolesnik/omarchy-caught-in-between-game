@@ -39,6 +39,20 @@ Asked for by Daniel: more polygons and life on the map, every piece of it switch
 - The pause menu has buttons in three groups: this war, settings, leave. All keys work as before. `giveUp()` in `save.js`.
 - `antialias` in `core.js` is off when bloom is on, a deliberate frame edit.
 
+## Moving pictures (28 Dec 2026, branch `clips`, not played yet)
+
+Asked for by Daniel after his trailer: the pictures on news and rumour cards move, without sound, and the timeline shows them beside the text of the chosen event.
+
+- Nothing is recorded. A clip is the card's 3D scene, drawn live, so it follows the theme and the houses, needs no files and never shows a seam.
+- `js/looks/pictures.js` builds the scenes (`PICTURES`), `js/looks/clips.js` moves them. People, fires, candles, flags, water, ships, horses and trees move by themselves. `ACTS` holds what is special about a scene, and finds people and things in `cast`, in the order the scene builds them. Anything else is handed over with `prop()`.
+- **Every movement is a function of `t`**, the seconds since the clip opened. Never add up steps, or the still picture (`STILL`) and tests break.
+- `swarm()` draws many small things (sparks, petals, rain) in one draw call. `ground()` lets stones and trees pass by, for people who walk on the spot.
+- A second small renderer (`stage`) draws into `#cardart` or `#eventart`. While a card or the timeline is open the map stands still and is drawn every sixth frame (`atPictures()`), which leaves the chip free: 60 frames a second at 1920x1080 on Daniel's laptop, where the map alone gets about 20.
+- `warmUp()` prepares its shaders on the title screen. Without it the first card came 1.2 s late. A scene with a new kind of material needs to be covered there: `_keepers`.
+- An event of the timeline keeps its `picture`. Wars show `battle` with the first house of each side. New scenes: `king` (the first event), `battle`, `razed` (a burnt camp). Older saves open, their events just have no picture.
+- The extra "Moving pictures" turns it off, and low quality does so too. Then a scene is drawn once.
+- Checked: wars play out exactly as before (4 seeds), nothing piles up in memory after opening every scene three times.
+
 ## Bandits (28 Dec 2026, branch `bandits`, not played yet)
 
 Daniel gave the go-ahead ("your own spin, how you see it fit"), so every rule and number here is Claude's and open to change. From his ideas: clear the woods now and then, robbed traders blame you, gold can pay bandits off.
@@ -294,7 +308,7 @@ Daniel decided to split the game into files: one HTML file of thousands of lines
 - `js/data/`: `rules.js` (tuning numbers, buildings, houses), `story.js`, `map.js`.
 - `js/game/`: rules only. `state.js` (the round, barracks orders), `soldiers.js`, `buildings.js`, `news.js` (other houses, story, cards), `history.js` (what the timeline holds), `trade.js` (carts and prices), `bandits.js` (camps in the woods), `lastwar.js` (fighting on after the end), `step.js` (one step of everything), `report.js`, `save.js`, `input.js`.
 - `js/debug.js`: the debug toolkit, below. `css/fonts.css` and `fonts/`: headline fonts and their licences.
-- `js/looks/`: no rules. `quality.js` (how much to draw), `models.js` (soldiers and shared shapes), `nature.js` (mist, wind, weather), `animals.js`, `settings.js`, `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `panels.js`, `carts.js`, `history.js` (the timeline).
+- `js/looks/`: no rules. `quality.js` (how much to draw), `models.js` (soldiers and shared shapes), `nature.js` (mist, wind, weather), `animals.js`, `settings.js`, `town.js` (every building, three levels each), `lands.js` (the five lands and what grows there), `world.js` (ground and scene), `camera.js`, `draw.js`, `pictures.js` (card scenes), `clips.js` (what moves in them), `panels.js`, `carts.js`, `history.js` (the timeline).
 
 These are plain scripts that share one scope, not modules, so there is nothing to import, no build step, and the page still opens from `file://` for tests. In return: every top-level name must be unique across files, and a script may use names from later files only inside functions. A new file needs a line in `index.html`. Game Vibes serves .js, .css, .woff2, images and sounds, and reloads when any of them is saved.
 
@@ -308,7 +322,7 @@ The two files in `js/frame/` come from the omarchy-make-game template. Leave the
 - `updateHouses()`: other houses' columns. `updateStory()`: rumours and news. `simulate(dt)`: one step of the whole game.
 - `packRound()`, `unpackRound()`: the saved round. Links are saved as ids. Raise `SAVE_VERSION` whenever units, buildings or shots change shape, and convert the old shape in `modernize()`. `restoreRound()` is called once at the end of `loop.js`, a second deliberate frame edit.
 - `view`, `goal`, `applyView()`: the camera. `goal` is where it is heading, `_fit` the distance that shows the whole map.
-- `PICTURES`, `paintCard()`: the scenes on the cards.
+- `PICTURES`, `ACTS`, `showClip()`: the scenes on the cards and the timeline, and what moves in them.
 - `draw()` and below: looks only, no rules. Soldiers are `InstancedMesh`es, several figures to a stack. `drawInterface()` updates the panels.
 
 Testing: add `#seed=1` for a repeatable round, `&bloom=0` for a slow renderer, `&debug=1` for `window.CIB`, which has `simulate`, `shift`, `addBuilding` and more. After changing combat numbers, check three things: single fights and raids at early, middle and late times, damage per tower, and simple bots through full wars. Bot win rates alone have hidden broken fights twice.
@@ -607,7 +621,7 @@ Daniel's idea, instead of fewer and stronger soldiers. Two soldiers that meet be
 - Daniel's ideas after playing Step 4: rumours open a card like news, with risks and possible benefits, and every card has a picture on the left.
 - `forecast()` plays the beat on the real numbers, notes what `changes()` says, and puts everything back. So a rumour lists what would happen if it came true right now. Relations can still move before the news arrives.
 - When a house calms down but stays hostile, the line says what it stops doing first (`RELIEFS`), and "a little less angry" without a new mood goes under Also. Daniel laughed at a benefit that read "It attacks soldiers and towers along the road".
-- Pictures are not files. `PICTURES` holds 28 small 3D scenes built from the game's shapes, and `paintCard()` renders one when a card opens. Files would be stuck in one theme's colours. Daniel suggested prerendered assets, so this is open to change.
+- (They move since 28 Dec, see "Moving pictures".) Pictures are not files. `PICTURES` holds small 3D scenes built from the game's shapes. Files would be stuck in one theme's colours. Daniel suggested prerendered assets, so this is open to change.
 - A beat names its scene in `picture`, a rumour as its third entry, both with the houses to show. Scenes are composed for a tall picture, about 330 by 440.
 - To see a scene, use `#debug=1` and `CIB.openCard({ kind: 'news', head: 'x', body: 'x', picture: ['inn', 1], lines: [] })`.
 - `SAVE_VERSION` is 9. The war itself did not change: 10 seeded wars ended exactly as before.

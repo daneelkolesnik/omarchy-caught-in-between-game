@@ -1,7 +1,7 @@
 'use strict';
 
 // ---- History: rumours, news and wars, newest first -----------------------------------------
-// An entry is { t, kind, icon, head, body, lines }. kind: 'rumour', 'news' or 'war'. A war has `left` and `right`, the houses on
+// An entry is { t, kind, icon, head, body, lines, picture }. The picture is that of its card, as in PICTURES. kind: 'rumour', 'news' or 'war'. A war has `left` and `right`, the houses on
 // each side with whoever declared it first, instead of an icon. js/looks/history.js draws them on the timeline.
 let chronicle = [], logOpen = false, _chosenEvent = 0;
 function record(kind, icon, head, body, lines = [], more = {}) { chronicle.unshift({ t: time, kind, icon, head, body, lines, ...more }); }

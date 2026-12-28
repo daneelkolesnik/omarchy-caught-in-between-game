@@ -12,6 +12,7 @@ const EXTRAS = [
   { id: 'sand', name: T('Sandstorms', 'Піщані бурі') },
   { id: 'animals', name: T('Animals', 'Тварини') },
   { id: 'weather', name: T('Weather', 'Погода') },
+  { id: 'clips', name: T('Moving pictures', 'Живі картини') },
 ];
 const extras = Object.fromEntries(EXTRAS.map(e => [e.id, Boolean(saved.get('extra-' + e.id, DETAIL > 0))]));
 function setExtra(id, on) { extras[id] = on; saved.set('extra-' + id, on); }

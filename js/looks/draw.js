@@ -5,7 +5,7 @@ let _t = 0, _uiAt = 0;
 function draw(dt) {
   _t += dt;
   glideView(dt);
-  const moving = state === 'playing' && speed > 0 || state === 'title';
+  const moving = state === 'playing' && speed > 0 && !atPictures() || state === 'title';
   document.body.classList.toggle('ingame', state !== 'title' && !(state === 'help' && _helpFrom === 'title'));
   if (moving) for (const cloth of flags) if (cloth.parent) { const p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 5 - _t * 6 + cloth.id) * 0.09 * (x + 0.6)); } p.needsUpdate = true; }
 
@@ -103,6 +103,7 @@ function draw(dt) {
   drawTags();
   drawPops(dt);
   if (_t - _uiAt > 0.1 || state !== _uiState) { _uiAt = _t; if (state !== _uiState && (state === 'won' || state === 'over')) { _endedAt = performance.now(); drawEnd(); } _uiState = state; if (state === 'paused' || state === 'title') showSettings(); drawInterface(); }
+  drawClip(dt);
 }
 function drawWatch() {
   watch.forEach((w, i) => {

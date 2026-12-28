@@ -1,9 +1,10 @@
 # Plan: Caught in Between 2: Lords
 
-*Updated 28 Dec 2026, after the night of three branches (`ukrainian`, `graphics`, `bandits`). Newest at the top. Details live in CLAUDE.md.*
+*Updated 28 Dec 2026, after the night of four branches (`ukrainian`, `graphics`, `bandits`, `clips`). Newest at the top. Details live in CLAUDE.md.*
 
 ## Now: waiting for you to play
 
+- [ ] Moving pictures (branch `clips`): on the cards and in History. Any scene too busy, too slow or odd?
 - [ ] Bandits (branch `bandits`): are they worth clearing, or just a chore? Too many, too strong? Is paying ever tempting?
 - [ ] Graphics: Low, Medium or High, and which extras do you like? Is it smoother than before?
 - [ ] The new pause menu

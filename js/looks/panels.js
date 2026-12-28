@@ -188,7 +188,7 @@ function drawCard() {
   const pace = speed || lastSpeed, wait = rumour ? Math.round((rumour.at - time) / RULES.pace / pace) : 0;
   $('cardkind').textContent = card.kind === 'rumour' ? T(`Rumour · about ${wait} s to prepare at ${pace}×`, `Чутка · маєш близько ${wait} с на підготовку при ${pace}×`) : { news: T('News', 'Вість'), offers: T('Raven · choose one', 'Крук · обери одне'), answer: T('The answer', 'Відповідь'), trade: T('Market · time stands still', 'Ринок · час стоїть') }[card.kind];
   $('cardhead').textContent = card.head; $('cardbody').textContent = card.body; $('cardlines').innerHTML = cardList(card);
-  paintCard(card.picture);
+  showClip($('cardart'), card.picture); el.firstElementChild.classList.toggle('plain', $('cardart').hidden);
 }
 function setBar(el, from, to, color) { el.style.left = 50 + Math.min(from, to) / 2 + '%'; el.style.width = Math.abs(to - from) / 2 + '%'; el.style.background = color; }
 function flagHint() {

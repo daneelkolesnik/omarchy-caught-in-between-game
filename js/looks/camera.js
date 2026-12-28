@@ -113,7 +113,7 @@ function smoothEdges() {
 // Shadows are drawn anew every other frame, or at once when the view has moved, since they follow it.
 let _shadowTurn = false, _shadowsAt = '', _still = 0;
 function renderScene() {
-  if (state !== 'paused') _still = 0; else if (_still++ % 6) return;      // nothing moves in a pause, so spare the fan
+  if (state !== 'paused' && !atPictures()) _still = 0; else if (_still++ % 6) return;      // nothing moves in a pause or behind a card, so spare the fan
   const at = [view.x, view.z, view.zoom].join();
   renderer.shadowMap.autoUpdate = false; _shadowTurn = !_shadowTurn;
   if (_shadowTurn || at !== _shadowsAt) renderer.shadowMap.needsUpdate = true;

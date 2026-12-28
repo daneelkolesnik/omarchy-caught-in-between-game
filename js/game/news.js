@@ -119,12 +119,12 @@ function updateStory() {
     rumour.push = outcome(rumour.beat);
     rumour.tale = rumour.beat.rumours[Math.floor(random() * rumour.beat.rumours.length)];
     rumour.lines = forecast(rumour.beat, rumour.push);
-    record('rumour', iconOf(rumour.tale[2]), rumour.tale[0], rumour.tale[1], rumour.lines);
+    record('rumour', iconOf(rumour.tale[2]), rumour.tale[0], rumour.tale[1], rumour.lines, { picture: rumour.tale[2] });
     openCard({ kind: 'rumour', head: rumour.tale[0], body: rumour.tale[1], picture: rumour.tale[2], lines: rumour.lines });
     sound(300, 0.25, 'sine', 240, 0.12);
   }
   if (rumour && !possible(rumour.beat)) {
-    record('rumour', iconOf(rumour.tale[2]), T(`${rumour.tale[0]}: it came to nothing`, `${rumour.tale[0]}: нічого не сталося`), T('A house fell before it could happen.', 'Дім упав раніше, ніж це могло статися.'));
+    record('rumour', iconOf(rumour.tale[2]), T(`${rumour.tale[0]}: it came to nothing`, `${rumour.tale[0]}: нічого не сталося`), T('A house fell before it could happen.', 'Дім упав раніше, ніж це могло статися.'), [], { picture: rumour.tale[2] });
     const { head } = rumour.beat;
     note(() => `rumour came to nothing: ${enOf(head)}`);
     rumour = null; beats.shift();
@@ -140,7 +140,7 @@ function updateStory() {
     }
     push.forEach((v, h) => { if (v) houses[h].bitter = v < 0 ? time + RULES.grievance : 0; });
     const lines = [...changes(was, push), ...flows];
-    record('news', iconOf(beat.picture), beat.head, beat.body, lines);
+    record('news', iconOf(beat.picture), beat.head, beat.body, lines, { picture: beat.picture });
     recordWars(was.marches, Object.keys(beat.march ?? {}).map(Number).sort((a, b) => firstMover(beat, a) - firstMover(beat, b)));
     openCard({ kind: 'news', head: beat.head, body: beat.body, picture: beat.picture, lines });
     note(() => `news: ${enOf(beat.head)}${push.some(Boolean) ? ` (${push.map((v, h) => v ? `${HOUSES[h].name} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')})` : ''}`);

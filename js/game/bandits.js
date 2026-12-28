@@ -39,7 +39,7 @@ function settle() {
   const c = { id: 'camp' + _nextId++, type: CAMP_TYPE, glade: g.i, x: g.x, z: g.z, hp: CAMP_TYPE.hp, max: CAMP_TYPE.hp, size: 1.5, level: 0, ready: 0, calm: 99, men: Math.round(byDay(RULES.bandits.start)), loot: {}, grow: RULES.bandits.grows, next: amid(RULES.bandits.quiet), rob: 0, blame: null };
   camps.push(c);
   const body = T(`Smoke rises over the ${woodsOf(c)} woods: about ${c.men}k bandits have settled there.`, `Над лісом на ${woodsOf(c)} краю здіймається дим: там отаборилося близько ${c.men}k розбійників.`);
-  record('news', 'tent', T('Bandits in the woods', 'Розбійники в лісі'), body);
+  record('news', 'tent', T('Bandits in the woods', 'Розбійники в лісі'), body, [], { picture: ['bandits'] });
   note(() => `bandits settle in the ${woodsOf(c)} woods, ${c.men}k`);
   sound(170, 0.5, 'triangle', 130, 0.14);
   if (banditry.met) return announce('news', T('Bandits in the woods', 'Розбійники в лісі'), body, 7);
@@ -143,11 +143,11 @@ function burnCamp(c) {
   for (const u of away) if (u.bag) dropBag(u);
   const got = T(`In the ashes: ${costWords(hoard)}.`, `На попелищі: ${costWords(hoard)}.`);
   note(() => `burned down a bandit camp: ${costWords(hoard)}`);
-  if (!back) { record('news', 'tent', T('The camp burns', 'Табір горить'), got); return announce('news', T('The camp burns', 'Табір горить'), got, 6); }
+  if (!back) { record('news', 'tent', T('The camp burns', 'Табір горить'), got, [], { picture: ['razed'] }); return announce('news', T('The camp burns', 'Табір горить'), got, 6); }
   const h = blame.house, was = standing(), push = [0, 0, 0, 0]; push[h] = RULES.bandits.thanks;
   stockUp(h, back); shift(h, push[h]);
   const lines = [['good', got], ['good', T(`${HOUSES[h].name} gets ${costWords(back)} back, and will remember it: +${push[h]}`, `${nm(h)} отримує назад ${costWords(back)} і цього не забуде: +${push[h]}`)], ...changes(was, push)];
-  record('news', 'tent', T('The goods are found', 'Товар знайшовся'), got, lines);
+  record('news', 'tent', T('The goods are found', 'Товар знайшовся'), got, lines, { picture: ['razed'] });
   note(() => `returned the goods of ${HOUSES[h].name}, +${push[h]}`);
   announce('news', T('The goods are found', 'Товар знайшовся'), T(`${got} ${HOUSES[h].name} gets its goods back and will remember it.`, `${got} ${nm(h)} отримує свій товар назад і цього не забуде.`), 8);
 }
@@ -188,7 +188,7 @@ function blameYou() {
   stockUp(h, goods, -1); c.loot = sumOf(c.loot, goods); c.blame = { house: h, until: time + bandits.patience, goods };
   const head = T(`Traders of ${HOUSES[h].name} robbed`, `Пограбовано купців: ${nm(h)}`), body = T(`A caravan of ${HOUSES[h].name} never came out of the ${woodsOf(c)} woods. It happened on your road, so ${HOUSES[h].name} wants the goods from you.`, `Караван дому ${nm(h)} зайшов у ліс на ${woodsOf(c)} краю й не вийшов. Це сталося на твоїй дорозі, тож ${nm(h)} питає за товар із тебе.`);
   const lines = [['good', T(`Burn the camp within ${realTime(bandits.patience)}: ${costWords(goods)} go back, and ${HOUSES[h].name} thanks you, +${bandits.thanks}`, `Спали табір за ${realTime(bandits.patience)}: ${costWords(goods)} повернуться до власника, і ${nm(h)} подякує, +${bandits.thanks}`)], ['bad', T(`Otherwise ${HOUSES[h].name} turns hostile`, `Інакше ${nm(h)} стане ворожим`)], ['plain', T('Paying the bandits to leave does not help: they take the goods along', 'Відкупитися від розбійників не допоможе: товар вони заберуть із собою')]];
-  record('news', 'wheel', head, body, lines); note(() => `traders of ${HOUSES[h].name} robbed, ${costWords(goods)}`);
+  record('news', 'wheel', head, body, lines, { picture: ['cart', h] }); note(() => `traders of ${HOUSES[h].name} robbed, ${costWords(goods)}`);
   openCard({ kind: 'news', head, body, picture: ['cart', h], lines });
   sound(196, 0.5, 'triangle', 165, 0.15);
 }
@@ -198,7 +198,7 @@ function lateTrader({ house: h, goods }) {
   shift(h, Math.min(-RULES.bandits.blame, RULES.firstBlood - before)); push[h] = Math.round(relation[h] - before);
   houses[h].bitter = time + RULES.grievance;
   const head = T(`${HOUSES[h].name} blames you`, `${nm(h)} звинувачує тебе`), body = T(`The goods never came. In ${HOUSES[h].name} they say you and the bandits share the profit.`, `Товар так і не повернувся. ${nm(h)} певен: ти ділиш здобич із розбійниками.`), lines = changes(was, push);
-  record('news', 'wheel', head, body, lines); note(() => `${HOUSES[h].name} blames you for ${costWords(goods)}, ${push[h]}`);
+  record('news', 'wheel', head, body, lines, { picture: ['rider', h] }); note(() => `${HOUSES[h].name} blames you for ${costWords(goods)}, ${push[h]}`);
   openCard({ kind: 'news', head, body, picture: ['rider', h], lines });
   sound(196, 0.5, 'triangle', 147, 0.16);
 }

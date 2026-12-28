@@ -30,6 +30,7 @@ function buildHistory() {
   track.addEventListener('wheel', e => { if (!e.deltaX) { track.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   $('historyclose').addEventListener('click', () => openHistory(false));
 }
+const pictureOf = e => e.picture ?? (e.kind === 'war' ? ['battle', e.left[0], e.right[0]] : null);
 let _historyKey = '';
 function drawHistory() {
   const on = logOpen && state === 'playing', el = $('history'), key = [on, chronicle.length, _chosenEvent].join();
@@ -43,5 +44,6 @@ function drawHistory() {
   for (const o of track.querySelectorAll('[data-event]')) { const chosen = Number(o.dataset.event) === _chosenEvent; o.classList.toggle('on', chosen); o.setAttribute('aria-pressed', chosen); if (chosen && !opened) o.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
   if (opened) track.scrollLeft = track.scrollWidth;
   const e = chronicle[_chosenEvent];
+  showClip($('eventart'), e && pictureOf(e));
   $('eventinfo').innerHTML = e ? `<div class="kind">${EVENT_KINDS[e.kind]}</div><h2>${e.head}</h2><p>${e.body ?? ''}</p><ul>${newsLines(e.lines)}</ul>` : '';
 }
